@@ -87,7 +87,20 @@
 		AAEA006E2B7150B2008DDDC7 /* BeiweBackgroundTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAEA006D2B7150B2008DDDC7 /* BeiweBackgroundTasks.swift */; };
 		AAEA00A02B7150B2008DDDC7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAEA00A12B7150B2008DDDC7 /* SceneDelegate.swift */; };
 		ED3081F77ECC8C876F5EF53A /* Pods_Beiwe.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A42DC84D7FED35C57E1B1EE0 /* Pods_Beiwe.framework */; };
+		E0C9E24F03CA86D0741D8245 /* SurveyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */; };
+		72FFFEE7C378FDEFB8B9FB39 /* UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */; };
+		7114AB9DBF19ABFD2CFCF869 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = A858EE7601A457C3D4140055 /* Fixtures */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		742E64BB1AE1366F2DDF7A87 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83F98C2E1C923C3600E0B64B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 83F98C351C923C3600E0B64B;
+			remoteInfo = Beiwe;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		086E88BE2560D96A5CD25F49 /* Pods-Beiwe.debug2.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Beiwe.debug2.xcconfig"; path = "Target Support Files/Pods-Beiwe/Pods-Beiwe.debug2.xcconfig"; sourceTree = "<group>"; };
@@ -199,6 +212,10 @@
 		E949EF7528480E59009E183F /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		E949EF7828480E6D009E183F /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Main.strings; sourceTree = "<group>"; };
 		E949EF7928480E6D009E183F /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
+		8153BA2B5786CC70DB7E7A3F /* BeiweUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BeiweUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyUITests.swift; sourceTree = "<group>"; };
+		3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
+		A858EE7601A457C3D4140055 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -207,6 +224,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				ED3081F77ECC8C876F5EF53A /* Pods_Beiwe.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0B60ABA780DDBEC8BA0A1010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -397,6 +421,7 @@
 				AA9EE0CD2BEBD96E00F53756 /* PrivacyInfo.xcprivacy */,
 				C222DB6B2786C1ED00ACB3EC /* README.md */,
 				83F98C381C923C3600E0B64B /* Beiwe */,
+				D3A8606C419B39CB857BF304 /* BeiweUITests */,
 				5EEADFF9AED027E0BE53BF6C /* Frameworks */,
 				AA99EF1F2E8AEB2600BF82DE /* Localizable.xcstrings */,
 				83F98C371C923C3600E0B64B /* Products */,
@@ -408,6 +433,7 @@
 			isa = PBXGroup;
 			children = (
 				83F98C361C923C3600E0B64B /* Beiwe.app */,
+				8153BA2B5786CC70DB7E7A3F /* BeiweUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -448,6 +474,16 @@
 			path = Beiwe;
 			sourceTree = "<group>";
 		};
+		D3A8606C419B39CB857BF304 /* BeiweUITests */ = {
+			isa = PBXGroup;
+			children = (
+				F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */,
+				3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */,
+				A858EE7601A457C3D4140055 /* Fixtures */,
+			);
+			path = BeiweUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -474,6 +510,24 @@
 			productReference = 83F98C361C923C3600E0B64B /* Beiwe.app */;
 			productType = "com.apple.product-type.application";
 		};
+		754A39C906716A6F0D4BB3CB /* BeiweUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 581FEBA989A159778E4CC0E6 /* Build configuration list for PBXNativeTarget "BeiweUITests" */;
+			buildPhases = (
+				3FD6C4F9979E48DE3785B213 /* Sources */,
+				0B60ABA780DDBEC8BA0A1010 /* Frameworks */,
+				7C2DB23EA3ECFBF0CE65866B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0701206C46EF604BC22F9FDA /* PBXTargetDependency */,
+			);
+			name = BeiweUITests;
+			productName = BeiweUITests;
+			productReference = 8153BA2B5786CC70DB7E7A3F /* BeiweUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -489,6 +543,10 @@
 						DevelopmentTeam = 6M52R5C7FT;
 						LastSwiftMigration = 1130;
 						ProvisioningStyle = Automatic;
+					};
+					754A39C906716A6F0D4BB3CB = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 83F98C351C923C3600E0B64B;
 					};
 				};
 			};
@@ -510,6 +568,7 @@
 			projectRoot = "";
 			targets = (
 				83F98C351C923C3600E0B64B /* Beiwe */,
+				754A39C906716A6F0D4BB3CB /* BeiweUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -530,6 +589,14 @@
 				AA9EE0CE2BEBD96E00F53756 /* PrivacyInfo.xcprivacy in Resources */,
 				83F98C3F1C923C3600E0B64B /* Main.storyboard in Resources */,
 				83914CAF1D00DA4600B01C82 /* ForgotPasswordHeaderView.xib in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7C2DB23EA3ECFBF0CE65866B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7114AB9DBF19ABFD2CFCF869 /* Fixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -764,7 +831,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		3FD6C4F9979E48DE3785B213 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E0C9E24F03CA86D0741D8245 /* SurveyUITests.swift in Sources */,
+				72FFFEE7C378FDEFB8B9FB39 /* UITestSupport.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0701206C46EF604BC22F9FDA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 83F98C351C923C3600E0B64B /* Beiwe */;
+			targetProxy = 742E64BB1AE1366F2DDF7A87 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		83F98C3D1C923C3600E0B64B /* Main.storyboard */ = {
@@ -900,6 +984,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UITEST_SEEDING";
 				TARGET_NAME_SUFFIX = Dbg2;
 			};
 			name = Debug2;
@@ -1225,6 +1310,90 @@
 			};
 			name = Release;
 		};
+		0BA09F7AD9981CA847CBEF82 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6M52R5C7FT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LLVM_LTO = NO;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = harvard.lab.onnela.beiwe.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Beiwe;
+			};
+			name = Debug;
+		};
+		89CA48AF672EAB41FDF6FF22 /* Debug2 */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6M52R5C7FT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LLVM_LTO = NO;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = harvard.lab.onnela.beiwe.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Beiwe;
+			};
+			name = Debug2;
+		};
+		55F3901741025F300BBAD353 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6M52R5C7FT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LLVM_LTO = NO;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = harvard.lab.onnela.beiwe.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Beiwe;
+			};
+			name = Release;
+		};
+		833D5AB885CB76CB2F19A130 /* Release2 */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6M52R5C7FT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LLVM_LTO = NO;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = harvard.lab.onnela.beiwe.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Beiwe;
+			};
+			name = Release2;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1246,6 +1415,17 @@
 				3275662A245A1D7000299A04 /* Debug2 */,
 				83F98C4A1C923C3600E0B64B /* Release */,
 				3275662C245B238B00299A04 /* Release2 */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug2;
+		};
+		581FEBA989A159778E4CC0E6 /* Build configuration list for PBXNativeTarget "BeiweUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0BA09F7AD9981CA847CBEF82 /* Debug */,
+				89CA48AF672EAB41FDF6FF22 /* Debug2 */,
+				55F3901741025F300BBAD353 /* Release */,
+				833D5AB885CB76CB2F19A130 /* Release2 */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug2;

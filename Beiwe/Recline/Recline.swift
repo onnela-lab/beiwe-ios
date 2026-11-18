@@ -185,3 +185,24 @@ struct ReclineMetadata: Mappable {
         self.type <- map["type"]
     }
 }
+
+#if UITEST_SEEDING
+// Debug2 only. Here because CouchbaseLiteSwift's Scope clashes with Sentry's in AppDelegate.
+extension Recline {
+    /// Deletes the database file (not purgeStudies: queryAll returns every doc twice, so purge sees each twice).
+    func deleteDatabaseForUITests(_ dbName: String = "default") {
+        OUTER_RECLINE_QUEUE.sync {
+            do {
+                if let db = self.db {
+                    try db.delete()
+                    self.db = nil
+                } else if Database.exists(withName: dbName) {
+                    try Database.delete(withName: dbName)
+                }
+            } catch {
+                fatalError("UI test seeding could not delete the database: \(error)")
+            }
+        }
+    }
+}
+#endif

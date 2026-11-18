@@ -1,0 +1,87 @@
+{
+  "_comment": "UI flows over surveys.json. answers: question_id -> {type: choice (labels to tap) | text (typed) | slider (normalized position 0..1)}. shown / hidden: question ids that must / must not be presented while walking forward to the end. Current behavior only (bugs locked in, see note).",
+  "basic_all_question_types": {
+    "survey": "basic",
+    "answers": {
+      "b-radio": {"type": "choice", "values": ["Blue"]},
+      "b-check": {"type": "choice", "values": ["Apple", "Plum"]},
+      "b-text": {"type": "text", "value": "hello"},
+      "b-slider": {"type": "slider", "position": 0.5}
+    },
+    "shown": ["b-info", "b-radio", "b-check", "b-text", "b-slider", "b-end"],
+    "hidden": []
+  },
+  "numeric_equal_5": {
+    "survey": "numeric",
+    "answers": {"n-q1": {"type": "text", "value": "5"}},
+    "shown": ["n-q1", "n-eq", "n-le", "n-ge", "n-end"],
+    "hidden": ["n-lt", "n-gt"]
+  },
+  "numeric_below_5": {
+    "survey": "numeric",
+    "answers": {"n-q1": {"type": "text", "value": "3"}},
+    "shown": ["n-q1", "n-lt", "n-le", "n-end"],
+    "hidden": ["n-eq", "n-gt", "n-ge"]
+  },
+  "numeric_above_5": {
+    "survey": "numeric",
+    "answers": {"n-q1": {"type": "text", "value": "7"}},
+    "shown": ["n-q1", "n-gt", "n-ge", "n-end"],
+    "hidden": ["n-eq", "n-lt", "n-le"]
+  },
+  "slider_high": {
+    "survey": "slider",
+    "answers": {"s-q1": {"type": "slider", "position": 1.0}},
+    "shown": ["s-q1", "s-high", "s-end"],
+    "hidden": ["s-low"]
+  },
+  "slider_low": {
+    "survey": "slider",
+    "answers": {"s-q1": {"type": "slider", "position": 0.2}},
+    "shown": ["s-q1", "s-low", "s-end"],
+    "hidden": ["s-high"]
+  },
+  "radio_match": {
+    "survey": "radio",
+    "answers": {"r-q1": {"type": "choice", "values": ["Bravo"]}},
+    "shown": ["r-q1", "r-bravo", "r-end"],
+    "hidden": ["r-notbravo"]
+  },
+  "radio_no_match": {
+    "survey": "radio",
+    "answers": {"r-q1": {"type": "choice", "values": ["Alpha"]}},
+    "shown": ["r-q1", "r-notbravo", "r-end"],
+    "hidden": ["r-bravo"]
+  },
+  "checkbox_any_match": {
+    "survey": "checkbox",
+    "answers": {"c-q1": {"type": "choice", "values": ["Cat", "Eel"]}},
+    "shown": ["c-q1", "c-eel", "c-end"],
+    "hidden": []
+  },
+  "checkbox_no_match": {
+    "survey": "checkbox",
+    "answers": {"c-q1": {"type": "choice", "values": ["Cat", "Dog"]}},
+    "shown": ["c-q1", "c-end"],
+    "hidden": ["c-eel"]
+  },
+  "missing_target_hides_question": {
+    "survey": "missing_target",
+    "answers": {},
+    "shown": ["m-first", "m-end"],
+    "hidden": ["m-missing"]
+  },
+  "bs9_null_comparison_shows_question": {
+    "survey": "null_logic",
+    "answers": {"z-q1": {"type": "choice", "values": ["Yes"]}},
+    "shown": ["z-q1", "z-null", "z-end"],
+    "hidden": []
+  },
+  "bs15_decimal_compare_truncates_current_behavior": {
+    "_note": "BS15: 2.9 truncates to 2, so picking index 2 matches == 2.9. Flip to hidden when BS15 is fixed.",
+    "survey": "decimal",
+    "answers": {"d-q1": {"type": "choice", "values": ["Two"]}},
+    "shown": ["d-q1", "d-trunc", "d-end"],
+    "hidden": []
+  }
+}

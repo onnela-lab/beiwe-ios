@@ -67,6 +67,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         
         // runs operations that are part of ui setup, AppEventLog? - well that's a bug.
         self.initialSetup()
+        #if UITEST_SEEDING
+        self.seedUITestStudyIfRequested()
+        #endif
         self.initialize_database()
         
         // we still have unnecessary app start setup that deals with waiting for the database to start
@@ -811,6 +814,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     
     // loads sentry key, prints an error if it doesn't work.
     func setupSentry() {
+        #if UITEST_SEEDING
+        if ProcessInfo.processInfo.environment[UITEST_STUDY_JSON_KEY] != nil {
+            return // UI test runs would flood the dev DSN
+        }
+        #endif
         // print("setupSentry")
         // only report errors from devices registered to the onnela lab domain - we have error
         // reporting limits that the devs have to pay for, and disclosure of arbitrary information
@@ -933,3 +941,32 @@ extension AppDelegate: MessagingDelegate {
         }
     }
 }
+
+//##################################################################################################
+///////////////////////////////////////////// UI TESTS ////////////////////////////////////////////
+//##################################################################################################
+
+#if UITEST_SEEDING
+// Debug2 only (SWIFT_ACTIVE_COMPILATION_CONDITIONS); Release2 never compiles this.
+let UITEST_STUDY_JSON_KEY = "BEIWE_UITEST_STUDY_JSON"
+let UITEST_PASSWORD_KEY = "BEIWE_UITEST_PASSWORD"
+
+extension AppDelegate {
+    /// BeiweUITests launch with a Study JSON (registration + survey payload shapes) so they skip registration.
+    /// Replaces the whole database every launch; normal routing then shows mainView.
+    func seedUITestStudyIfRequested() {
+        let env = ProcessInfo.processInfo.environment
+        guard let json = env[UITEST_STUDY_JSON_KEY] else {
+            return
+        }
+        guard let study = Mapper<Study>().map(JSONString: json) else {
+            fatalError("\(UITEST_STUDY_JSON_KEY) did not map to a Study")
+        }
+        Recline.shared.deleteDatabaseForUITests()
+        Recline.shared.open()
+        Recline.shared.save(study)
+        PersistentPasswordManager.sharedInstance.storePassword(env[UITEST_PASSWORD_KEY] ?? "uitest")
+        self.isLoggedIn = true  // read by transitionToLoadedAppState
+    }
+}
+#endif
