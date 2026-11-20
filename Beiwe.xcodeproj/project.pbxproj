@@ -89,6 +89,7 @@
 		ED3081F77ECC8C876F5EF53A /* Pods_Beiwe.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A42DC84D7FED35C57E1B1EE0 /* Pods_Beiwe.framework */; };
 		E0C9E24F03CA86D0741D8245 /* SurveyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */; };
 		72FFFEE7C378FDEFB8B9FB39 /* UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* Assertions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* Assertions.swift */; };
 		7114AB9DBF19ABFD2CFCF869 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = A858EE7601A457C3D4140055 /* Fixtures */; };
 /* End PBXBuildFile section */
 
@@ -215,6 +216,7 @@
 		8153BA2B5786CC70DB7E7A3F /* BeiweUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BeiweUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyUITests.swift; sourceTree = "<group>"; };
 		3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5D /* Assertions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assertions.swift; sourceTree = "<group>"; };
 		A858EE7601A457C3D4140055 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -479,6 +481,7 @@
 			children = (
 				F4CA78359F60CE30E30B61F8 /* SurveyUITests.swift */,
 				3CEA82E3D4DF77FECA3B12E8 /* UITestSupport.swift */,
+				A1B2C3D4E5F60718293A4B5D /* Assertions.swift */,
 				A858EE7601A457C3D4140055 /* Fixtures */,
 			);
 			path = BeiweUITests;
@@ -837,6 +840,7 @@
 			files = (
 				E0C9E24F03CA86D0741D8245 /* SurveyUITests.swift in Sources */,
 				72FFFEE7C378FDEFB8B9FB39 /* UITestSupport.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* Assertions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

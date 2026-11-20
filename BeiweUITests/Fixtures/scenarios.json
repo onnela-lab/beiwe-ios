@@ -1,5 +1,5 @@
 {
-  "_comment": "UI flows over surveys.json. answers: question_id -> {type: choice (labels to tap) | text (typed) | slider (normalized position 0..1)}. shown / hidden: question ids that must / must not be presented while walking forward to the end. Current behavior only (bugs locked in, see note).",
+  "_comment": "UI flows over surveys.json. answers: question_id -> {type: choice (labels to tap) | text (typed) | slider (normalized position 0..1)}. shown / hidden: question ids that must / must not be presented while walking forward to the end. first_step_slider_label (optional): accessibility label of the slider on the first question (carries its end values). Current behavior only (bugs locked in, see note).",
   "basic_all_question_types": {
     "survey": "basic",
     "answers": {
@@ -83,5 +83,30 @@
     "answers": {"d-q1": {"type": "choice", "values": ["Two"]}},
     "shown": ["d-q1", "d-trunc", "d-end"],
     "hidden": []
+  },
+  "bs18_random_count_zero_shows_all": {
+    "survey": "random_count_zero",
+    "answers": {},
+    "shown": ["r-a", "r-b", "r-c"],
+    "hidden": []
+  },
+  "bs22_first_question_logic_ignored": {
+    "survey": "first_question_logic",
+    "answers": {},
+    "shown": ["f-first", "f-second", "f-end"],
+    "hidden": ["f-hidden"]
+  },
+  "bs23_numeric_string_comparison_value": {
+    "survey": "string_comparison",
+    "answers": {"sc-q1": {"type": "text", "value": "5"}},
+    "shown": ["sc-q1", "sc-gt3", "sc-eq5q", "sc-end"],
+    "hidden": ["sc-lt3", "sc-eq3"]
+  },
+  "bs24_decimal_slider_bounds": {
+    "survey": "slider_decimal_bounds",
+    "first_step_slider_label": "Response slider. Range from 1 to 5",
+    "answers": {"sd-q1": {"type": "slider", "position": 1.0}},
+    "shown": ["sd-q1", "sd-five", "sd-end"],
+    "hidden": ["sd-ten"]
   }
 }

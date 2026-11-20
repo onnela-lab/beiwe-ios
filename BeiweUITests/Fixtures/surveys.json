@@ -124,5 +124,71 @@
     "content": [
       {"question_id": "t-only", "question_text": "The only page of the trigger survey.", "question_type": "info_text_box"}
     ]
+  },
+  "random_count_zero": {
+    "_comment": "BS18: number_of_random_questions 0 means all questions (Android). Order is random, ids are checked as a set.",
+    "_id": "uitest000000000000000011",
+    "name": "UI Random Zero",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": true, "randomize_with_memory": false, "number_of_random_questions": 0},
+    "content": [
+      {"question_id": "r-a", "question_text": "Random page Alpha.", "question_type": "info_text_box"},
+      {"question_id": "r-b", "question_text": "Random page Bravo.", "question_type": "info_text_box"},
+      {"question_id": "r-c", "question_text": "Random page Charlie.", "question_type": "info_text_box"}
+    ]
+  },
+  "first_question_logic": {
+    "_comment": "BS22: display logic on the first question is ignored (Android). f-hidden keeps the skip-rule navigation task in use.",
+    "_id": "uitest000000000000000012",
+    "name": "UI First Question Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "f-first", "question_text": "First page with failing logic.", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+      {"question_id": "f-second", "question_text": "Second page, no logic.", "question_type": "info_text_box"},
+      {"question_id": "f-hidden", "question_text": "Later page with failing logic.", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+      {"question_id": "f-end", "question_text": "End of first question logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "string_comparison": {
+    "_comment": "BS23: comparison values sent as numeric strings, also with quote characters, compare like numbers. Answer 5.",
+    "_id": "uitest000000000000000013",
+    "name": "UI String Comparison",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sc-q1", "question_text": "Enter a number for string logic", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+      {"question_id": "sc-gt3", "question_text": "Shown when the number > \"3\"", "question_type": "info_text_box", "display_if": {">": ["sc-q1", "3"]}},
+      {"question_id": "sc-lt3", "question_text": "Shown when the number < \"3\"", "question_type": "info_text_box", "display_if": {"<": ["sc-q1", "3"]}},
+      {"question_id": "sc-eq3", "question_text": "Shown when the number == \"3\"", "question_type": "info_text_box", "display_if": {"==": ["sc-q1", "3"]}},
+      {"question_id": "sc-eq5q", "question_text": "Shown when the number == quoted \"5\"", "question_type": "info_text_box", "display_if": {"==": ["sc-q1", "\"5\""]}},
+      {"question_id": "sc-end", "question_text": "End of string comparison survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "slider_decimal_bounds": {
+    "_comment": "BS24: bounds \"1.5\" and \"5.5\" give a 1 to 5 slider (Android getInt truncates), not the 1 to 10 fallback.",
+    "_id": "uitest000000000000000014",
+    "name": "UI Slider Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sd-q1", "question_text": "Slide with decimal bounds", "question_type": "slider", "min": "1.5", "max": "5.5"},
+      {"question_id": "sd-five", "question_text": "Shown when the slider == 5", "question_type": "info_text_box", "display_if": {"==": ["sd-q1", 5]}},
+      {"question_id": "sd-ten", "question_text": "Shown when the slider == 10", "question_type": "info_text_box", "display_if": {"==": ["sd-q1", 10]}},
+      {"question_id": "sd-end", "question_text": "End of slider decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "audio_empty_content": {
+    "_comment": "BS26: backend default audio survey content is [] (no prompt); the screen shows Android's default prompt.",
+    "_id": "uitest000000000000000015",
+    "name": "UI Audio Empty",
+    "survey_type": "audio_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": []
   }
 }

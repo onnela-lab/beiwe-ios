@@ -38,7 +38,9 @@ fi
 
 # location is requested at every study start (GPSManager.startGps); grant it so no alert covers the UI
 APP=$DD/Build/Products/Debug2-iphonesimulator/Beiwe2.app
-xcrun simctl install "$UDID" "$APP" && xcrun simctl privacy "$UDID" grant location-always "$BUNDLE_ID"
+# microphone: the audio survey screen asks on open
+xcrun simctl install "$UDID" "$APP" && xcrun simctl privacy "$UDID" grant location-always "$BUNDLE_ID" \
+    && xcrun simctl privacy "$UDID" grant microphone "$BUNDLE_ID"
 
 echo "testing (log: $TEST_LOG)"
 # progress lines to stdout so a watchdog sees activity; full output in the log.

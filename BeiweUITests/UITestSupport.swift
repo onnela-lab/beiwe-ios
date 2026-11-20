@@ -35,6 +35,9 @@ enum Fixtures {
 /// App strings the tests key on (English, Localizable.xcstrings + ResearchKit).
 enum UIText {
     static let surveyPrefix = "Survey - "  // survey_type_tracking + " - " + name, SurveyCell
+    static let audioSurveyPrefix = "Audio Survey - "  // survey_type_audio + " - " + name
+    // audio_survey_default_prompt (value: fallback in AudioQuestionViewController, same as Android)
+    static let audioDefaultPrompt = "We would like to know how your day is going.  When you are ready, please press \"Record\" and speak for about 2 minutes.  Press \"Stop\" when you are finished. The recording will stop automatically after 4 minutes. Remember, researchers will not review and analyze your data until the end of the study."
     static let submitted = "Survey Submitted"  // survey_completed, title of the "finished" step
     static let forward = ["Submit Survey", "Next", "Continue", "Get Started"]
     static let done = "Done"
@@ -84,7 +87,9 @@ class SeededSurveyTestCase: XCTestCase {
     }
 
     func surveyCell(_ surveyKey: String) -> XCUIElement {
-        app.staticTexts[UIText.surveyPrefix + (Fixtures.survey(surveyKey)["name"] as! String)]
+        let survey = Fixtures.survey(surveyKey)
+        let prefix = survey["survey_type"] as? String == "audio_survey" ? UIText.audioSurveyPrefix : UIText.surveyPrefix
+        return app.staticTexts[prefix + (survey["name"] as! String)]
     }
 
     func openSurvey(_ surveyKey: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -97,12 +102,16 @@ class SeededSurveyTestCase: XCTestCase {
     /// Returns the question ids presented, in order.
     func walkSurvey(_ surveyKey: String, answers: [String: [String: Any]],
                     file: StaticString = #filePath, line: UInt = #line) -> [String] {
-        let prompts = Fixtures.prompts(Fixtures.survey(surveyKey))
+        let survey = Fixtures.survey(surveyKey)
+        let randomized = (survey["settings"] as? [String: Any])?["randomize"] as? Bool ?? false
+        let prompts = Fixtures.prompts(survey)
         var seen: [String] = []
         var index = -1  // position in prompts of the step on screen
         for _ in 0 ... prompts.count {
-            // forward only: the next step is a later prompt or the finished step
-            let candidates = prompts[(index + 1)...].map(\.text) + [UIText.submitted]
+            // forward only: the next step is a later prompt or the finished step; a randomized survey
+            // shows its questions in any order, so any prompt not yet seen can come next
+            let remaining = randomized ? prompts.filter { !seen.contains($0.id) } : Array(prompts[(index + 1)...])
+            let candidates = remaining.map(\.text) + [UIText.submitted]
             let next = app.staticTexts.matching(NSPredicate(format: "label IN %@", candidates)).firstMatch
             guard next.waitForExistence(timeout: 10) else {
                 XCTFail("no next step after \(seen); screen:\n\(app.debugDescription)", file: file, line: line)
@@ -166,6 +175,11 @@ class SeededSurveyTestCase: XCTestCase {
         let surveyKey = scenario["survey"] as! String
         launchSeeded(surveys: [surveyKey])
         openSurvey(surveyKey, file: file, line: line)
+        if let label = scenario["first_step_slider_label"] as? String {
+            let slider = app.sliders.firstMatch
+            XCTAssertTrue(slider.waitForExistence(timeout: 10), "\(name): no slider on the first step", file: file, line: line)
+            XCTAssertEqual(slider.label, label, "\(name): slider end values", file: file, line: line)
+        }
         let seen = walkSurvey(surveyKey, answers: scenario["answers"] as! [String: [String: Any]], file: file, line: line)
         for id in scenario["shown"] as! [String] {
             XCTAssertTrue(seen.contains(id), "\(name): expected \(id) shown; saw \(seen)", file: file, line: line)

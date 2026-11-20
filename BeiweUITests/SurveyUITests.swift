@@ -37,6 +37,29 @@ final class SurveyUITests: SeededSurveyTestCase {
     // pins BS15, flip the fixture when fixed
     func testDecimalCompareTruncates_currentBehavior_BS15() { runScenario("bs15_decimal_compare_truncates_current_behavior") }
 
+    // MARK: - bug fixes (inputs and expectations in scenarios.json)
+
+    // BS18: a randomized survey with 0 random questions showed an empty survey; 0 means all (Android)
+    func testRandomCountZeroShowsAllQuestions() { runScenario("bs18_random_count_zero_shows_all") }
+
+    // BS22: display logic on the first question hid it; the first question always shows (Android)
+    func testFirstQuestionShowsDespiteDisplayLogic() { runScenario("bs22_first_question_logic_ignored") }
+
+    // BS23: a comparison value sent as a numeric string ("3", also quoted) was ignored and the question always showed
+    func testNumericStringComparisonValueComparesLikeNumber() { runScenario("bs23_numeric_string_comparison_value") }
+
+    // BS24: slider bounds "1.5" and "5.5" fell back to a 1 to 10 slider; they give 1 to 5 (Android getInt)
+    func testDecimalSliderBoundsShowOneToFive() { runScenario("bs24_decimal_slider_bounds") }
+
+    // BS26: an audio survey with empty content crashed on open; it shows Android's default prompt
+    func testAudioSurveyWithoutContentShowsDefaultPrompt() {
+        launchSeeded(surveys: ["audio_empty_content"])
+        openSurvey("audio_empty_content")
+        // too long for a subscript query (128 character limit)
+        let prompt = app.staticTexts.matching(NSPredicate(format: "label == %@", UIText.audioDefaultPrompt)).firstMatch
+        AssertTrue(prompt.waitForExistence(timeout: 10), "no default prompt; screen:\n\(app.debugDescription)")
+    }
+
     // MARK: - survey list after submit
 
     func testOneTimeSurveyLeavesListAfterSubmit() {
