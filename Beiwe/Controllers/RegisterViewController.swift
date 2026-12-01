@@ -424,8 +424,8 @@ class RegisterViewController: FormViewController {
         
         // fuzzgps
         if studySettings.fuzzGps {
-            study.fuzzGpsLatitudeOffset = generateGpsLatitudeOffset()
-            study.fuzzGpsLongitudeOffset = generateGpsLongitudeOffset()
+            study.fuzzGpsLatitudeOffset = GPSManagerLogic.generateGpsLatitudeOffset()
+            study.fuzzGpsLongitudeOffset = GPSManagerLogic.generateGpsLongitudeOffset()
         }
         
         // Call purge studies to ensure there is no weird data present from possible partial study registrations.

@@ -4,7 +4,7 @@ import Darwin
 import Foundation
 
 
-let gps_headers = gpsCsvHeaders
+let gps_headers = GPSManagerLogic.gpsCsvHeaders
 
 
 // accuracy options:
@@ -172,9 +172,9 @@ class GPSManager: NSObject, CLLocationManagerDelegate, DataServiceProtocol {
             var lat = loc.coordinate.latitude
             var lng = loc.coordinate.longitude
             if self.enableGpsFuzzing {
-                (lat, lng) = applyGpsFuzz(lat: lat, lng: lng, latOffset: self.fuzzGpsLatitudeOffset, lngOffset: self.fuzzGpsLongitudeOffset)
+                (lat, lng) = GPSManagerLogic.applyGpsFuzz(lat: lat, lng: lng, latOffset: self.fuzzGpsLatitudeOffset, lngOffset: self.fuzzGpsLongitudeOffset)
             }
-            let data = gpsRow(timestampMs: Int64(loc.timestamp.timeIntervalSince1970 * 1000), latitude: lat, longitude: lng,
+            let data = GPSManagerLogic.gpsRow(timestampMs: Int64(loc.timestamp.timeIntervalSince1970 * 1000), latitude: lat, longitude: lng,
                               altitude: loc.altitude, horizontalAccuracy: loc.horizontalAccuracy)
 
             self.cacheLock.lock()

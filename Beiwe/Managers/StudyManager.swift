@@ -123,7 +123,7 @@ class StudyManager {
     /// Offsets are made lazily so fuzzing turned on after registration still fuzzes; also runs on a settings change
     private func applyGpsFuzzOffsets(fuzzOn: Bool) {
         guard let study = self.currentStudy else { return }
-        let offsets = ensureGpsFuzzOffsets(lat: study.fuzzGpsLatitudeOffset, lng: study.fuzzGpsLongitudeOffset, fuzzOn: fuzzOn)
+        let offsets = GPSManagerLogic.ensureGpsFuzzOffsets(lat: study.fuzzGpsLatitudeOffset, lng: study.fuzzGpsLongitudeOffset, fuzzOn: fuzzOn)
         if offsets.generated {
             study.fuzzGpsLatitudeOffset = offsets.lat
             study.fuzzGpsLongitudeOffset = offsets.lng
