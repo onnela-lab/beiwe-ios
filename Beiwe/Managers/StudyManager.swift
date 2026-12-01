@@ -350,7 +350,11 @@ class StudyManager {
             /// again). The only way for a completed trigger-survey to be reloaded is through a
             /// new push notification via activate_surveys, which will reload it from scratch.
             /// Surveys that are trigger AND always-available are treated as normal.)
-            if activesurvey.isComplete && activesurvey_survey.triggerOnFirstDownload && !activesurvey_survey.alwaysAvailable {
+            if isCompletedTriggerSurvey(
+                isComplete: activesurvey.isComplete,
+                alwaysAvailable: activesurvey_survey.alwaysAvailable,
+                triggerOnFirstDownload: activesurvey_survey.triggerOnFirstDownload
+            ) {
                 // printTimer("update_any_changed_active_surveys - survey '\(target_survey.name)' is a trigger survey and is complete, skipping.")
                 continue
             }
