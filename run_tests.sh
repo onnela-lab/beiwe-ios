@@ -4,8 +4,6 @@
 # We literally copy the source file into the test directory before running tests.
 # This was done to create tests for survey logic, which was found to have at least 4 bad bugs.
 
-cp Beiwe/RK/surveyQuestionDisplayLogic.swift tests/Sources/SurveyQuestionDisplayLogic/surveyQuestionDisplayLogic.swift 
-
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift
 mkdir -p tests/Sources/SurveyQuestionDisplayLogic/Models
 cp Beiwe/Models/*.swift tests/Sources/SurveyQuestionDisplayLogic/Models/

@@ -78,7 +78,7 @@
 		83FDCFD81CBC8E4700AFF716 /* TrackingSurveyPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FDCFD71CBC8E4700AFF716 /* TrackingSurveyPresenter.swift */; };
 		83FDCFDA1CBCB6D300AFF716 /* ChangePasswordViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FDCFD91CBCB6D300AFF716 /* ChangePasswordViewController.swift */; };
 		AA1FCADE2B854A31004BE0AF /* SentryUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1FCADD2B854A31004BE0AF /* SentryUtils.swift */; };
-		AA238DD92FEB25F8006CA551 /* surveyQuestionDisplayLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA238DD82FEB25D6006CA551 /* surveyQuestionDisplayLogic.swift */; };
+		AA238DD92FEB25F8006CA551 /* DisplayLogicORKAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA238DD82FEB25D6006CA551 /* DisplayLogicORKAdapter.swift */; };
 		AA63EFB729C2E0FE0074F735 /* DataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA63EFB629C2E0FE0074F735 /* DataService.swift */; };
 		AA774E3B29DFA9440085BDF8 /* UpdateDeviceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA774E3A29DFA9440085BDF8 /* UpdateDeviceSettings.swift */; };
 		AA92FB6729D5D1800009F620 /* TimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA92FB6629D5D1800009F620 /* TimerManager.swift */; };
@@ -205,7 +205,7 @@
 		AA07B1C12E8AE8410072E53E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Main.strings"; sourceTree = "<group>"; };
 		AA07B1C22E8AE8410072E53E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/LaunchScreen.strings"; sourceTree = "<group>"; };
 		AA1FCADD2B854A31004BE0AF /* SentryUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentryUtils.swift; sourceTree = "<group>"; };
-		AA238DD82FEB25D6006CA551 /* surveyQuestionDisplayLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = surveyQuestionDisplayLogic.swift; sourceTree = "<group>"; };
+		AA238DD82FEB25D6006CA551 /* DisplayLogicORKAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayLogicORKAdapter.swift; sourceTree = "<group>"; };
 		AA63EFB629C2E0FE0074F735 /* DataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataService.swift; sourceTree = "<group>"; };
 		AA774E3A29DFA9440085BDF8 /* UpdateDeviceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateDeviceSettings.swift; sourceTree = "<group>"; };
 		AA92FB6629D5D1800009F620 /* TimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerManager.swift; sourceTree = "<group>"; };
@@ -300,7 +300,7 @@
 				833765671DED200D00E1B883 /* BWOrderedTask.swift */,
 				8337656B1DED27B200E1B883 /* BWNavigatableTask.swift */,
 				8337656D1DED321C00E1B883 /* BWSkipStepNavigationRule.swift */,
-				AA238DD82FEB25D6006CA551 /* surveyQuestionDisplayLogic.swift */,
+				AA238DD82FEB25D6006CA551 /* DisplayLogicORKAdapter.swift */,
 				8337656F1DEE04D500E1B883 /* ORKStepNavigationRule.swift */,
 			);
 			path = RK;
@@ -856,7 +856,7 @@
 				83914CB11D01462800B01C82 /* XCGLogger+Crashlytics.swift in Sources */,
 				83AF20DC1CA3537200D3DF02 /* Constants.swift in Sources */,
 				83F6C96A1CA0F6D900B85914 /* PersistentAppUUID.swift in Sources */,
-				AA238DD92FEB25F8006CA551 /* surveyQuestionDisplayLogic.swift in Sources */,
+				AA238DD92FEB25F8006CA551 /* DisplayLogicORKAdapter.swift in Sources */,
 				83AF04321CB0D68000A37225 /* DeviceMotionManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

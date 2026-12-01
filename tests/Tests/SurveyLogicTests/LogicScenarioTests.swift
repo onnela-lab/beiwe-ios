@@ -1,4 +1,5 @@
 import XCTest
+import BeiweCore
 import SurveyQuestionDisplayLogic
 
 // MARK: helpers
