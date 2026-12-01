@@ -653,7 +653,8 @@ class EncryptedStorage {
         self.encryption_queue = DispatchQueue(label: "beiwe.dataqueue." + data_stream_type, qos: .userInteractive, attributes: [])
         // file names
         self.debug_shortname = patientId + "_" + data_stream_type + "_" + String(Int64(Date().timeIntervalSince1970 * 1000))
-        self.eventualFilename = DataStorageManager.currentDataDirectory().appendingPathComponent(self.debug_shortname + suffix)
+        // written in tmp, moved once at close() (encryption done) to the upload dir, which upload() scans; never half-written there (BD4)
+        self.eventualFilename = DataStorageManager.uploadDataDirectory().appendingPathComponent(self.debug_shortname + suffix)
         self.filename = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(self.debug_shortname + suffix)
         
         // encryption setup
