@@ -74,7 +74,7 @@ class AppEventManager: DataServiceProtocol {
         // uncomment to print the app log
         // print("==App Log== `\(dateFormatLocalWithMs(date)) - `\(log_content.joined(separator: "` - `"))")
 
-        dataStorage.store(appEventRow(
+        dataStorage.store(AppEventManagerLogic.appEventRow(
             timestampMs: Int64(date.timeIntervalSince1970 * 1000),
             launchId: self.launchId,
             memoryUsage: self.getMemoryUsage(),

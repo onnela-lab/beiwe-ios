@@ -2,7 +2,7 @@ import BeiweCore
 import XCTest
 
 private func row(event: String = "e", msg: String = "m", d1: String = "1", d2: String = "2", d3: String = "3", eventCount: Int = 7) -> [String] {
-    return appEventRow(timestampMs: 1700000000123, launchId: "L", memoryUsage: "55", batteryLevel: "0.5",
+    return AppEventManagerLogic.appEventRow(timestampMs: 1700000000123, launchId: "L", memoryUsage: "55", batteryLevel: "0.5",
                        event: event, msg: msg, d1: d1, d2: d2, d3: d3, eventCount: eventCount)
 }
 
