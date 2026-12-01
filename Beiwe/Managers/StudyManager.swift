@@ -510,7 +510,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextUploadCheck { print("previous study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextUploadCheck = Int64(Date().timeIntervalSince1970) + Int64(studySettings.uploadDataFileFrequencySeconds)
+        study.nextUploadCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.uploadDataFileFrequencySeconds))
         // if let t = study.nextUploadCheck { print("updated study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -519,7 +519,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextSurveyCheck { print("previous study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextSurveyCheck = Int64(Date().timeIntervalSince1970) + Int64(studySettings.checkForNewSurveysFreqSeconds)
+        study.nextSurveyCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.checkForNewSurveysFreqSeconds))
         // if let t = study.nextSurveyCheck { print("updated study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -528,7 +528,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextDeviceSettingsCheck { print("previous study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextDeviceSettingsCheck = Int64(Date().timeIntervalSince1970) + DEVICE_SETTINGS_INTERVAL
+        study.nextDeviceSettingsCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: DEVICE_SETTINGS_INTERVAL)
         // if let t = study.nextDeviceSettingsCheck { print("updated study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
