@@ -462,39 +462,35 @@ class StudyManager {
         let now_int: Int64 = Int64(now_date.timeIntervalSince1970)
         var do_save = false
         
-        // Todo - make these TimeIntervals (doubles)
-        let nextSurvey = currentStudy.nextSurveyCheck ?? 0
-        let nextUpload = currentStudy.nextUploadCheck ?? 0
-        let nextDeviceSettings = currentStudy.nextDeviceSettingsCheck ?? 0
-        
-        // print("now: \(now), nextSurvey: \(nextSurvey), nextUpload: \(nextUpload), nextDeviceSettings: \(nextDeviceSettings)")
-        
+        let due = persistentActionsDue(
+            now: now_int,
+            nextSurveyCheck: currentStudy.nextSurveyCheck,
+            nextUploadCheck: currentStudy.nextUploadCheck,
+            nextDeviceSettingsCheck: currentStudy.nextDeviceSettingsCheck,
+            uploadOverCellular: studySettings.uploadOverCellular,
+            onCellular: NetworkAccessMonitor.network_cellular
+        )
+
         // logic for checking for surveys
-        if now_int > nextSurvey {
+        if due.checkForSurveys {
             do_save = true
             self.setNextSurveyTime()
             self.checkForNewSurveys() // asynchronous, returns ~immediately
         }
-        
+
         // logic for running uploads code
-        if now_int > nextUpload {
+        if due.uploadIsDue {
             do_save = true
             self.setNextUploadTime()
-            if studySettings.uploadOverCellular {
-                // case: we are allowed to upload over, so we upload.
-                UPLOAD_DISPATCH_QUEUE.async {
-                    self.upload() // long running operation
-                }
-            } else if !NetworkAccessMonitor.network_cellular {
-                // case: we are not allowed to upload over cellular, and we are not on cellular. upload.
+            if due.uploadNow {
                 UPLOAD_DISPATCH_QUEUE.async {
                     self.upload() // long running operation
                 }
             }
         }
-        
+
         // logic for updating the study's device settings.
-        if now_int > nextDeviceSettings {
+        if due.updateDeviceSettings {
             do_save = true
             // print("Checking for updated device settings...")
             self.setNextDeviceSettingsTime()
