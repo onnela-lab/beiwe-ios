@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import IDZSwiftCommonCrypto
 import Security
@@ -18,20 +19,11 @@ let LEFT_BEHIND_FILES_LOCK = NSLock()
 /// /var/mobile/Containers/Data/Application/49ECF24B-85A4-40C1-BC57-92B742C6ED64/Library/Caches/currentdat(a/patientid_accel_1698721703289.csv
 /// the uuid is randomized per installation. We could remove it with a splice, but regex would be better. (not implemented)
 func shortenPath(_ path_string: String) -> String {
-    return shortenPathMore(path_string.replacingOccurrences(of: "/var/mobile/Containers/Data/Application/", with: ""))
+    return DataStorageManagerLogic.shortenedLogPath(path_string)
 }
 
 func shortenPath(_ url: URL) -> String {
     return shortenPath(url.path)
-}
-
-// some file paths are also inside uuid/Library/, need to cut that too.
-func shortenPathMore(_ path_string: String) -> String {
-    if path_string.contains("Library/") {
-        return path_string.components(separatedBy: "Library/")[1].description
-    }
-    // split at library, take the second half, and then remove the first character (a slash)
-    return path_string
 }
 
 ///////////////////////////// Some generic looking-at-files code /////////////////////////////
@@ -190,7 +182,7 @@ class DataStorageManager {
     }
     
     func isUploadFile(_ filename: String) -> Bool {
-        return filename.hasSuffix(DataStorageManager.dataFileSuffix) || filename.hasSuffix(".mp4") || filename.hasSuffix(".wav")
+        return DataStorageManagerLogic.isUploadFileName(filename, dataFileSuffix: DataStorageManager.dataFileSuffix)
     }
     
     ///////////////////////////////////////////////// Upload ///////////////////////////////////////
@@ -208,7 +200,7 @@ class DataStorageManager {
             return (FileManager.default.enumerator(atPath: current_dir.path)?.allObjects as? [String]) ?? []
         }
         
-        for filename in leftBehindFilesToMove(entries: left_behind_files, directoryListing: listing()) {
+        for filename in DataStorageManagerLogic.leftBehindFilesToMove(entries: left_behind_files, directoryListing: listing()) {
             print("found left behind file \(filename) to move to uploads.")
             self.moveFile(current_dir.appendingPathComponent(filename),
                           dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
@@ -216,7 +208,7 @@ class DataStorageManager {
         }
         
         // moveFile swallows failures, so check the directory
-        let keep = leftBehindEntriesToKeep(entries: left_behind_files, directoryListing: listing())
+        let keep = DataStorageManagerLogic.leftBehindEntriesToKeep(entries: left_behind_files, directoryListing: listing())
         LEFT_BEHIND_FILES_LOCK.lock()
         // only remove the snapshot, other threads may have appended
         LEFT_BEHIND_FILES.removeAll { left_behind_files.contains($0) }
@@ -608,22 +600,8 @@ class DataStorage {
     /// This is the main write function for all write operations from all data streams
     // This function is dumb, it should be replaced entirely by encrypted write once the stupid TODO below is addressed.
     private func _store(_ data: [String]) {
-        var sanitizedData: [String]
-        if self.sanitize {
-            // TODO: survey answers and survey timings files have a (naive) comma replacement behavior.
-            // This Should Be Moved out of datastorage before the write operation (this factoring is... horrible.
-            // Its So Bad. I cannot even. Who with a brain in their head thought this was a good idea.)
-            sanitizedData = []
-            for line in data {
-                sanitizedData.append(
-                    line.replacingOccurrences(of: ",", with: ";")
-                        .replacingOccurrences(of: "[\t\n\r]", with: " ", options: .regularExpression)
-                )
-            }
-        } else {
-            sanitizedData = data
-        }
-        self.encrypted_write(sanitizedData.joined(separator: Constants.DELIMITER))
+        // TODO: the sanitizing (survey answers and survey timings files) belongs before the write operation, not in storage.
+        self.encrypted_write(DataStorageManagerLogic.csvLine(fields: data, sanitize: self.sanitize, delimiter: Constants.DELIMITER))
     }
 }
 

@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import Network
 import SystemConfiguration.CaptiveNetwork
@@ -47,12 +48,11 @@ class NetworkAccessMonitor {
     
     static func conditional_record_reachability() {
         // write the current status if it just changed or on first run.
-        if first_run || network_cellular != prior_cellular_status {
+        if let state = ReachabilityManagerLogic.reachabilityStateToRecord(isFirstRun: first_run, isCellular: network_cellular, priorIsCellular: prior_cellular_status) {
             if let reachabilityManager = reachabilityManager {
                 // we used to have the abilite to identify no network connectivity, "unreachable"
                 // but that is gone now because it is incredibly difficult unless you make a network
                 // connection to test it.
-                let state = if network_cellular { "cellular" } else { "wifi" }
                 let data: [String] = [
                     String(Int64(Date().timeIntervalSince1970 * 1000)),
                     state,

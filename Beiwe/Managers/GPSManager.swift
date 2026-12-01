@@ -1,15 +1,10 @@
+import BeiweCore
 import CoreLocation
 import Darwin
 import Foundation
 
 
-let gps_headers = [
-    "timestamp",
-    "latitude",
-    "longitude",
-    "altitude",
-    "accuracy",
-]
+let gps_headers = GPSManagerLogic.gpsCsvHeaders
 
 
 // accuracy options:
@@ -174,19 +169,14 @@ class GPSManager: NSObject, CLLocationManagerDelegate, DataServiceProtocol {
     /// records a single line of data to the gps csv, implements gps fuzzing
     func recordGpsData(_ manager: CLLocationManager, locations: [CLLocation]) {
         for loc in locations {
-            var data: [String] = []
             var lat = loc.coordinate.latitude
             var lng = loc.coordinate.longitude
             if self.enableGpsFuzzing {
-                (lat, lng) = applyGpsFuzz(lat: lat, lng: lng, latOffset: self.fuzzGpsLatitudeOffset, lngOffset: self.fuzzGpsLongitudeOffset)
+                (lat, lng) = GPSManagerLogic.applyGpsFuzz(lat: lat, lng: lng, latOffset: self.fuzzGpsLatitudeOffset, lngOffset: self.fuzzGpsLongitudeOffset)
             }
-            // header order is timestamp, latitude, longitude, altitude, accuracy, vert_accuracy
-            data.append(String(Int64(loc.timestamp.timeIntervalSince1970 * 1000)))
-            data.append(String(lat))
-            data.append(String(lng))
-            data.append(String(loc.altitude))
-            data.append(String(loc.horizontalAccuracy))
-            
+            let data = GPSManagerLogic.gpsRow(timestampMs: Int64(loc.timestamp.timeIntervalSince1970 * 1000), latitude: lat, longitude: lng,
+                              altitude: loc.altitude, horizontalAccuracy: loc.horizontalAccuracy)
+
             self.cacheLock.lock()
             datapoints.append(data)
             // count under the lock: flush swaps the array on another thread (SN4)

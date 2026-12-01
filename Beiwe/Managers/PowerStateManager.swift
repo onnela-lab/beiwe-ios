@@ -1,11 +1,8 @@
+import BeiweCore
 import EmitterKit
 import Foundation
 
-let power_state_headers = [
-    "timestamp",
-    "event",
-    "level",
-]
+let power_state_headers = PowerStateManagerLogic.powerStateCsvHeaders
 
 /// uses a delegate pattern to register for power state changes, AND a listener... list.
 class PowerStateManager: DataServiceProtocol {
@@ -23,8 +20,6 @@ class PowerStateManager: DataServiceProtocol {
     /// the well-it-isn't-a-protocol function that is delegated for power state updates
     @objc func batteryStateDidChange(_ notification: Notification) {
         // The state change, currently known states are Charging, Full, Unplugged, PowerUnknown
-        var data: [String] = []
-        data.append(String(Int64(Date().timeIntervalSince1970 * 1000)))
         var state: String
         switch UIDevice.current.batteryState {
         case .charging:
@@ -38,21 +33,16 @@ class PowerStateManager: DataServiceProtocol {
         @unknown default:
             state = "PowerUnknown"
         }
-        data.append(state)
-        data.append(String(UIDevice.current.batteryLevel))
-        self.dataStorage.store(data)
+        self.dataStorage.store(PowerStateManagerLogic.powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: state,
+                                             batteryLevel: UIDevice.current.batteryLevel))
     }
 
     // used in the closure pattern effectively as a registered delegate function
     func didLockUnlock(_ isLocked: Bool) {
         // (omg someone actually factored this well by making a named function instead of completely undocumented closure without even typing information! Its amazing how low my bar for finding something reasonable in this codebase has gotten 🙄.)
         log.info("Lock state data changed: \(isLocked)")
-        var data: [String] = []
-        data.append(String(Int64(Date().timeIntervalSince1970 * 1000)))
-        let state: String = isLocked ? "Locked" : "Unlocked"
-        data.append(state)
-        data.append(String(UIDevice.current.batteryLevel))
-        self.dataStorage.store(data)
+        self.dataStorage.store(PowerStateManagerLogic.powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: PowerStateManagerLogic.lockStateEvent(isLocked: isLocked),
+                                             batteryLevel: UIDevice.current.batteryLevel))
     }
 
     /// protocol function

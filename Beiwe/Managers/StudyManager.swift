@@ -1,4 +1,5 @@
 import Alamofire
+import BeiweCore
 import EmitterKit
 import FirebaseCore
 import FirebaseInstallations
@@ -122,7 +123,7 @@ class StudyManager {
     /// Offsets are made lazily so fuzzing turned on after registration still fuzzes; also runs on a settings change
     private func applyGpsFuzzOffsets(fuzzOn: Bool) {
         guard let study = self.currentStudy else { return }
-        let offsets = ensureGpsFuzzOffsets(lat: study.fuzzGpsLatitudeOffset, lng: study.fuzzGpsLongitudeOffset, fuzzOn: fuzzOn)
+        let offsets = GPSManagerLogic.ensureGpsFuzzOffsets(lat: study.fuzzGpsLatitudeOffset, lng: study.fuzzGpsLongitudeOffset, fuzzOn: fuzzOn)
         if offsets.generated {
             study.fuzzGpsLatitudeOffset = offsets.lat
             study.fuzzGpsLongitudeOffset = offsets.lng
@@ -240,20 +241,22 @@ class StudyManager {
             // new version of the data in a file.)
             // THIS IS ALSO THE OBSCURE LOCATION WHERE WE HANDLE A CRITICAL DETAIL OF TRIGGER
             // ON FIRST DOWNLOAD SURVEYS.
-            if activeSurvey.isComplete {
-                if activeSurvey.survey!.alwaysAvailable {
-                    // printTimer("clear_out_completed_surveys - resetting always available survey \(activeSurvey.survey!.surveyId!)")
-                    activeSurvey.reset(activeSurvey.survey!)
-                    surveyDataModified = true
-                } else if !activeSurvey.survey!.triggerOnFirstDownload {
-                    // case: a non-trigger, non-always-avaiilable survey, is complete, remove entirely.
-                    // To make trigger on first download surveys not identical in behavior to always-
-                    // available surveys we ... never remove them from the active surveys list.
-                    // Yup, that's how we implement them. It's Terrible.
-                    // printTimer("clear_out_completed_surveys - found non-AlwaysAvailable, non-triggered completed survey \(activeSurvey.survey!.surveyId!)")
-                    surveys_to_remove.append(activeSurvey.survey!.surveyId!)
-                    surveyDataModified = true
-                }
+            // To make trigger on first download surveys not identical in behavior to always-
+            // available surveys we ... never remove them from the active surveys list.
+            // Yup, that's how we implement them. It's Terrible.
+            switch StudyManagerLogic.completedSurveyAction(
+                isComplete: activeSurvey.isComplete,
+                alwaysAvailable: activeSurvey.survey!.alwaysAvailable,
+                triggerOnFirstDownload: activeSurvey.survey!.triggerOnFirstDownload
+            ) {
+            case .resetForRetake:
+                activeSurvey.reset(activeSurvey.survey!)
+                surveyDataModified = true
+            case .removeFromActiveSurveys:
+                surveys_to_remove.append(activeSurvey.survey!.surveyId!)
+                surveyDataModified = true
+            case .keepAsIs:
+                break
             }
         }
         
@@ -276,13 +279,10 @@ class StudyManager {
         SurveyLock.lock(); defer { SurveyLock.unlock() }
         var surveyDataModified = false
         let allSurveyIds = self.getAllSurveyIds() // from the database
-        for (surveyId, _) in study.activeSurveys {
-            // if the survey no longer exists in the database, remove it
-            if !allSurveyIds.contains(surveyId) {
-                // printTimer("remove_deleted_surveys - removing survey \(surveyId)")
-                study.activeSurveys.removeValue(forKey: surveyId)
-                surveyDataModified = true
-            }
+        // if the survey no longer exists in the database, remove it
+        for surveyId in StudyManagerLogic.deletedActiveSurveyIds(activeSurveyIds: Array(study.activeSurveys.keys), existingSurveyIds: allSurveyIds) {
+            study.activeSurveys.removeValue(forKey: surveyId)
+            surveyDataModified = true
         }
         return surveyDataModified
     }
@@ -350,7 +350,11 @@ class StudyManager {
             /// again). The only way for a completed trigger-survey to be reloaded is through a
             /// new push notification via activate_surveys, which will reload it from scratch.
             /// Surveys that are trigger AND always-available are treated as normal.)
-            if activesurvey.isComplete && activesurvey_survey.triggerOnFirstDownload && !activesurvey_survey.alwaysAvailable {
+            if StudyManagerLogic.isCompletedTriggerSurvey(
+                isComplete: activesurvey.isComplete,
+                alwaysAvailable: activesurvey_survey.alwaysAvailable,
+                triggerOnFirstDownload: activesurvey_survey.triggerOnFirstDownload
+            ) {
                 // printTimer("update_any_changed_active_surveys - survey '\(target_survey.name)' is a trigger survey and is complete, skipping.")
                 continue
             }
@@ -426,12 +430,11 @@ class StudyManager {
         
         var bdgrCnt = 0
         SurveyLock.with {  // not held while touching UIApplication
-            for activeSurvey in study.activeSurveys.values where activeSurvey.survey != nil {
-                // if survey is not complete and the survey is not an always available survey
-                if !activeSurvey.isComplete && !activeSurvey.survey!.alwaysAvailable {
-                    bdgrCnt += 1
+            bdgrCnt = StudyManagerLogic.unfinishedSurveyBadgeCount(
+                study.activeSurveys.values.compactMap { activeSurvey in
+                    activeSurvey.survey.map { (isComplete: activeSurvey.isComplete, alwaysAvailable: $0.alwaysAvailable) }
                 }
-            }
+            )
         }
         // print("updateBadgerCount - Setting badge count to: \(bdgrCnt)")
         UIApplication.shared.applicationIconBadgeNumber = bdgrCnt
@@ -461,39 +464,35 @@ class StudyManager {
         let now_int: Int64 = Int64(now_date.timeIntervalSince1970)
         var do_save = false
         
-        // Todo - make these TimeIntervals (doubles)
-        let nextSurvey = currentStudy.nextSurveyCheck ?? 0
-        let nextUpload = currentStudy.nextUploadCheck ?? 0
-        let nextDeviceSettings = currentStudy.nextDeviceSettingsCheck ?? 0
-        
-        // print("now: \(now), nextSurvey: \(nextSurvey), nextUpload: \(nextUpload), nextDeviceSettings: \(nextDeviceSettings)")
-        
+        let due = StudyManagerLogic.persistentActionsDue(
+            now: now_int,
+            nextSurveyCheck: currentStudy.nextSurveyCheck,
+            nextUploadCheck: currentStudy.nextUploadCheck,
+            nextDeviceSettingsCheck: currentStudy.nextDeviceSettingsCheck,
+            uploadOverCellular: studySettings.uploadOverCellular,
+            onCellular: NetworkAccessMonitor.network_cellular
+        )
+
         // logic for checking for surveys
-        if now_int > nextSurvey {
+        if due.checkForSurveys {
             do_save = true
             self.setNextSurveyTime()
             self.checkForNewSurveys() // asynchronous, returns ~immediately
         }
-        
+
         // logic for running uploads code
-        if now_int > nextUpload {
+        if due.uploadIsDue {
             do_save = true
             self.setNextUploadTime()
-            if studySettings.uploadOverCellular {
-                // case: we are allowed to upload over, so we upload.
-                UPLOAD_DISPATCH_QUEUE.async {
-                    self.upload() // long running operation
-                }
-            } else if !NetworkAccessMonitor.network_cellular {
-                // case: we are not allowed to upload over cellular, and we are not on cellular. upload.
+            if due.uploadNow {
                 UPLOAD_DISPATCH_QUEUE.async {
                     self.upload() // long running operation
                 }
             }
         }
-        
+
         // logic for updating the study's device settings.
-        if now_int > nextDeviceSettings {
+        if due.updateDeviceSettings {
             do_save = true
             // print("Checking for updated device settings...")
             self.setNextDeviceSettingsTime()
@@ -515,7 +514,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextUploadCheck { print("previous study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextUploadCheck = Int64(Date().timeIntervalSince1970) + Int64(studySettings.uploadDataFileFrequencySeconds)
+        study.nextUploadCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.uploadDataFileFrequencySeconds))
         // if let t = study.nextUploadCheck { print("updated study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -524,7 +523,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextSurveyCheck { print("previous study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextSurveyCheck = Int64(Date().timeIntervalSince1970) + Int64(studySettings.checkForNewSurveysFreqSeconds)
+        study.nextSurveyCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.checkForNewSurveysFreqSeconds))
         // if let t = study.nextSurveyCheck { print("updated study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -533,7 +532,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextDeviceSettingsCheck { print("previous study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextDeviceSettingsCheck = Int64(Date().timeIntervalSince1970) + DEVICE_SETTINGS_INTERVAL
+        study.nextDeviceSettingsCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: DEVICE_SETTINGS_INTERVAL)
         // if let t = study.nextDeviceSettingsCheck { print("updated study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -956,40 +955,34 @@ class StudyManager {
         _ dataResponse: DataResponse<String>, filename: String, filePath: URL
     ) {
         var error_message = ""
-        switch dataResponse.result {
-        case .success:
-            if let statusCode = dataResponse.response?.statusCode {
-                var body_response_string = BodyResponse(body: dataResponse.result.value).body ?? "(no message)"
-                if body_response_string == "" { body_response_string = "(no message)" }
-                
-                if statusCode >= 200 && statusCode < 300 {
-                    if !body_response_string.contains("upload successful") {
-                        print("Success uploading: \(filename) with message '\(body_response_string)'.")
-                    }
-                    AppEventManager.sharedInstance.logAppEvent(
-                        event: "uploaded", msg: "Uploaded data file", d1: filename, d2: body_response_string)
-                    AppEventManager.sharedInstance.logAppEvent(
-                        event: "upload_complete", msg: "Upload Complete")
-                    
-                    do {
-                        try FileManager.default.removeItem(at: filePath) // ok I guess this can fail...?
-                    } catch {
-                        let minipath = filePath.path.split(separator: "/").last!
-                        
-                        // this seems to happen whenever we have overlapping runs of uploading the same file.
-                        print("Error deleting file '\(minipath)': \(error)")
-                        // fatalError("could not delete a file??")
-                    }
-                } else {
-                    // non-200 status codes
-                    error_message = "bad statuscode: \(statusCode) for file \(filename) with message '\(body_response_string)'"
-                }
-            } else {
-                error_message = "upload failed - not a status code or other .failure case? for file \(filename)"
+        switch StudyManagerLogic.uploadAttemptOutcome(
+            requestSucceeded: dataResponse.result.isSuccess,
+            statusCode: dataResponse.response?.statusCode,
+            body: dataResponse.result.value,
+            errorDescription: String(describing: dataResponse.error),
+            filename: filename
+        ) {
+        case .uploaded(let body_response_string):
+            if !body_response_string.contains("upload successful") {
+                print("Success uploading: \(filename) with message '\(body_response_string)'.")
             }
-        case .failure:
-            // this case triggers when there are normal kinds of errors like a timeout.
-            error_message = "upload ERROR: \(String(describing: dataResponse.error)) for file \(filename)"
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "uploaded", msg: "Uploaded data file", d1: filename, d2: body_response_string)
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "upload_complete", msg: "Upload Complete")
+            
+            do {
+                try FileManager.default.removeItem(at: filePath) // ok I guess this can fail...?
+            } catch {
+                let minipath = filePath.path.split(separator: "/").last!
+                
+                // this seems to happen whenever we have overlapping runs of uploading the same file.
+                print("Error deleting file '\(minipath)': \(error)")
+                // fatalError("could not delete a file??")
+            }
+        case .failed(let message):
+            // timeouts and other normal network errors land here, as do non-2xx status codes.
+            error_message = message
         }
         
         if error_message != "" {

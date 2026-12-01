@@ -3,7 +3,28 @@
  */
 import Foundation
 
-// can't import these....
+// Seams for the ResearchKit result types, so this package never imports ResearchKit (a Pod). The app conforms the
+// real ORK classes (Beiwe/RK/DisplayLogicORKAdapter.swift); tests conform their mocks.
+public protocol LogicTaskResult {
+    func logicStepResult(forStepIdentifier identifier: String) -> LogicStepResult?
+}
+
+public protocol LogicStepResult {
+    var logicResults: [Any]? { get }
+}
+
+public protocol LogicChoiceResult {
+    var logicChoiceAnswers: [Any]? { get }
+}
+
+public protocol LogicScaleResult {
+    var logicScaleAnswer: NSNumber? { get }
+}
+
+public protocol LogicQuestionResult {
+    var logicAnswer: Any? { get }
+}
+
 fileprivate let DOUBLE = "double"
 fileprivate let INT = "int"
 private let quotesAndWhitespace = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\"'"))
@@ -25,7 +46,7 @@ public struct DisplayLogicError: Error, CustomStringConvertible {
 
 
 /// Top-level entry point. Malformed logic anywhere in the tree shows the question and ignores all of it.
-public func shouldQuestionDisplay(_ displayIf: [String: AnyObject], _ taskResult: ORKTaskResult, onError: ((DisplayLogicError) -> Void)? = nil) -> Bool {
+public func shouldQuestionDisplay(_ displayIf: [String: AnyObject], _ taskResult: LogicTaskResult, onError: ((DisplayLogicError) -> Void)? = nil) -> Bool {
     if displayIf.isEmpty {
         return true
     }
@@ -44,7 +65,7 @@ public func shouldQuestionDisplay(_ displayIf: [String: AnyObject], _ taskResult
 
 
 /// The negation code is very verbose for the error messages, it gets its own function.
-func dispatch_negation(_ payload: AnyObject, _ taskResult: ORKTaskResult) throws -> Bool {
+func dispatch_negation(_ payload: AnyObject, _ taskResult: LogicTaskResult) throws -> Bool {
     
     printQuestionLogic("\tdispatch_negation: payload: \(payload), taskResult: \(taskResult)")
     
@@ -83,7 +104,7 @@ func dispatch_negation(_ payload: AnyObject, _ taskResult: ORKTaskResult) throws
 
 
 /// `and` and `or` are very fiddly and have error messages, they get their own function.
-func dispatch_and_or(_ operation: String, _ payload: AnyObject, _ taskResult: ORKTaskResult) throws -> Bool {
+func dispatch_and_or(_ operation: String, _ payload: AnyObject, _ taskResult: LogicTaskResult) throws -> Bool {
     
     printQuestionLogic("\tdispatch_and_or - operation: `\(operation)`")
     
@@ -135,7 +156,7 @@ func dispatch_and_or(_ operation: String, _ payload: AnyObject, _ taskResult: OR
 
 /// Takes our logical and data primitive and calls the appropriate logic evaluation function.
 /// A logic pair is one logic operation as a string, and one payload.
-public func evaluateSingleLogicPair(_ operation: String, _ payload: AnyObject, _ taskResult: ORKTaskResult) throws -> Bool {
+public func evaluateSingleLogicPair(_ operation: String, _ payload: AnyObject, _ taskResult: LogicTaskResult) throws -> Bool {
     printQuestionLogic("\tevaluateSingleLogicPair start - operation: `\(operation)`")
     
     if operation == "not" {
@@ -180,10 +201,10 @@ public func evaluateSingleLogicPair(_ operation: String, _ payload: AnyObject, _
 
 /// extracts the answer value to a given question result, indicates via a string the type of
 /// logical evaluation required.
-public func extractAnswer(_ stepResult: ORKStepResult) -> ([NSNumber], String) {
+public func extractAnswer(_ stepResult: LogicStepResult) -> ([NSNumber], String) {
     // there were no answers to the question, numerical type is irrelevant
-    guard let results = stepResult.results else {
-        // printQuestionLogic("\tno results, returning empty - \(stepResult.results)")
+    guard let results = stepResult.logicResults else {
+        // printQuestionLogic("\tno results, returning empty - \(stepResult.logicResults)")
         return ([NSNumber](), DOUBLE)
     }
     
@@ -194,23 +215,23 @@ public func extractAnswer(_ stepResult: ORKStepResult) -> ([NSNumber], String) {
     
     // I think results[0] is sufficient because we only ever have single answers to questions.
     switch results[0] {
-    case let choiceResult as ORKChoiceQuestionResult:
+    case let choiceResult as LogicChoiceResult:
         // printQuestionLogic("\tcase - choiceResult")
         // choice (radio button and checkbox) questions
         return do_choice_logic(choiceResult)
         
-    case let scaleResult as ORKScaleQuestionResult:
+    case let scaleResult as LogicScaleResult:
         // printQuestionLogic("\tcase - scaleResult")
         // don't know what uses this.....
-        if let answer: NSNumber = scaleResult.scaleAnswer {
+        if let answer: NSNumber = scaleResult.logicScaleAnswer {
             return ([answer], INT)
         }
         return ([NSNumber](), INT)
         
-    case let questionResult as ORKQuestionResult:  // questionResult is the superclass so has to go under the more specific subclasses
+    case let questionResult as LogicQuestionResult:  // questionResult is the superclass so has to go under the more specific subclasses
         // printQuestionLogic("\tcase - questionResult")
         // numerical open response questions can provide floating-point answers, so need doubles
-        if let answer = questionResult.answer {
+        if let answer = questionResult.logicAnswer {
             // this magically converts only valid numerical strings - apparently
             // '.' gets interpreted as zero, fine.
             if let number = Double(String(describing: answer)) {
@@ -222,7 +243,7 @@ public func extractAnswer(_ stepResult: ORKStepResult) -> ([NSNumber], String) {
         return ([NSNumber](), DOUBLE)
         
     default:
-        fatalError("invalid step result type: \(results[0].classForCoder)")
+        fatalError("invalid step result type: \(type(of: results[0]))")
     }
 }
 
@@ -231,9 +252,9 @@ public func extractAnswer(_ stepResult: ORKStepResult) -> ([NSNumber], String) {
 /// than the value of the answer itself. They are slightly more cumbersome so have their own function.
 /// Choice question answers should be interpreted as ints.  return is like ([1,2], "int")
 /// These are indices, they are zero indexed
-public func do_choice_logic(_ choiceResult: ORKChoiceQuestionResult) -> ([NSNumber], String) {
+public func do_choice_logic(_ choiceResult: LogicChoiceResult) -> ([NSNumber], String) {
     // printQuestionLogic("\t=== do_choice_stuff ===")
-    guard let choiceAnswers = choiceResult.choiceAnswers else {
+    guard let choiceAnswers = choiceResult.logicChoiceAnswers else {
         return ([NSNumber](), INT)  // ([], "int")
     }
     
@@ -255,12 +276,12 @@ public func do_choice_logic(_ choiceResult: ORKChoiceQuestionResult) -> ([NSNumb
 /// extract the question's answer from), it extracts everything, dispatches the correct
 /// comparitor, and returns a boolean of the comparison result.  If it cannot find the target
 /// question's answer, it returns false.
-public func numeric_logic(_ operation: String, _ target: String, _ compare_me: NSNumber, _ taskResult: ORKTaskResult) -> Bool {
+public func numeric_logic(_ operation: String, _ target: String, _ compare_me: NSNumber, _ taskResult: LogicTaskResult) -> Bool {
     
     let answer_numbers: [NSNumber]
     let comparison_primitive_type: String
     // if it isn't any of the operators try it as the question id
-    if let targetAnswer: ORKStepResult = taskResult.stepResult(forStepIdentifier: target) {
+    if let targetAnswer = taskResult.logicStepResult(forStepIdentifier: target) {
         (answer_numbers, comparison_primitive_type) = extractAnswer(targetAnswer)
         printQuestionLogic("\tnumeric logic - extracted answer for `\(target)`: `\(answer_numbers)`")
     } else {

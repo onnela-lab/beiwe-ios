@@ -4,13 +4,7 @@
 # We literally copy the source file into the test directory before running tests.
 # This was done to create tests for survey logic, which was found to have at least 4 bad bugs.
 
-cp Beiwe/RK/surveyQuestionDisplayLogic.swift tests/Sources/SurveyQuestionDisplayLogic/surveyQuestionDisplayLogic.swift 
-
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN isoStringToTimeInterval/,/^\/\/ END isoStringToTimeInterval/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/isoStringToTimeInterval.swift
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN leftBehindFiles/,/^\/\/ END leftBehindFiles/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/leftBehindFiles.swift
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN fileCountCache/,/^\/\/ END fileCountCache/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/fileCountCache.swift
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN gpsFuzz/,/^\/\/ END gpsFuzz/p' Beiwe/Util/MiscHelpers.swift; } > tests/Sources/SurveyQuestionDisplayLogic/gpsFuzz.swift
 mkdir -p tests/Sources/SurveyQuestionDisplayLogic/Models
 cp Beiwe/Models/*.swift tests/Sources/SurveyQuestionDisplayLogic/Models/
 cp Beiwe/Util/UploadSlots.swift tests/Sources/SurveyQuestionDisplayLogic/Models/  # Models/ is gitignored, so the copy is never committed

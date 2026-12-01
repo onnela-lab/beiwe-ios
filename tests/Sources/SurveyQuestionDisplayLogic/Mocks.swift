@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 
 public class ORKResult: NSObject {
@@ -60,4 +61,27 @@ public class ORKTaskResult: ORKResult {
     public func addStepResult(_ result: ORKStepResult, forIdentifier identifier: String) {
         _stepResults[identifier] = result
     }
+}
+
+// same forwarding the app's Beiwe/RK/DisplayLogicORKAdapter.swift does for the real ResearchKit classes
+extension ORKTaskResult: LogicTaskResult {
+    public func logicStepResult(forStepIdentifier identifier: String) -> LogicStepResult? {
+        return stepResult(forStepIdentifier: identifier)
+    }
+}
+
+extension ORKStepResult: LogicStepResult {
+    public var logicResults: [Any]? { return results }
+}
+
+extension ORKChoiceQuestionResult: LogicChoiceResult {
+    public var logicChoiceAnswers: [Any]? { return choiceAnswers }
+}
+
+extension ORKScaleQuestionResult: LogicScaleResult {
+    public var logicScaleAnswer: NSNumber? { return scaleAnswer }
+}
+
+extension ORKQuestionResult: LogicQuestionResult {
+    public var logicAnswer: Any? { return answer }
 }

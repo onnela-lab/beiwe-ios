@@ -1,3 +1,4 @@
+import BeiweCore
 import CoreMotion
 import Foundation
 
@@ -116,7 +117,7 @@ class GyroManager: DataServiceProtocol {
         for gyroData in data_to_write {
             self.dataStorage.store(
                 [
-                    String(Int64((gyroData.timestamp + self.offset_since_1970) * 1000)),
+                    String(SensorDataLogic.sensorTimestampMs(uptimeSeconds: gyroData.timestamp, offsetSince1970: self.offset_since_1970)),
                     String(gyroData.x),
                     String(gyroData.y),
                     String(gyroData.z)
