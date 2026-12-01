@@ -1,4 +1,5 @@
 import Alamofire
+import BeiweCore
 import Foundation
 import ObjectMapper
 

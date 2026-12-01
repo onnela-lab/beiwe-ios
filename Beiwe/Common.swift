@@ -150,15 +150,6 @@ func timestampString() -> String {
     return dateFormat(Date())
 }
 
-// BEGIN fileCountCache (copied into tests/, keep Foundation-only)
-/// false if never computed, expired, or the clock went backwards
-func fileCountCacheIsFresh(computedAt: TimeInterval?, now: TimeInterval, interval: TimeInterval) -> Bool {
-    guard let computedAt = computedAt else { return false }
-    let age = now - computedAt
-    return age >= 0 && age < interval
-}
-// END fileCountCache
-
 // BEGIN activeSurveyReplacement (copied into tests/, models only)
 /// The ActiveSurvey to store for a trigger/always-available survey, nil to leave the stored one alone.
 /// A completed trigger-only survey stays complete (hidden) when its definition changes; only a push brings it back.

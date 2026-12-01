@@ -1,7 +1,8 @@
 import XCTest
+import BeiweCore
 @testable import SurveyQuestionDisplayLogic
 
-/// source: Beiwe/Common.swift, copied by run_tests.sh
+/// source: BeiweCore/Sources/BeiweCore/FileCountCache.swift (the app calls the same code)
 class FileCountCacheTests: XCTestCase {
     func testFirstCallComputes() {
         XCTAssertFalse(fileCountCacheIsFresh(computedAt: nil, now: 100, interval: 60))
