@@ -172,7 +172,7 @@ class ApiManager {
     private func cachedFileCounts() -> (current: Int, upload: Int) {
         let now = ProcessInfo.processInfo.systemUptime  // not wall clock
         Self.fileCountLock.lock()
-        let fresh = fileCountCacheIsFresh(computedAt: Self.fileCountComputedAt, now: now, interval: Self.FILE_COUNT_CACHE_INTERVAL)
+        let fresh = ApiManagerLogic.fileCountCacheIsFresh(computedAt: Self.fileCountComputedAt, now: now, interval: Self.FILE_COUNT_CACHE_INTERVAL)
         let cached = (current: Self.cachedCurrentCount, upload: Self.cachedUploadCount)
         Self.fileCountLock.unlock()
         if fresh { return cached }
