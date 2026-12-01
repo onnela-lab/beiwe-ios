@@ -19,20 +19,11 @@ let LEFT_BEHIND_FILES_LOCK = NSLock()
 /// /var/mobile/Containers/Data/Application/49ECF24B-85A4-40C1-BC57-92B742C6ED64/Library/Caches/currentdat(a/patientid_accel_1698721703289.csv
 /// the uuid is randomized per installation. We could remove it with a splice, but regex would be better. (not implemented)
 func shortenPath(_ path_string: String) -> String {
-    return shortenPathMore(path_string.replacingOccurrences(of: "/var/mobile/Containers/Data/Application/", with: ""))
+    return shortenedLogPath(path_string)
 }
 
 func shortenPath(_ url: URL) -> String {
     return shortenPath(url.path)
-}
-
-// some file paths are also inside uuid/Library/, need to cut that too.
-func shortenPathMore(_ path_string: String) -> String {
-    if path_string.contains("Library/") {
-        return path_string.components(separatedBy: "Library/")[1].description
-    }
-    // split at library, take the second half, and then remove the first character (a slash)
-    return path_string
 }
 
 ///////////////////////////// Some generic looking-at-files code /////////////////////////////
