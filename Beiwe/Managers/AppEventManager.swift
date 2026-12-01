@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 
 
@@ -70,27 +71,17 @@ class AppEventManager: DataServiceProtocol {
         }
         
         let date = Date()
-        let log_content: [String] = [
-            event,
-            msg,
-            d1,
-            d2,
-            d3,
-            String(self.eventCount),
-        ]
-        
         // uncomment to print the app log
         // print("==App Log== `\(dateFormatLocalWithMs(date)) - `\(log_content.joined(separator: "` - `"))")
-        
-        // metadata
-        var full_statement: [String] = [
-            String(Int64(date.timeIntervalSince1970 * 1000)),
-            self.launchId,
-            self.getMemoryUsage(),
-            String(UIDevice.current.batteryLevel)
-        ]
-        full_statement.append(contentsOf: log_content)
-        dataStorage.store(full_statement)
+
+        dataStorage.store(appEventRow(
+            timestampMs: Int64(date.timeIntervalSince1970 * 1000),
+            launchId: self.launchId,
+            memoryUsage: self.getMemoryUsage(),
+            batteryLevel: String(UIDevice.current.batteryLevel),
+            event: event, msg: msg, d1: d1, d2: d2, d3: d3,
+            eventCount: self.eventCount
+        ))
         
         self.eventCount += 1  // update state
     }
