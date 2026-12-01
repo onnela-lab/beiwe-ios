@@ -88,7 +88,7 @@ class Study: ReclineObject {
         self.lastBackgroundPushNotificationReceived <- map["lastBackgroundPushNotificationReceived"]
         self.lastForegroundPushNotificationReceived <- map["lastForegroundPushNotificationReceived"]
         self.lastApplicationWillTerminate <- map["lastApplicationWillTerminate"]
-        self.surveyPushNotificationUUIDs <- map["lastApplicationWillTerminate"]
+        self.surveyPushNotificationUUIDs <- map["surveyPushNotificationUUIDs"]
     }
 
     func surveyExists(surveyId: String?) -> Bool {
