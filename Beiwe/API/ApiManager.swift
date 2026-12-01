@@ -107,8 +107,7 @@ class ApiManager {
         device_status_report["last_upload_start"] = Ephemerals.start_last_upload
         device_status_report["last_upload_end"] = Ephemerals.end_last_upload
         
-        // is there a possible database threading error here on accessing files_in_flight?
-        device_status_report["number_uploads_queued"] = String(StudyManager.sharedInstance.files_in_flight.count)
+        device_status_report["number_uploads_queued"] = String(StudyManager.sharedInstance.upload_slots.count)
         
         
         // app state that can't exist until you register for a study

@@ -946,9 +946,8 @@ class StudyManager {
     // after sticking upload dispatch on a queue (with a file-in-flight count maximum) we no longer
     // need this list to block overlapping runs by caching the names, could use a counter. But,
     // then we have no info?
-    var files_in_flight = [String]() // the files we are currently trying to upload.
+    let upload_slots = UploadSlots(limit: UPLOAD_MAX_IN_FLIGHT, maxAge: UPLOAD_SLOT_MAX_AGE) // the files we are currently trying to upload.
     var files_with_encoding_errors = [String]()
-    let files_in_flight_lock = NSLock()
     
     /// This function always runs on the POST_UPLOAD_QUEUE
     /// Beiwe servers only respond with statuscodes on data upload. 200 means it was uploaded
@@ -998,11 +997,6 @@ class StudyManager {
             AppEventManager.sharedInstance.logAppEvent(
                 event: "upload error", msg: error_message, d1: filename)
         }
-        
-        self.files_in_flight_lock.lock()
-        // there should REALLY only be one of these but just in case we will do all of them
-        self.files_in_flight.removeAll(where: { $0 == filename })
-        self.files_in_flight_lock.unlock()
     }
     
     /// business logic of the upload.
@@ -1022,45 +1016,30 @@ class StudyManager {
         
         // (we exhausted the iterator)
         fileEnumerator = FileManager.default.enumerator(atPath: DataStorageManager.uploadDataDirectory().path)!
-        var filesToProcess: [String] = []
         
-        // loop over all and check if each file can be uploaded, assemble the list.
-        while let filename = fileEnumerator.nextObject() as? String {
+        // loop over all and check if each file can be uploaded. Random order: with only 3 slots, 3 files
+        // the server keeps rejecting must not sit first in every pass and starve the rest.
+        for filename in (fileEnumerator.allObjects as? [String] ?? []).shuffled() {
             // print("uploading:", filename)
             if DataStorageManager.sharedInstance.isUploadFile(filename) {
-                // don't actually know if this can cause a thread confict, don't care, wrapping.
-                self.files_in_flight_lock.lock()
-                let skip = self.files_in_flight.contains(filename)
-                self.files_in_flight_lock.unlock()
-                
-                // this skip check should never fire because we are on a queue.
-                if skip {
+                if self.upload_slots.contains(filename) {
                     let just_the_filename = filename.split(separator: "/").last!
                     print("skipping \(just_the_filename) because its already being uploaded right now")
                     continue
-                } else {
-                    self.dispatch_upload(filename)
                 }
-                
-                self.files_in_flight_lock.lock()
-                filesToProcess.append(filename)
-                self.files_in_flight_lock.unlock()
-                
-                // rate limit dispatching any more upload attempts (which will die inside Alamofire
-                // with a _timeout_ error for some reason... and also some files that
-                // time out _actually_ _upload_ _which_ _is_ _insane_) by waiting for one second
-                // until there are fewer than... 11.
-                while self.files_in_flight.count > 10 {
-                    // print("self.files_in_flight.count:", self.files_in_flight.count)
-                    sleep(1)
-                }
+                // no free slot: stop here, the rest goes out when an upload finishes or on the next pass.
+                // (many parallel uploads time out inside Alamofire, and some of those still upload.)
+                if !self.dispatch_upload(filename) { break }
             }
         }
         Ephemerals.end_last_upload = dateFormat(Date())
         printTimer("Done with uploads.")
     }
     
-    func dispatch_upload(_ filename: String) {
+    /// false when no slot is free (the file stays for a later pass). The slot is taken before the
+    /// request starts and given back exactly once on every completion path.
+    func dispatch_upload(_ filename: String) -> Bool {
+        if !self.upload_slots.begin(filename) { return false }
         let filePath: URL = DataStorageManager.uploadDataDirectory().appendingPathComponent(filename)
         let uploadRequest = UploadRequest(fileName: filename, filePath: filePath.path)
         
@@ -1072,16 +1051,16 @@ class StudyManager {
             completionQueue: POST_UPLOAD_QUEUE,
             httpSuccessCompletionHandler: { (dataResponse: DataResponse<String>) in
                 self.uploadAttemptResponseHandler(dataResponse, filename: filename, filePath: filePath)
+                self.upload_slots.end(filename)
+                self.uploadNextAfterFinish(filePath)
             },
             encodingErrorHandler: { (error: Error) in
                 AppEventManager.sharedInstance.logAppEvent(
                     event: "upload_file_failed", msg: "Failed Uploaded data file", d1: filename)
                 log.error("Encoding error?: \(error)")
                 
-                // we don't know when this error happens, but the upload has failed, remove from list
-                self.files_in_flight_lock.lock()
-                self.files_in_flight.removeAll(where: { $0 == filename })
-                self.files_in_flight_lock.unlock()
+                // we don't know when this error happens, but the upload has failed, free the slot
+                self.upload_slots.end(filename)
                 
                 // report this error to Sentry (but only once per app launch, by checking/appending
                 // file name to a list)
@@ -1098,10 +1077,20 @@ class StudyManager {
                 }
             }
         )
-        self.files_in_flight_lock.lock()
-        self.files_in_flight.append(filename)
-        self.files_in_flight_lock.unlock()
-        // print("upload for \(filename) dispatched")
+        return true
+    }
+    
+    /// A finished upload frees a slot, and passes only run every upload_data_files_frequency_seconds
+    /// (default 3600 s): start the next pass now so a backlog drains. Only when the file is gone, so
+    /// every chained pass means one file less (no hot loop on a failing or undeletable file).
+    func uploadNextAfterFinish(_ filePath: URL) {
+        if FileManager.default.fileExists(atPath: filePath.path) { return }
+        // same cellular rule as the timed pass in persistentTimerActions
+        guard let settings = self.currentStudy?.studySettings,
+              settings.uploadOverCellular || !NetworkAccessMonitor.network_cellular else { return }
+        UPLOAD_DISPATCH_QUEUE.async {
+            if self.upload_slots.count < UPLOAD_MAX_IN_FLIGHT { self.upload() }
+        }
     }
     
     //##############################################################################################
