@@ -30,13 +30,13 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
     /// through its permission steps once; later launches find it granted and skip them.
     private func grantNotificationPermission() {
         launchSeeded(surveys: [], studyFields: ["participantConsented": false])
-        if app.buttons["Permissions"].waitForExistence(timeout: 10) {
+        if app.buttons["Permissions"].appears(timeout: 10) {
             app.buttons["Permissions"].tap()
-            if app.buttons["Continue"].waitForExistence(timeout: 10) {
+            if app.buttons["Continue"].appears(timeout: 10) {
                 app.buttons["Continue"].tap()
             }
             let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
-            if allow.waitForExistence(timeout: 15) {
+            if allow.appears(timeout: 15) {
                 allow.tap()
             }
         }
@@ -57,10 +57,10 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
     func testNewSurveyNotificationListsSurvey() {
         grantNotificationPermission()
         launchSeeded(surveys: ["basic", "one_time"])
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         AssertFalse(surveyCell("one_time").exists, "one_time listed before its notification")
         deliverInBackground(newSurveyPayload("one_time"))
-        AssertTrue(surveyCell("one_time").waitForExistence(timeout: 20), "survey not listed after its notification")
+        AssertTrue(surveyCell("one_time").appears(timeout: 20), "survey not listed after its notification")
     }
 
     // BS3 (fixed): a sent_time inside a DST spring-forward gap crashed the app (force-unwrapped date parse)
@@ -68,9 +68,9 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         grantNotificationPermission()
         app.launchEnvironment["TZ"] = "America/New_York"  // 02:30 on 2026-03-08 does not exist there
         launchSeeded(surveys: ["basic", "one_time"])
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         deliverInBackground(newSurveyPayload("one_time", sentTime: "2026-03-08T02:30:00"))
-        AssertTrue(surveyCell("one_time").waitForExistence(timeout: 20), "survey not listed (app state \(app.state.rawValue))")
+        AssertTrue(surveyCell("one_time").appears(timeout: 20), "survey not listed (app state \(app.state.rawValue))")
         AssertEqual(app.state, .runningForeground, "app not running after the notification")
     }
 
@@ -80,18 +80,19 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         grantNotificationPermission()
         launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
         openSurvey("resume")
-        AssertTrue(app.staticTexts["Resume: pick a colour"].waitForExistence(timeout: 10), "first page not shown")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].appears(timeout: 10), "first page not shown")
         answer(["type": "choice", "values": ["Red"]])
         tapForward()
-        AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10), "second page not shown")
+        AssertTrue(app.staticTexts["Resume: second page"].appears(timeout: 10), "second page not shown")
 
         deliverInBackground(newSurveyPayload("resume"))
+        // raw wait: right after activate the old page still exists, an instant return taps before the app is live
         AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10),
                    "open survey left its page after the notification; screen:\n\(app.debugDescription)")
         tapForward()
-        AssertTrue(app.staticTexts["End of resume survey."].waitForExistence(timeout: 10), "end page not shown")
+        AssertTrue(app.staticTexts["End of resume survey."].appears(timeout: 10), "end page not shown")
         tapForward()
-        AssertTrue(app.staticTexts[UIText.submitted].waitForExistence(timeout: 10), "no submitted page")
+        AssertTrue(app.staticTexts[UIText.submitted].appears(timeout: 10), "no submitted page")
         finishSurvey()
         XCTExpectFailure("BS6: the notification replaced the ActiveSurvey; the finished one was the orphan") {
             AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "finished one-time survey still listed")

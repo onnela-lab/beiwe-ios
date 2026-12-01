@@ -64,6 +64,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         if _isDebugAssertConfiguration(), ProcessInfo.processInfo.environment["BEIWE_KEEP_SCREEN_ON"] == "1" {
             UIApplication.shared.isIdleTimerDisabled = true
         }
+        // UI tests set this so transitions do not add to XCUITest's wait-for-idle and event times (same gate as above).
+        if _isDebugAssertConfiguration(), ProcessInfo.processInfo.environment["BEIWE_UITEST_NO_ANIMATIONS"] == "1" {
+            UIView.setAnimationsEnabled(false)
+        }
         
         // runs operations that are part of ui setup, AppEventLog? - well that's a bug.
         self.initialSetup()
