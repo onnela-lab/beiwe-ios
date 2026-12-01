@@ -1,3 +1,4 @@
+import BeiweCore
 import CoreLocation
 import Darwin
 import Foundation

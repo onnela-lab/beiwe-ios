@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB10000000000000000000A1 /* BeiweCore in Frameworks */ = {isa = PBXBuildFile; productRef = AB10000000000000000000A2 /* BeiweCore */; };
 		3238F4C726B9DEBE00B73671 /* Podfile in Resources */ = {isa = PBXBuildFile; fileRef = 3238F4C626B9DEBE00B73671 /* Podfile */; };
 		3248853C2469ADC3002F0F81 /* FCMTokenRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3248853B2469ADC2002F0F81 /* FCMTokenRequest.swift */; };
 		32756627245876CC00299A04 /* Private.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32756626245876CC00299A04 /* Private.swift */; };
@@ -238,6 +239,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				ED3081F77ECC8C876F5EF53A /* Pods_Beiwe.framework in Frameworks */,
+				AB10000000000000000000A1 /* BeiweCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -527,6 +529,9 @@
 			dependencies = (
 			);
 			name = Beiwe;
+			packageProductDependencies = (
+				AB10000000000000000000A2 /* BeiweCore */,
+			);
 			productName = Beiwe;
 			productReference = 83F98C361C923C3600E0B64B /* Beiwe.app */;
 			productType = "com.apple.product-type.application";
@@ -584,6 +589,9 @@
 				"zh-Hans",
 			);
 			mainGroup = 83F98C2D1C923C3600E0B64B;
+			packageReferences = (
+				AB10000000000000000000A3 /* XCLocalSwiftPackageReference "BeiweCore" */,
+			);
 			productRefGroup = 83F98C371C923C3600E0B64B /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -1459,6 +1467,20 @@
 			defaultConfigurationName = Debug2;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AB10000000000000000000A3 /* XCLocalSwiftPackageReference "BeiweCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = BeiweCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AB10000000000000000000A2 /* BeiweCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BeiweCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 83F98C2E1C923C3600E0B64B /* Project object */;
 }

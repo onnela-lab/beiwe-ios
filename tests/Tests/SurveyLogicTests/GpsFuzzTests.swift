@@ -1,7 +1,8 @@
 import XCTest
+import BeiweCore
 @testable import SurveyQuestionDisplayLogic
 
-// source: Beiwe/Util/MiscHelpers.swift (gpsFuzz), copied by run_tests.sh. BD2: offsets must exist whenever fuzzing is on.
+// source: BeiweCore/Sources/BeiweCore/GpsFuzz.swift (the app calls the same code). BD2: offsets must exist whenever fuzzing is on.
 
 /// Returns the queued values in order, then repeats the last; ranges are ignored.
 private func seq(_ values: [Double]) -> GpsFuzzRandom {

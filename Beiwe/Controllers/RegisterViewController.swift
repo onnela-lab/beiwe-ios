@@ -1,4 +1,5 @@
 import Alamofire
+import BeiweCore
 import Eureka
 import FirebaseCore
 import FirebaseMessaging

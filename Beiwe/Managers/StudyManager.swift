@@ -1,4 +1,5 @@
 import Alamofire
+import BeiweCore
 import EmitterKit
 import FirebaseCore
 import FirebaseInstallations

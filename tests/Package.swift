@@ -8,6 +8,8 @@ let package = Package(
         .package(url: "https://github.com/tristanhimmelman/ObjectMapper.git", .exact("4.2.0")),
         // matches Podfile.lock; SwiftyRSA is built from Pods/ instead (target below), it needs a macOS shim
         .package(url: "https://github.com/iosdevzone/IDZSwiftCommonCrypto.git", .exact("0.16.1")),
+        // pure logic the app and these tests both compile from one place
+        .package(path: "../BeiweCore"),
     ],
     targets: [
         .target(
@@ -28,7 +30,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SurveyLogicTests",
-            dependencies: ["SurveyQuestionDisplayLogic", "AppEncryption"],
+            dependencies: ["SurveyQuestionDisplayLogic", "AppEncryption", "BeiweCore"],
             path: "Tests",
             resources: [.copy("SurveyLogicTests/Fixtures")]
         ),
