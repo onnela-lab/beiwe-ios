@@ -305,5 +305,77 @@
       {"question_id": "h-q2", "question_text": "Follow-up: pick a fruit", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Pear"}], "display_if": {"==": ["h-q1", 0]}},
       {"question_id": "h-end", "question_text": "End of hidden answer survey.", "question_type": "info_text_box"}
     ]
+  },
+  "required_back_paths": {
+    "_comment": "GH53: Back from an unanswered required question to an answered one (radio and slider) must show Next.",
+    "_id": "uitest000000000000000053",
+    "name": "UI Required Back",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rb-1", "question_text": "Required back radio one", "question_type": "radio_button", "answers": [{"text": "Alpha"}, {"text": "Beta"}], "required": true},
+      {"question_id": "rb-2", "question_text": "Required back slider two", "question_type": "slider", "min": "1", "max": "5", "required": true},
+      {"question_id": "rb-3", "question_text": "Required back radio three", "question_type": "radio_button", "answers": [{"text": "Gamma"}, {"text": "Delta"}], "required": true},
+      {"question_id": "rb-4", "question_text": "Required back slider four", "question_type": "slider", "min": "1", "max": "5", "required": true},
+      {"question_id": "rb-end", "question_text": "End of required back survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "required_back_types": {
+    "_comment": "GH53: Back/forward over required checkbox, single-line text, numeric and radio questions.",
+    "_id": "uitest000000000000000530",
+    "name": "UI Required Types",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rt-1", "question_text": "Required types checkbox one", "question_type": "checkbox", "answers": [{"text": "Apple"}, {"text": "Pear"}], "required": true},
+      {"question_id": "rt-2", "question_text": "Required types text two", "question_type": "free_response", "text_field_type": "SINGLE_LINE_TEXT", "required": true},
+      {"question_id": "rt-3", "question_text": "Required types numeric three", "question_type": "free_response", "text_field_type": "NUMERIC", "required": true},
+      {"question_id": "rt-4", "question_text": "Required types radio four", "question_type": "radio_button", "answers": [{"text": "Gamma"}, {"text": "Delta"}], "required": true},
+      {"question_id": "rt-end", "question_text": "End of required types survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "required_back_dates": {
+    "_comment": "GH53: Back/forward over required date, time and date_time questions (pickers show a default value).",
+    "_id": "uitest000000000000000531",
+    "name": "UI Required Dates",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rd-1", "question_text": "Required dates date one", "question_type": "date", "required": true},
+      {"question_id": "rd-2", "question_text": "Required dates time two", "question_type": "time", "required": true},
+      {"question_id": "rd-3", "question_text": "Required dates date time three", "question_type": "date_time", "required": true},
+      {"question_id": "rd-4", "question_text": "Required dates radio four", "question_type": "radio_button", "answers": [{"text": "Gamma"}, {"text": "Delta"}], "required": true},
+      {"question_id": "rd-end", "question_text": "End of required dates survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "optional_back_slider": {
+    "_comment": "GH53 swipe-back control: the same radio then slider path with nothing required.",
+    "_id": "uitest000000000000000533",
+    "name": "UI Optional Slider",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "os-1", "question_text": "Optional slider radio one", "question_type": "radio_button", "answers": [{"text": "Alpha"}, {"text": "Beta"}]},
+      {"question_id": "os-2", "question_text": "Optional slider two", "question_type": "slider", "min": "1", "max": "5"},
+      {"question_id": "os-end", "question_text": "End of optional slider survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "required_back_timed": {
+    "_comment": "GH53: the required_back_paths questions in a survey that is not always available (timings set, opened from its ActiveSurvey as after a notification) and can be cancelled and reopened.",
+    "_id": "uitest000000000000000532",
+    "name": "UI Required Timed",
+    "survey_type": "tracking_survey",
+    "timings": [[43200], [43200], [43200], [43200], [43200], [43200], [43200]],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "rm-1", "question_text": "Required timed radio one", "question_type": "radio_button", "answers": [{"text": "Alpha"}, {"text": "Beta"}], "required": true},
+      {"question_id": "rm-2", "question_text": "Required timed slider two", "question_type": "slider", "min": "1", "max": "5", "required": true},
+      {"question_id": "rm-3", "question_text": "Required timed radio three", "question_type": "radio_button", "answers": [{"text": "Gamma"}, {"text": "Delta"}], "required": true},
+      {"question_id": "rm-end", "question_text": "End of required timed survey.", "question_type": "info_text_box"}
+    ]
   }
 }
