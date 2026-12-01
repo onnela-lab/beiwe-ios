@@ -48,7 +48,7 @@ class NetworkAccessMonitor {
     
     static func conditional_record_reachability() {
         // write the current status if it just changed or on first run.
-        if let state = reachabilityStateToRecord(isFirstRun: first_run, isCellular: network_cellular, priorIsCellular: prior_cellular_status) {
+        if let state = ReachabilityManagerLogic.reachabilityStateToRecord(isFirstRun: first_run, isCellular: network_cellular, priorIsCellular: prior_cellular_status) {
             if let reachabilityManager = reachabilityManager {
                 // we used to have the abilite to identify no network connectivity, "unreachable"
                 // but that is gone now because it is incredibly difficult unless you make a network
