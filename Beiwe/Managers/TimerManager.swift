@@ -92,7 +92,7 @@ class TimerManager {
         // reset files periodically - exact behavior varies by data stream.
         // (900 is also the hardcoded default on createNewDataFileFrequencySeconds)
         let interval = StudyManager.sharedInstance.currentStudy?.studySettings?.createNewDataFileFrequencySeconds ?? 900
-        if let next = nextNewFilesTimeIfDue(now: now, scheduledAt: self.nextNewFiles, intervalSeconds: interval) {
+        if let next = TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: self.nextNewFiles, intervalSeconds: interval) {
             self.all_services_new_files()
             self.nextNewFiles = next
         }
@@ -127,7 +127,7 @@ class TimerManager {
         // and find the soonest time any of them wants a check.
         for dataStatus in self.dataCollectionServices {
             // nextToggleTime starts at the current time at initialization, e.g. it always starts "in the past".
-            let step = toggleServiceIfDue(
+            let step = TimerManagerLogic.toggleServiceIfDue(
                 ServiceToggleState(
                     currentlyOn: dataStatus.currentlyOn,
                     nextToggleTime: dataStatus.nextToggleTime?.timeIntervalSince1970,

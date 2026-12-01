@@ -8,7 +8,7 @@ private func service(on: Bool, next: TimeInterval?, onSeconds: Double = 60, offS
 class ServiceToggleTests: XCTestCase {
     // a service that is on and due must pause and sleep for its off duration
     func testDueRunningServicePausesForTheOffDuration() {
-        let step = toggleServiceIfDue(service(on: true, next: 1000), now: 1000)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: true, next: 1000), now: 1000)
         AssertEqual(step.action, .pause)
         AssertFalse(step.state.currentlyOn)
         AssertEqual(step.state.nextToggleTime, 1600)
@@ -17,7 +17,7 @@ class ServiceToggleTests: XCTestCase {
 
     // a service that is off and due must start and run for its on duration
     func testDuePausedServiceStartsForTheOnDuration() {
-        let step = toggleServiceIfDue(service(on: false, next: 1000), now: 1000)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: false, next: 1000), now: 1000)
         AssertEqual(step.action, .start)
         AssertTrue(step.state.currentlyOn)
         AssertEqual(step.state.nextToggleTime, 1060)
@@ -25,7 +25,7 @@ class ServiceToggleTests: XCTestCase {
 
     // streams with no off time (always on) must never be scheduled to pause, and must not pull the next check closer
     func testServiceWithNoOffDurationRunsForever() {
-        let step = toggleServiceIfDue(service(on: false, next: 1000, offSeconds: 0), now: 1000)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: false, next: 1000, offSeconds: 0), now: 1000)
         AssertEqual(step.action, .start)
         AssertNil(step.state.nextToggleTime)
         AssertEqual(step.wantedCheckTime, Double.greatestFiniteMagnitude)
@@ -33,13 +33,13 @@ class ServiceToggleTests: XCTestCase {
 
     // BD12 pinned: the next toggle counts from the tick that noticed it, so a late tick shifts the whole schedule
     func testLateTickShiftsTheNextToggle() {
-        let step = toggleServiceIfDue(service(on: true, next: 1000), now: 1007)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: true, next: 1000), now: 1007)
         AssertEqual(step.state.nextToggleTime, 1607)
     }
 
     // before the toggle time nothing may change, but the service reports when it wants the next check
     func testNotDueServiceIsLeftAlone() {
-        let step = toggleServiceIfDue(service(on: true, next: 1000), now: 999)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: true, next: 1000), now: 999)
         AssertEqual(step.action, .none)
         AssertTrue(step.state.currentlyOn)
         AssertEqual(step.state.nextToggleTime, 1000)
@@ -48,7 +48,7 @@ class ServiceToggleTests: XCTestCase {
 
     // a service that already runs forever has no toggle time and wants no check
     func testServiceWithoutToggleTimeIsSkipped() {
-        let step = toggleServiceIfDue(service(on: true, next: nil), now: 5000)
+        let step = TimerManagerLogic.toggleServiceIfDue(service(on: true, next: nil), now: 5000)
         AssertEqual(step.action, .none)
         AssertNil(step.wantedCheckTime)
     }
