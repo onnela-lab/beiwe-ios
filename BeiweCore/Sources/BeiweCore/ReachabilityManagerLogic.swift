@@ -29,3 +29,11 @@ public enum ReachabilityManagerLogic {
         return new != .unreachable
     }
 }
+
+extension ReachabilityManagerLogic {
+    /// The path just became Wi-Fi from another known state (not the first update at launch: the Wi-Fi service samples at start).
+    public static func changedToWifi(from old: NetworkState?, to new: NetworkState) -> Bool {
+        guard let old = old else { return false }
+        return new == .wifi && old != .wifi
+    }
+}

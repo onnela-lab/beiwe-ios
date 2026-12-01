@@ -95,6 +95,8 @@
 		B1C2D3E4F5A60718293A4B5C /* UsageFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5A60718293A4B5D /* UsageFlowUITests.swift */; };
 		C1D2E3F4A5B60718293A4B5C /* AppDataFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60718293A4B5D /* AppDataFiles.swift */; };
 		C1D2E3F4A5B60718293A4B5E /* AppDataFileUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60718293A4B5F /* AppDataFileUITests.swift */; };
+		F1A2B3C4D5E60718293A4B5C /* WifiFileUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E60718293A4B5D /* WifiFileUITests.swift */; };
+		5B11E0A1C2D3E4F506172839 /* WifiInfoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B11E0A1C2D3E4F50617283A /* WifiInfoManager.swift */; };
 		D1E2F3A4B5C60718293A4B5C /* NewSurveyNotificationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E2F3A4B5C60718293A4B5D /* NewSurveyNotificationUITests.swift */; };
 		E1F2A3B4C5D60718293A4B5C /* LogicScenarioUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F2A3B4C5D60718293A4B5D /* LogicScenarioUITests.swift */; };
 		7114AB9DBF19ABFD2CFCF869 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = A858EE7601A457C3D4140055 /* Fixtures */; };
@@ -228,6 +230,8 @@
 		B1C2D3E4F5A60718293A4B5D /* UsageFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageFlowUITests.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60718293A4B5D /* AppDataFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataFiles.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B60718293A4B5F /* AppDataFileUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataFileUITests.swift; sourceTree = "<group>"; };
+		F1A2B3C4D5E60718293A4B5D /* WifiFileUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiFileUITests.swift; sourceTree = "<group>"; };
+		5B11E0A1C2D3E4F50617283A /* WifiInfoManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WifiInfoManager.swift; sourceTree = "<group>"; };
 		D1E2F3A4B5C60718293A4B5D /* NewSurveyNotificationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSurveyNotificationUITests.swift; sourceTree = "<group>"; };
 		E1F2A3B4C5D60718293A4B5D /* LogicScenarioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicScenarioUITests.swift; sourceTree = "<group>"; };
 		A858EE7601A457C3D4140055 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
@@ -409,6 +413,7 @@
 				83AF042A1CAF7F7F00A37225 /* ProximityManager.swift */,
 				83AF04341CB0E2BB00A37225 /* ReachabilityManager.swift */,
 				83AF04121CAADE6200A37225 /* StudyManager.swift */,
+				5B11E0A1C2D3E4F50617283A /* WifiInfoManager.swift */,
 				AA63EFB629C2E0FE0074F735 /* DataService.swift */,
 				AA92FB6629D5D1800009F620 /* TimerManager.swift */,
 			);
@@ -500,6 +505,7 @@
 				B1C2D3E4F5A60718293A4B5D /* UsageFlowUITests.swift */,
 				C1D2E3F4A5B60718293A4B5D /* AppDataFiles.swift */,
 				C1D2E3F4A5B60718293A4B5F /* AppDataFileUITests.swift */,
+				F1A2B3C4D5E60718293A4B5D /* WifiFileUITests.swift */,
 				D1E2F3A4B5C60718293A4B5D /* NewSurveyNotificationUITests.swift */,
 				E1F2A3B4C5D60718293A4B5D /* LogicScenarioUITests.swift */,
 				A858EE7601A457C3D4140055 /* Fixtures */,
@@ -797,6 +803,7 @@
 				83AF041F1CACBCC600A37225 /* ParamUploadRequest.swift in Sources */,
 				833765701DEE04D500E1B883 /* ORKStepNavigationRule.swift in Sources */,
 				83AF042B1CAF7F7F00A37225 /* ProximityManager.swift in Sources */,
+				5B11E0A1C2D3E4F506172839 /* WifiInfoManager.swift in Sources */,
 				83AF04211CACC1C900A37225 /* MainViewController.swift in Sources */,
 				83B2BDF01CC1C068007FAE91 /* BWORKTaskViewController.swift in Sources */,
 				83E3DE761CA3967A00EB5349 /* StudySettings.swift in Sources */,
@@ -871,6 +878,7 @@
 				B1C2D3E4F5A60718293A4B5C /* UsageFlowUITests.swift in Sources */,
 				C1D2E3F4A5B60718293A4B5C /* AppDataFiles.swift in Sources */,
 				C1D2E3F4A5B60718293A4B5E /* AppDataFileUITests.swift in Sources */,
+				F1A2B3C4D5E60718293A4B5C /* WifiFileUITests.swift in Sources */,
 				D1E2F3A4B5C60718293A4B5C /* NewSurveyNotificationUITests.swift in Sources */,
 				E1F2A3B4C5D60718293A4B5C /* LogicScenarioUITests.swift in Sources */,
 			);

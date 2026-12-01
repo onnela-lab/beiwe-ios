@@ -87,6 +87,7 @@ let BACKGROUND_DEVICE_INFO_FAST_QUEUE = DispatchQueue(label: "org.beiwe.backgrou
 // let TIMER_QUEUE = DispatchQueue(label: "org.beiwe.timer_queue", attributes: [])
 // let INNER_RECLINE_QUEUE = DispatchQueue(label: "org.beiwe.recline_queue_1", qos: .userInteractive, attributes: []) // setting high on this queue because it is the database.
 let OUTER_RECLINE_QUEUE = DispatchQueue(label: "org.beiwe.recline_queue_2", qos: .userInteractive, attributes: []) // setting high on this queue because it is the database.
+let WIFI_INFO_QUEUE = DispatchQueue(label: "org.beiwe.wifi_info_queue", qos: .utility, attributes: [])
 let POST_UPLOAD_QUEUE = DispatchQueue(label: "org.beiwe.postupload_queue", qos: .default, attributes: [])
 let UPLOAD_DISPATCH_QUEUE = DispatchQueue(label: "org.beiwe.run_upload_queue", qos: .background, attributes: [])
 let UPLOAD_MAX_IN_FLIGHT = 3 // more at once time out inside Alamofire, and some of those still upload (BD8)

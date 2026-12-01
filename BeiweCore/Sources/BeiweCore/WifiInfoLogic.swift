@@ -130,3 +130,58 @@ public enum WifiInfoLogic {
         return WifiHashParameters(salt: salt, iterations: iterationRange.upperBound - Int(r % 200))
     }
 }
+
+/// Why a sample produced no row; rawValue is the `ios_log` msg start for event `wifi_info_unavailable`.
+public enum WifiUnavailableReason: String, Equatable {
+    case noPreciseLocation = "no_precise_location"
+    /// NEHotspotNetwork.fetchCurrent returns nil for all of: not on Wi-Fi, entitlement missing, simulator; they cannot be told apart.
+    case notWifiOrNoEntitlement = "not_wifi_or_no_entitlement"
+    case badBssid = "bad_bssid"
+
+    public var logMessage: String {
+        switch self {
+        case .notWifiOrNoEntitlement: return "\(rawValue) (the API returns nil for both, cannot tell which)"
+        default: return rawValue
+        }
+    }
+}
+
+/// What one finished fetch means: a row to store, or the reason there is none.
+public enum WifiSampleOutcome: Equatable {
+    case row([String])
+    case unavailable(WifiUnavailableReason)
+}
+
+extension WifiInfoLogic {
+    /// A fetch that never calls back must not block sampling for good: after this it no longer counts as outstanding.
+    public static let fetchTimeoutSeconds = 10
+
+    /// `bssid` nil = the API returned no network. Without precise location that is the likely cause, so it is named first.
+    public static func sampleOutcome(bssid: String?, locationAllowsWifiInfo: Bool, timestampMs: Int64, hashing: WifiHashing) -> WifiSampleOutcome {
+        guard let bssid = bssid else { return .unavailable(locationAllowsWifiInfo ? .notWifiOrNoEntitlement : .noPreciseLocation) }
+        guard let row = row(timestampMs: timestampMs, bssid: bssid, hashing: hashing) else { return .unavailable(.badBssid) }
+        return .row(row)
+    }
+
+    /// The reason to write to ios_log now: only when it differs from the last one seen (nil = the last sample worked, or none yet).
+    public static func unavailableReasonToLog(current: WifiUnavailableReason?, last: WifiUnavailableReason?) -> WifiUnavailableReason? {
+        guard let current = current, current != last else { return nil }
+        return current
+    }
+
+    /// A fetch started at `startedMs` still blocks the next one; a clock set back (now before start) does not.
+    public static func fetchOutstanding(startedMs: Int64?, nowMs: Int64) -> Bool {
+        guard let started = startedMs, nowMs >= started else { return false }
+        return nowMs - started < Int64(fetchTimeoutSeconds) * 1000
+    }
+
+    /// A completion writes and logs only if no pause / finish / newer fetch happened since it started (BD13 family).
+    public static func completionIsCurrent(fetchToken: Int, currentToken: Int, collecting: Bool) -> Bool {
+        return collecting && fetchToken == currentToken
+    }
+
+    /// The location a Wi-Fi read needs: Always or When-In-Use, and precise (not "approximate").
+    public static func locationAllowsWifiInfo(authorized: Bool, fullAccuracy: Bool) -> Bool {
+        return authorized && fullAccuracy
+    }
+}

@@ -181,6 +181,11 @@ class StudyManager {
         if studySettings.reachability {
             self.timerManager.addDataService(ReachabilityManager())
         }
+        // off until the server has sent use_anonymized_hashing to this app version; the list is rebuilt on every settings change
+        if WifiInfoLogic.collectionEnabled(wifiSetting: studySettings.wifi, hashingSettingPulled: studySettings.useAnonymizedHashing != nil) {
+            self.timerManager.addDataService(WifiInfoManager(frequencySeconds: studySettings.wifiLogFrequencySeconds,
+                                                             useAnonymizedHashing: studySettings.useAnonymizedHashing ?? true))
+        }
         if studySettings.gyro && studySettings.gyroOnDurationSeconds > 0 {
             self.timerManager.addDataService(on_duration: studySettings.gyroOnDurationSeconds, off_duration: studySettings.gyroOffDurationSeconds, dataService: GyroManager())
         }
