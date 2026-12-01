@@ -302,7 +302,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // If there is somehow a situation where no stored password is set, take the new password and set it.
         //  THIS EXISTS PURELY TO FIX A THEORETICAL BUG WHERE PASSWORDS WERE SOMEHOW RESET,
         //  BUT THE SOURCE OF THAT BUG WAS PROBABLY A CHANGE OF APP BUILD CREDENTIALS.
-        let check = checkEnteredPassword(entered: password, stored: storedPassword)
+        let check = AppDelegateLogic.checkEnteredPassword(entered: password, stored: storedPassword)
         if let passwordToStore = check.passwordToStore {
             PersistentPasswordManager.sharedInstance.storePassword(passwordToStore)
             storedPassword = PersistentPasswordManager.sharedInstance.passwordForStudy()!
@@ -564,7 +564,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // activate received notifications
         StudyManager.sharedInstance.checkForNewSurveys(
             surveyIds: surveyIds,
-            sentTime: isoStringToTimeInterval(timeString: sentTimeString),  // stored as ActiveSurvey.received
+            sentTime: AppDelegateLogic.isoStringToTimeInterval(timeString: sentTimeString),  // stored as ActiveSurvey.received
             survey_ids_to_notification_uuids: survey_ids_to_notification_uuids
         )
     }
@@ -577,7 +577,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // print("received survey_ids:, `\(json_string)`")
         // do we want to crash here on malformed data?
         // Yes. If we receives malformed data at this key value something is very wrong.
-        let surveyIds = try! surveyIdsFromPushJson(json_string)
+        let surveyIds = try! AppDelegateLogic.surveyIdsFromPushJson(json_string)
         
         for surveyId in surveyIds {
             let msg: String
@@ -612,7 +612,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
             }
             
             // the historical list is sent to the backend, the backend only needs the notification uuid.
-            study.surveyPushNotificationUUIDs!.append(contentsOf: notificationUuidsToRecord(
+            study.surveyPushNotificationUUIDs!.append(contentsOf: AppDelegateLogic.notificationUuidsToRecord(
                 receivedAt: receivedAt, surveyIdsToNotificationUuids: survey_ids_to_notification_uuids
             ))
         }
