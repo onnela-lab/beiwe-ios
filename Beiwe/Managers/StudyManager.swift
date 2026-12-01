@@ -241,20 +241,22 @@ class StudyManager {
             // new version of the data in a file.)
             // THIS IS ALSO THE OBSCURE LOCATION WHERE WE HANDLE A CRITICAL DETAIL OF TRIGGER
             // ON FIRST DOWNLOAD SURVEYS.
-            if activeSurvey.isComplete {
-                if activeSurvey.survey!.alwaysAvailable {
-                    // printTimer("clear_out_completed_surveys - resetting always available survey \(activeSurvey.survey!.surveyId!)")
-                    activeSurvey.reset(activeSurvey.survey!)
-                    surveyDataModified = true
-                } else if !activeSurvey.survey!.triggerOnFirstDownload {
-                    // case: a non-trigger, non-always-avaiilable survey, is complete, remove entirely.
-                    // To make trigger on first download surveys not identical in behavior to always-
-                    // available surveys we ... never remove them from the active surveys list.
-                    // Yup, that's how we implement them. It's Terrible.
-                    // printTimer("clear_out_completed_surveys - found non-AlwaysAvailable, non-triggered completed survey \(activeSurvey.survey!.surveyId!)")
-                    surveys_to_remove.append(activeSurvey.survey!.surveyId!)
-                    surveyDataModified = true
-                }
+            // To make trigger on first download surveys not identical in behavior to always-
+            // available surveys we ... never remove them from the active surveys list.
+            // Yup, that's how we implement them. It's Terrible.
+            switch completedSurveyAction(
+                isComplete: activeSurvey.isComplete,
+                alwaysAvailable: activeSurvey.survey!.alwaysAvailable,
+                triggerOnFirstDownload: activeSurvey.survey!.triggerOnFirstDownload
+            ) {
+            case .resetForRetake:
+                activeSurvey.reset(activeSurvey.survey!)
+                surveyDataModified = true
+            case .removeFromActiveSurveys:
+                surveys_to_remove.append(activeSurvey.survey!.surveyId!)
+                surveyDataModified = true
+            case .keepAsIs:
+                break
             }
         }
         
