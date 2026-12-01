@@ -2,7 +2,7 @@ import BeiweCore
 import CoreMotion
 import Foundation
 
-let device_motion_headers = deviceMotionCsvHeaders
+let device_motion_headers = DeviceMotionManagerLogic.deviceMotionCsvHeaders
 
 struct DeviceMotionDatapoint {
     var timestamp: TimeInterval
@@ -142,7 +142,7 @@ class DeviceMotionManager: DataServiceProtocol {
                 fieldAccuracy = "unknown"
             }
             
-            self.dataStorage.store(deviceMotionRow(
+            self.dataStorage.store(DeviceMotionManagerLogic.deviceMotionRow(
                 timestampMs: sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970),
                 values: DeviceMotionValues(
                     roll: motionData.roll, pitch: motionData.pitch, yaw: motionData.yaw,
