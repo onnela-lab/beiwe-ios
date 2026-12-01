@@ -3,7 +3,7 @@ import Foundation
 /// Owns which upload files are in flight, bounded to `limit`. All access is under one lock.
 /// `begin` must run before the request starts, `end` from every completion path (it is idempotent),
 /// so an early failure can never leave a name behind.
-final class UploadSlots {
+public final class UploadSlots {
     private let limit: Int
     private let maxAge: TimeInterval
     private let clock: () -> TimeInterval
@@ -12,7 +12,7 @@ final class UploadSlots {
 
     /// `maxAge`: an entry older than this is dropped at the next `begin`, so a lost completion
     /// cannot hold a slot until relaunch.
-    init(
+    public init(
         limit: Int, maxAge: TimeInterval,
         clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
@@ -22,7 +22,7 @@ final class UploadSlots {
     }
 
     /// false when the name is already in flight or every slot is taken.
-    func begin(_ name: String) -> Bool {
+    public func begin(_ name: String) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         let now = clock()
@@ -32,19 +32,19 @@ final class UploadSlots {
         return true
     }
 
-    func end(_ name: String) {
+    public func end(_ name: String) {
         lock.lock()
         started[name] = nil
         lock.unlock()
     }
 
-    func contains(_ name: String) -> Bool {
+    public func contains(_ name: String) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         return started[name] != nil
     }
 
-    var count: Int {
+    public var count: Int {
         lock.lock()
         defer { lock.unlock() }
         return started.count
