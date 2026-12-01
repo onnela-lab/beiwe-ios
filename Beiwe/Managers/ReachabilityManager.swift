@@ -59,6 +59,9 @@ class NetworkAccessMonitor {
             // observers must not block this queue
             NotificationCenter.default.post(name: .networkBecameAvailable, object: nil)
         }
+        if ReachabilityManagerLogic.changedToWifi(from: old, to: new) {
+            NotificationCenter.default.post(name: .networkChangedToWifi, object: nil)  // WifiInfoManager hops off this queue at once
+        }
     }
 
     /// A manager starts collecting (fresh registration, resume after a pause): write the state it missed, if any.
