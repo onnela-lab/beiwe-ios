@@ -633,10 +633,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
             while FirebaseApp.app() == nil { // FirebaseApp.app() emits the firebase spam log
                 sleep(1) // print("waiting firbase app to be ready")
             }
-            Messaging.messaging().delegate = self
-            UNUserNotificationCenter.current().delegate = self
             // App crashes if this isn't called on main thread
             DispatchQueue.main.async {
+                // the first Messaging.messaging() call builds the messaging component and its app delegate
+                // swizzler, which read UIApplication.delegate (Main Thread Checker, GH58)
+                Messaging.messaging().delegate = self
+                UNUserNotificationCenter.current().delegate = self
                 UIApplication.shared.registerForRemoteNotifications()
                 if let token = Messaging.messaging().fcmToken {
                     self.sendFCMToken(fcmToken: token)
