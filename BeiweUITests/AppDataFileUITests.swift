@@ -117,6 +117,30 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         }
     }
 
+    // BD11 (fixed): the reachability file starts with exactly one `timestamp,event` row. The seeded launch is not the
+    // fresh-registration reproducer (the old code wrote a first row on later launches too; ReachabilityRecordTests
+    // covers that); this pins the row on the Mac's path, so the value may be wifi, cellular or unreachable.
+    func testReachabilityFileStartsWithOneRow_BD11() {
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["basic"], deviceSettings: ["reachability": true])
+        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+
+        // line 1 is the CSV header, then one line per row
+        let lines = streamLines("reachability", sinceMs: start)
+        AssertTrue(lines != nil, "no reachability file; uploaddata \(AppFiles.names(.upload)), currentdata \(AppFiles.names(.current))")
+        let rows = lines ?? []
+        let fileNames = [AppFiles.Folder.upload, .current].flatMap { AppFiles.streamFiles($0, stream: "reachability", sinceMs: start) }
+        AssertTrue(rows.first == "timestamp,event", "first line \(rows.first ?? "nil"), files \(fileNames)")
+        let data = Array(rows.dropFirst())
+        AssertTrue(data.count == 1, "expected exactly one row right after launch, got \(data)")
+        let parts = (data.first ?? "").split(separator: ",").map(String.init)
+        AssertTrue(parts.count == 2, "row not `timestamp,event`: \(data)")
+        let ts = Int64(parts.first ?? "") ?? 0
+        let end = AppFiles.nowMs()
+        AssertTrue(ts >= start && ts <= end, "timestamp \(ts) outside launch window \(start)...\(end)")
+        AssertTrue(["wifi", "cellular", "unreachable"].contains(parts.last ?? ""), "unknown state in \(data)")
+    }
+
     // BD4 (A27, fixed): a saved audio recording goes to the upload folder when it closes, not to currentdata/
     func testSavedAudioRecordingGoesToUploadFolder_BD4() {
         let start = AppFiles.nowMs()
