@@ -189,9 +189,11 @@ class GPSManager: NSObject, CLLocationManagerDelegate, DataServiceProtocol {
             
             self.cacheLock.lock()
             datapoints.append(data)
+            // count under the lock: flush swaps the array on another thread (SN4)
+            let cached = datapoints.count
             self.cacheLock.unlock()
             
-            if self.datapoints.count > GPS_CACHE_SIZE {
+            if cached > GPS_CACHE_SIZE {
                 self.flush()
             }
         }
