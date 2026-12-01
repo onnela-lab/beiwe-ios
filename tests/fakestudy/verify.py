@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I drops the script dir from sys.path
 from reference_headers import NO_TIMESTAMP_STREAMS, REFERENCE_HEADERS, columns
 
 PASS, FAIL, NOCHECK, BD10 = "PASS", "FAIL", "not-checked", "known-BD10"
@@ -46,7 +47,9 @@ CSV_STREAMS = ["ios_log", "accel", "gyro", "magnetometer", "devicemotion", "gps"
 POWER_EVENTS = {"Charging", "Full", "Unplugged", "PowerUnknown", "Locked", "Unlocked"}
 PROXIMITY_EVENTS = {"NearUser", "NotNearUser"}
 REACHABILITY_EVENTS = {"cellular", "wifi"}
-BD10_EVENT = "upload error"  # free-text msg with commas / newlines (bugs-R1a.md BD10)
+# Free-text msg with commas / newlines (bugs-R1a.md BD10). survey_download error rows (StudyManager.swift:639-644) carry
+# the same unescaped Alamofire error text; seen on the .invalid host in the mFS2 sim run.
+BD10_EVENTS = {"upload error": "", "survey_download": "download surveys - error"}
 
 NAME_RE = re.compile(r"^(?P<patient>[^_]+)_(?P<type>ios_log|[A-Za-z0-9]+)(?:_(?P<sid>[^_]+))?_(?P<ms>\d+)\.(?P<ext>[A-Za-z0-9]+)$")
 
@@ -126,7 +129,7 @@ def is_bd10(f, row):
     if f.stype != "ios_log":
         return False
     p = row.split(",", 5)
-    return len(p) > 4 and p[4] == BD10_EVENT
+    return len(p) > 5 and p[4] in BD10_EVENTS and p[5].startswith(BD10_EVENTS[p[4]])
 
 
 def check_stream_files(report, stream, fs, patient_id, window, now_s, slack_ms):
@@ -180,7 +183,7 @@ def check_stream_files(report, stream, fs, patient_id, window, now_s, slack_ms):
     if cols_bad:
         report.add(stream, "columns", FAIL, f"{len(cols_bad)} bad rows (want {want_cols}); first: {cols_bad[0]}")
     elif bd10_cols:
-        report.add(stream, "columns", BD10, f"{bd10_cols} 'upload error' rows with free text (BD10), rest {want_cols} columns")
+        report.add(stream, "columns", BD10, f"{bd10_cols} error rows with free text (BD10), rest {want_cols} columns")
     else:
         report.add(stream, "columns", PASS, f"all rows {want_cols} columns")
     if stream in NO_TIMESTAMP_STREAMS:

@@ -23,3 +23,17 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - markdown table: PASS / FAIL / not-checked (reason) / known-BD10; exit 0 only when nothing FAILs
   - START_MS/END_MS = host clock ms when the run began and ended
 - `reference_headers.py` holds the backend iOS headers; `test_reference_headers.py` compares them with the Swift sources (text parse).
+
+## simulator run
+
+- Command (hold the `sim` lock; the script resets the app container; two simulators booted = pass `--sim`):
+  - `python3 -I llm/sh/splock.py run --lock sim --label fakestudy -- python3 -I tests/fakestudy/run_sim.py --set baseline --minutes 15 --sim UDID --out OUT`
+  - needs the Debug2 simulator build of this tree (`xb`; the script finds it in DerivedData via the workspace path, or `--app PATH`) and `<main checkout>/build/fakestudy/keys/private.pem`
+  - `--set` any `studyjson.py --list` name; `--off gps,power_state` forces more flags off
+- Steps: write `OUT/study.json` + `settings.json`, uninstall, install, grant location-always, launch with `SIMCTL_CHILD_BEIWE_UITEST_*`, start `simctl location start` (a 4 m/s line north) when GPS is on, wait, terminate, copy `currentdata/` + `uploaddata/` to `OUT/pulled/`, decrypt to `OUT/decrypted/`, verify with the window launch..stop (`OUT/window.txt`, ms)
+- Outputs: `OUT/verify-report.md` (verifier table + rows per stream); exit code = verify's; one progress line per 30 s (the run guard kills 60 s of silence)
+- The simulator cannot check (forced off in `run_sim.py` `SIM_LACKS`): accelerometer, gyro, magnetometer, devicemotion, proximity (no hardware, no files)
+  - also not checked: rates of those four, power rows (the simulator battery never changes: no `powerState` file is legal), survey streams (no survey seeded), fuzz (no `gps_seed`), real GPS accuracy (simulated points report accuracy 5, altitude 0)
+  - GPS file names carry the flush time (first write after 100 cached rows), not the first row time
+- P3 on a phone adds: the five hardware streams and their rates, power and proximity events (cable, hand), real GPS under the Always grant, BGTask / background behaviour, real file pull (afcclient), real iOS version differences
+- Free-text error rows: `upload error` and `survey_download` "download surveys - error" rows carry unescaped error text (BD10 class); the verifier reports them as known-BD10
