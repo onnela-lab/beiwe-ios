@@ -609,22 +609,8 @@ class DataStorage {
     /// This is the main write function for all write operations from all data streams
     // This function is dumb, it should be replaced entirely by encrypted write once the stupid TODO below is addressed.
     private func _store(_ data: [String]) {
-        var sanitizedData: [String]
-        if self.sanitize {
-            // TODO: survey answers and survey timings files have a (naive) comma replacement behavior.
-            // This Should Be Moved out of datastorage before the write operation (this factoring is... horrible.
-            // Its So Bad. I cannot even. Who with a brain in their head thought this was a good idea.)
-            sanitizedData = []
-            for line in data {
-                sanitizedData.append(
-                    line.replacingOccurrences(of: ",", with: ";")
-                        .replacingOccurrences(of: "[\t\n\r]", with: " ", options: .regularExpression)
-                )
-            }
-        } else {
-            sanitizedData = data
-        }
-        self.encrypted_write(sanitizedData.joined(separator: Constants.DELIMITER))
+        // TODO: the sanitizing (survey answers and survey timings files) belongs before the write operation, not in storage.
+        self.encrypted_write(csvLine(fields: data, sanitize: self.sanitize, delimiter: Constants.DELIMITER))
     }
 }
 
