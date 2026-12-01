@@ -134,6 +134,88 @@ final class SurveyUITests: SeededSurveyTestCase {
         AssertTrue(app.staticTexts["End of required survey."].waitForExistence(timeout: 10), "GH75: Next did not advance")
     }
 
+    /// GH53 (issue #53 steps): Back from an unanswered required question to an answered one must show a working
+    /// Next. No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
+    func testRequiredQuestionNextButtonAfterBackNavigation_GH53() {
+        launchSeeded(surveys: ["required_questions"])
+        openSurvey("required_questions")
+        AssertTrue(app.staticTexts["Required question one"].waitForExistence(timeout: 10), "question one not shown")
+        app.staticTexts["Apple"].tap()
+        tapForward()
+        AssertTrue(app.staticTexts["Required question two"].waitForExistence(timeout: 10), "question two not shown")
+        AssertFalse(isTappable(forwardButton(app)), "question two: Next shown before an answer")
+        tapSurveyBack(leaving: "Required question two")
+        AssertTrue(app.staticTexts["Required question one"].waitForExistence(timeout: 10), "Back did not reach question one")
+        AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+                   "GH53: no Next on answered question one after Back; screen:\n\(app.debugDescription)")
+        tapForward()
+        AssertTrue(app.staticTexts["Required question two"].waitForExistence(timeout: 10),
+                   "GH53: Next after Back did not advance to question two")
+    }
+
+    /// GH53 variants: radio and slider, Back twice, re-enter and leave again; Next must follow the answered state.
+    func testRequiredBackPathsRadioAndSlider_GH53() {
+        continueAfterFailure = true  // exploration: report every step that breaks
+        launchSeeded(surveys: ["required_back_paths"])
+        openSurvey("required_back_paths")
+        func on(_ text: String) {
+            AssertTrue(app.staticTexts[text].waitForExistence(timeout: 10), "\(text) not shown")
+        }
+        func next(_ shown: Bool, _ where_: String, line: UInt = #line) {
+            if shown {
+                AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+                           "GH53 \(where_): no Next", line: line)
+            } else {
+                AssertFalse(isTappable(forwardButton(app)), "GH53 \(where_): Next shown unanswered", line: line)
+            }
+        }
+        on("Required back radio one"); next(false, "rb-1 start")
+        app.staticTexts["Alpha"].tap(); next(true, "rb-1 answered")
+        tapForward()
+        on("Required back slider two"); next(false, "rb-2 start")
+        setSlider(app.sliders.firstMatch, value: 3); next(true, "rb-2 answered")
+        tapForward()
+        on("Required back radio three"); next(false, "rb-3 start")
+        tapSurveyBack(leaving: "Required back radio three")
+        on("Required back slider two"); next(true, "rb-2 after Back from rb-3")
+        tapSurveyBack(leaving: "Required back slider two")
+        on("Required back radio one"); next(true, "rb-1 after second Back")
+        tapForward()
+        on("Required back slider two"); next(true, "rb-2 forward again")
+        tapForward()
+        on("Required back radio three"); next(false, "rb-3 again")
+        app.staticTexts["Gamma"].tap(); next(true, "rb-3 answered")
+        tapForward()
+        on("Required back slider four"); next(false, "rb-4 start")
+        tapSurveyBack(leaving: "Required back slider four")
+        on("Required back radio three"); next(true, "rb-3 after Back from rb-4")
+        tapForward()
+        on("Required back slider four"); next(false, "rb-4 again")
+        setSlider(app.sliders.firstMatch, value: 2); next(true, "rb-4 answered")
+        tapForward()
+        on("End of required back survey.")
+    }
+
+    /// GH53/GH75 fast variant: answer and Next tapped back to back, then Back and forward.
+    func testRequiredRadioFastTapsKeepNextWorking_GH53() {
+        continueAfterFailure = true
+        launchSeeded(surveys: ["required_back_paths"])
+        openSurvey("required_back_paths")
+        AssertTrue(app.staticTexts["Required back radio one"].waitForExistence(timeout: 10), "rb-1 not shown")
+        app.staticTexts["Alpha"].tap()
+        AssertTrue(forwardButton(app).waitForExistence(timeout: 5), "rb-1: no Next")
+        let nextPoint = forwardButton(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        app.staticTexts["Beta"].doubleTap()
+        nextPoint.tap()
+        AssertTrue(app.staticTexts["Required back slider two"].waitForExistence(timeout: 10), "GH75: fast Next did not advance")
+        tapSurveyBack(leaving: "Required back slider two")
+        AssertTrue(app.staticTexts["Required back radio one"].waitForExistence(timeout: 10), "rb-1 not shown after Back")
+        AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)), "GH53: no Next after Back")
+        app.staticTexts["Alpha"].doubleTap()
+        nextPoint.tap()
+        AssertTrue(app.staticTexts["Required back slider two"].waitForExistence(timeout: 10), "GH75: Next dead after fast re-answer")
+    }
+
     // GH73: cancelling on the last question must not submit; submit runs only when the finished card loads
     func testCancelOnLastQuestionKeepsSurveyListed_GH73() {
         launchSeeded(surveys: ["cancel_last_question"], activeSurveyKeys: ["cancel_last_question"])

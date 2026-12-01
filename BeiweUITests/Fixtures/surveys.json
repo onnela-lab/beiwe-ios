@@ -305,5 +305,20 @@
       {"question_id": "h-q2", "question_text": "Follow-up: pick a fruit", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Pear"}], "display_if": {"==": ["h-q1", 0]}},
       {"question_id": "h-end", "question_text": "End of hidden answer survey.", "question_type": "info_text_box"}
     ]
+  },
+  "required_back_paths": {
+    "_comment": "GH53: Back from an unanswered required question to an answered one (radio and slider) must show Next.",
+    "_id": "uitest000000000000000053",
+    "name": "UI Required Back",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rb-1", "question_text": "Required back radio one", "question_type": "radio_button", "answers": [{"text": "Alpha"}, {"text": "Beta"}], "required": true},
+      {"question_id": "rb-2", "question_text": "Required back slider two", "question_type": "slider", "min": "1", "max": "5", "required": true},
+      {"question_id": "rb-3", "question_text": "Required back radio three", "question_type": "radio_button", "answers": [{"text": "Gamma"}, {"text": "Delta"}], "required": true},
+      {"question_id": "rb-4", "question_text": "Required back slider four", "question_type": "slider", "min": "1", "max": "5", "required": true},
+      {"question_id": "rb-end", "question_text": "End of required back survey.", "question_type": "info_text_box"}
+    ]
   }
 }
