@@ -18,4 +18,17 @@ enum Fixtures {
     static var surveyDownloadPayload: Any { loadFixture("survey_download_payload") }
     /// BS7 selection table, decoded by RandomizeWithMemoryTests
     static var randomizeWithMemory: Data { fixtureData("randomize_with_memory") }
+    /// display-logic scenario families (surveys + answer paths), shared with BeiweUITests: one copy, in its
+    /// Fixtures folder, so the UI and unit tests can never drift apart
+    static var logicScenarioFamilies: [[String: Any]] {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("BeiweUITests/Fixtures")
+        let names = try! FileManager.default.contentsOfDirectory(atPath: folder.path)  // swiftlint:disable:this force_try
+            .filter { $0.hasPrefix("logic_") && $0.hasSuffix(".json") }.sorted()
+        return names.map {
+            let data = try! Data(contentsOf: folder.appendingPathComponent($0))  // swiftlint:disable:this force_try
+            return try! JSONSerialization.jsonObject(with: data) as! [String: Any]  // swiftlint:disable:this force_try
+        }
+    }
 }

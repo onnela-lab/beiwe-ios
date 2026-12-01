@@ -190,5 +190,120 @@
     "timings": [[], [], [], [], [], [], []],
     "settings": {"always_available": true, "randomize": false},
     "content": []
+  },
+  "slider_decimal_compare": {
+    "_comment": "BS15: slider compare values truncate to Int, so 2.7 matches a slider at 2 (current behavior).",
+    "_id": "uitest000000000000000020",
+    "name": "UI Slider Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sx-q1", "question_text": "Slide to the middle", "question_type": "slider", "min": "1", "max": "3"},
+      {"question_id": "sx-eq27", "question_text": "Shown when the slider == 2.7", "question_type": "info_text_box", "display_if": {"==": ["sx-q1", 2.7]}},
+      {"question_id": "sx-eq3", "question_text": "Shown when the slider == 3", "question_type": "info_text_box", "display_if": {"==": ["sx-q1", 3]}},
+      {"question_id": "sx-end", "question_text": "End of slider decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "numeric_decimal_compare": {
+    "_comment": "BS15 contrast: numeric free response compares as Double, no truncation. Answer 2.7.",
+    "_id": "uitest000000000000000021",
+    "name": "UI Numeric Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "nx-q1", "question_text": "Enter a decimal number", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+      {"question_id": "nx-gt25", "question_text": "Shown when the number > 2.5", "question_type": "info_text_box", "display_if": {">": ["nx-q1", 2.5]}},
+      {"question_id": "nx-eq2", "question_text": "Shown when the number == 2", "question_type": "info_text_box", "display_if": {"==": ["nx-q1", 2]}},
+      {"question_id": "nx-lt29", "question_text": "Shown when the number < 2.9", "question_type": "info_text_box", "display_if": {"<": ["nx-q1", 2.9]}},
+      {"question_id": "nx-end", "question_text": "End of numeric decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "negative_random_count": {
+    "_comment": "BS16: number_of_random_questions -1 (backend does not validate) crashes the survey screen today.",
+    "_id": "uitest000000000000000022",
+    "name": "UI Negative Random",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": true, "randomize_with_memory": false, "number_of_random_questions": -1},
+    "content": [
+      {"question_id": "ng-a", "question_text": "Negative random page A", "question_type": "info_text_box"},
+      {"question_id": "ng-b", "question_text": "Negative random page B", "question_type": "info_text_box"},
+      {"question_id": "ng-c", "question_text": "Negative random page C", "question_type": "info_text_box"}
+    ]
+  },
+  "duplicate_ids": {
+    "_comment": "BS25: duplicate question ids make ResearchKit throw when the survey opens (backend rejects them for new surveys).",
+    "_id": "uitest000000000000000023",
+    "name": "UI Duplicate Ids",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "dup-q", "question_text": "First page with a duplicated id", "question_type": "info_text_box"},
+      {"question_id": "dup-q", "question_text": "Second page with the same id", "question_type": "info_text_box"},
+      {"question_id": "dup-end", "question_text": "End of duplicate id survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "required_questions": {
+    "_comment": "GH53, GH75, GH85: Next must stay hidden on a required question until it is answered, also on the next required question.",
+    "_id": "uitest000000000000000024",
+    "name": "UI Required",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rq-1", "question_text": "Required question one", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Banana"}], "required": true},
+      {"question_id": "rq-2", "question_text": "Required question two", "question_type": "radio_button", "answers": [{"text": "Cherry"}, {"text": "Date"}], "required": true},
+      {"question_id": "rq-end", "question_text": "End of required survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "cancel_last_question": {
+    "_comment": "GH73: cancelling on the last question must not submit the survey (submit runs when the finished card loads).",
+    "_id": "uitest000000000000000025",
+    "name": "UI Cancel Last",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "cl-intro", "question_text": "Intro page of the cancel survey.", "question_type": "info_text_box"},
+      {"question_id": "cl-last", "question_text": "Last question before submit", "question_type": "radio_button", "answers": [{"text": "Left"}, {"text": "Right"}]}
+    ]
+  },
+  "resume": {
+    "_comment": "F11: a one-time survey left half way and reopened (answers kept or not: the test pins what the app does).",
+    "_id": "uitest000000000000000026",
+    "name": "UI Resume",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "rs-q1", "question_text": "Resume: pick a colour", "question_type": "radio_button", "answers": [{"text": "Red"}, {"text": "Blue"}]},
+      {"question_id": "rs-q2", "question_text": "Resume: second page", "question_type": "info_text_box"},
+      {"question_id": "rs-end", "question_text": "End of resume survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "audio_one_time": {
+    "_comment": "F13: audio survey as the backend sends it (content = one prompt), one-time so it leaves the list after Save.",
+    "_id": "uitest000000000000000027",
+    "name": "UI Audio",
+    "survey_type": "audio_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [{"prompt": "Say a few words for the UI test."}]
+  },
+  "hidden_answer": {
+    "_comment": "BS8: h-q2 is answered, then hidden by changing h-q1; its answer stays in the answers file (intended, A43).",
+    "_id": "uitest000000000000000028",
+    "name": "UI Hidden Answer",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "h-q1", "question_text": "Show the follow-up question?", "question_type": "radio_button", "answers": [{"text": "Show it"}, {"text": "Hide it"}]},
+      {"question_id": "h-q2", "question_text": "Follow-up: pick a fruit", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Pear"}], "display_if": {"==": ["h-q1", 0]}},
+      {"question_id": "h-end", "question_text": "End of hidden answer survey.", "question_type": "info_text_box"}
+    ]
   }
 }

@@ -108,5 +108,18 @@
     "answers": {"sd-q1": {"type": "slider", "position": 1.0}},
     "shown": ["sd-q1", "sd-five", "sd-end"],
     "hidden": ["sd-ten"]
+  },
+  "bs15_slider_decimal_truncates_current_behavior": {
+    "_note": "BS15: slider at 2 matches == 2.7 (2.7 truncates to 2). Flip sx-eq27 to hidden when BS15 is fixed.",
+    "survey": "slider_decimal_compare",
+    "answers": {"sx-q1": {"type": "slider", "position": 0.5}},
+    "shown": ["sx-q1", "sx-eq27", "sx-end"],
+    "hidden": ["sx-eq3"]
+  },
+  "bs15_numeric_decimal_not_truncated": {
+    "survey": "numeric_decimal_compare",
+    "answers": {"nx-q1": {"type": "text", "value": "2.7"}},
+    "shown": ["nx-q1", "nx-gt25", "nx-lt29", "nx-end"],
+    "hidden": ["nx-eq2"]
   }
 }

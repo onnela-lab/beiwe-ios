@@ -1,0 +1,415 @@
+{
+  "_comment": "Combinators: and / or / not, nesting, multi-target. Synthetic display-logic scenarios (SV1). Each question's text states its rule and when it shows. surveys: same shape as surveys.json. scenarios: one answer path each. scenario = id in the SV1 plan; ui / unit = run by BeiweUITests / tests/ (SurveyScenarioTests); answers: question_id -> {type: choice (labels tapped in order; a checkbox label tapped twice is cleared) | text (typed) | slider (value) | skip (Skip pressed, after tapping optional taps)}; script (optional): steps done first, in order, each {on: question_id on screen, answer: {...}} (answer then Next) or {on, action: back}; then answers drive the rest forward. shown: question ids on the final path in survey order (a step left with Back is off the path); hidden: the rest. iOS behavior; where Android differs the scenario _note names the id.",
+  "surveys": {
+    "logic_s1_slider_truth_table": {
+      "_comment": "S1: full and / or / not truth table over one slider pair.",
+      "_id": "uitest000000000000000101",
+      "name": "Logic S1 Truth Table",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s1-a", "question_text": "S1 slider A: set it to the value the path says (10 or 5).", "question_type": "slider", "min": "1", "max": "10"},
+        {"question_id": "s1-b", "question_text": "S1 slider B: set it to the value the path says (10 or 5).", "question_type": "slider", "min": "1", "max": "10"},
+        {"question_id": "s1-and", "question_text": "S1 AND: shown only when slider A is 10 and slider B is 10.", "question_type": "info_text_box", "display_if": {"and": [{"==": ["s1-a", 10]}, {"==": ["s1-b", 10]}]}},
+        {"question_id": "s1-or", "question_text": "S1 OR: shown only when slider A is 10 or slider B is 10.", "question_type": "info_text_box", "display_if": {"or": [{"==": ["s1-a", 10]}, {"==": ["s1-b", 10]}]}},
+        {"question_id": "s1-nand", "question_text": "S1 NOT AND: shown unless both sliders are 10.", "question_type": "info_text_box", "display_if": {"not": {"and": [{"==": ["s1-a", 10]}, {"==": ["s1-b", 10]}]}}},
+        {"question_id": "s1-nor", "question_text": "S1 NOT OR: shown only when neither slider is 10.", "question_type": "info_text_box", "display_if": {"not": {"or": [{"==": ["s1-a", 10]}, {"==": ["s1-b", 10]}]}}},
+        {"question_id": "s1-end", "question_text": "S1 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s3_radio_or": {
+      "_comment": "S3: or of equals on one radio, the most common compound.",
+      "_id": "uitest000000000000000102",
+      "name": "Logic S3 Radio Or",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s3-q1", "question_text": "S3 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}, {"text": "Q1 option 2"}]},
+        {"question_id": "s3-or", "question_text": "S3 OR: shown only for Q1 option 0 or option 2.", "question_type": "info_text_box", "display_if": {"or": [{"==": ["s3-q1", 0]}, {"==": ["s3-q1", 2]}]}},
+        {"question_id": "s3-end", "question_text": "S3 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s5_three_sliders": {
+      "_comment": "S5: and over three different sliders.",
+      "_id": "uitest000000000000000103",
+      "name": "Logic S5 Three Sliders",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s5-a", "question_text": "S5 slider A: set it to the value the path says.", "question_type": "slider", "min": "1", "max": "5"},
+        {"question_id": "s5-b", "question_text": "S5 slider B: set it to the value the path says.", "question_type": "slider", "min": "1", "max": "5"},
+        {"question_id": "s5-c", "question_text": "S5 slider C: set it to the value the path says.", "question_type": "slider", "min": "1", "max": "5"},
+        {"question_id": "s5-all", "question_text": "S5 AND: shown only when all three sliders are 4 or more.", "question_type": "info_text_box", "display_if": {"and": [{">=": ["s5-a", 4]}, {">=": ["s5-b", 4]}, {">=": ["s5-c", 4]}]}},
+        {"question_id": "s5-end", "question_text": "S5 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s6_checkbox_and": {
+      "_comment": "S6: checkbox needs both ticks; checkbox and radio in one and.",
+      "_id": "uitest000000000000000104",
+      "name": "Logic S6 Checkbox And",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s6-q1", "question_text": "S6 Q1: tick the options the path says.", "question_type": "checkbox", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}, {"text": "Q1 option 2"}]},
+        {"question_id": "s6-q2", "question_text": "S6 Q2: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}]},
+        {"question_id": "s6-both", "question_text": "S6 BOTH: shown only when Q1 options 0 and 2 are both ticked.", "question_type": "info_text_box", "display_if": {"and": [{"==": ["s6-q1", 0]}, {"==": ["s6-q1", 2]}]}},
+        {"question_id": "s6-mixed", "question_text": "S6 MIXED: shown only when Q1 option 1 is ticked and Q2 is option 0.", "question_type": "info_text_box", "display_if": {"and": [{"==": ["s6-q1", 1]}, {"==": ["s6-q2", 0]}]}},
+        {"question_id": "s6-end", "question_text": "S6 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s9_partition": {
+      "_comment": "S9: complementary partition X / and(not X, Y) / and(not X, not Y): exactly one branch per path.",
+      "_id": "uitest000000000000000105",
+      "name": "Logic S9 Partition",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s9-q1", "question_text": "S9 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "s9-q2", "question_text": "S9 Q2: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}]},
+        {"question_id": "s9-a", "question_text": "S9 branch A: shown only when Q1 is option 0.", "question_type": "info_text_box", "display_if": {"==": ["s9-q1", 0]}},
+        {"question_id": "s9-b", "question_text": "S9 branch B: shown only when Q1 is not option 0 and Q2 is option 0.", "question_type": "info_text_box", "display_if": {"and": [{"not": {"==": ["s9-q1", 0]}}, {"==": ["s9-q2", 0]}]}},
+        {"question_id": "s9-c", "question_text": "S9 branch C: shown only when Q1 is not option 0 and Q2 is not option 0.", "question_type": "info_text_box", "display_if": {"and": [{"not": {"==": ["s9-q1", 0]}}, {"not": {"==": ["s9-q2", 0]}}]}},
+        {"question_id": "s9-end", "question_text": "S9 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s10_deep_or": {
+      "_comment": "S10: right-nested or chain five deep under an and; the innermost or has one child.",
+      "_id": "uitest000000000000000106",
+      "name": "Logic S10 Deep Or",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s10-q1", "question_text": "S10 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "s10-q2", "question_text": "S10 Q2: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}, {"text": "Q2 option 2"}, {"text": "Q2 option 3"}, {"text": "Q2 option 4"}, {"text": "Q2 option 5"}]},
+        {"question_id": "s10-deep", "question_text": "S10 DEEP: shown only when Q1 is option 0 and Q2 is any option from 1 to 5.", "question_type": "info_text_box", "display_if": {"and": [{"==": ["s10-q1", 0]}, {"or": [{"==": ["s10-q2", 1]}, {"or": [{"==": ["s10-q2", 2]}, {"or": [{"==": ["s10-q2", 3]}, {"or": [{"==": ["s10-q2", 4]}, {"or": [{"==": ["s10-q2", 5]}]}]}]}]}]}]}},
+        {"question_id": "s10-end", "question_text": "S10 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s11_number_and_slider": {
+      "_comment": "S11: and over a numeric free response and a slider.",
+      "_id": "uitest000000000000000107",
+      "name": "Logic S11 Number And Slider",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s11-q1", "question_text": "S11 Q1: enter the number the path says.", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+        {"question_id": "s11-q2", "question_text": "S11 Q2: set the slider to the value the path says.", "question_type": "slider", "min": "1", "max": "5"},
+        {"question_id": "s11-both", "question_text": "S11 AND: shown only when the number is above 1 and the slider is above 1.", "question_type": "info_text_box", "display_if": {"and": [{">": ["s11-q1", 1]}, {">": ["s11-q2", 1]}]}},
+        {"question_id": "s11-end", "question_text": "S11 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s12_single_child": {
+      "_comment": "S12: and / or with a single child behave as the child.",
+      "_id": "uitest000000000000000108",
+      "name": "Logic S12 Single Child",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s12-q1", "question_text": "S12 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}, {"text": "Q1 option 2"}]},
+        {"question_id": "s12-and", "question_text": "S12 one-item AND: shown only for Q1 option 1.", "question_type": "info_text_box", "display_if": {"and": [{"==": ["s12-q1", 1]}]}},
+        {"question_id": "s12-or", "question_text": "S12 one-item OR: shown only for Q1 option 2.", "question_type": "info_text_box", "display_if": {"or": [{"==": ["s12-q1", 2]}]}},
+        {"question_id": "s12-notand", "question_text": "S12 NOT of a one-item AND: shown unless Q1 is option 1.", "question_type": "info_text_box", "display_if": {"not": {"and": [{"==": ["s12-q1", 1]}]}}},
+        {"question_id": "s12-end", "question_text": "S12 end of survey.", "question_type": "info_text_box"}
+      ]
+    }
+  },
+  "scenarios": {
+    "s1_both_ten": {
+      "scenario": "S1",
+      "survey": "logic_s1_slider_truth_table",
+      "ui": true,
+      "unit": true,
+      "answers": {"s1-a": {"type": "slider", "value": 10}, "s1-b": {"type": "slider", "value": 10}},
+      "shown": ["s1-a", "s1-b", "s1-and", "s1-or", "s1-end"],
+      "hidden": ["s1-nand", "s1-nor"]
+    },
+    "s1_only_a_ten": {
+      "scenario": "S1",
+      "survey": "logic_s1_slider_truth_table",
+      "ui": true,
+      "unit": true,
+      "answers": {"s1-a": {"type": "slider", "value": 10}, "s1-b": {"type": "slider", "value": 5}},
+      "shown": ["s1-a", "s1-b", "s1-or", "s1-nand", "s1-end"],
+      "hidden": ["s1-and", "s1-nor"]
+    },
+    "s1_only_b_ten": {
+      "scenario": "S1",
+      "survey": "logic_s1_slider_truth_table",
+      "ui": false,
+      "unit": true,
+      "answers": {"s1-a": {"type": "slider", "value": 5}, "s1-b": {"type": "slider", "value": 10}},
+      "shown": ["s1-a", "s1-b", "s1-or", "s1-nand", "s1-end"],
+      "hidden": ["s1-and", "s1-nor"]
+    },
+    "s1_neither_ten": {
+      "scenario": "S1",
+      "survey": "logic_s1_slider_truth_table",
+      "ui": false,
+      "unit": true,
+      "answers": {"s1-a": {"type": "slider", "value": 5}, "s1-b": {"type": "slider", "value": 5}},
+      "shown": ["s1-a", "s1-b", "s1-nand", "s1-nor", "s1-end"],
+      "hidden": ["s1-and", "s1-or"]
+    },
+    "s3_option_0": {
+      "scenario": "S3",
+      "survey": "logic_s3_radio_or",
+      "ui": false,
+      "unit": true,
+      "answers": {"s3-q1": {"type": "choice", "values": ["Q1 option 0"]}},
+      "shown": ["s3-q1", "s3-or", "s3-end"],
+      "hidden": []
+    },
+    "s3_option_1": {
+      "scenario": "S3",
+      "survey": "logic_s3_radio_or",
+      "ui": true,
+      "unit": true,
+      "answers": {"s3-q1": {"type": "choice", "values": ["Q1 option 1"]}},
+      "shown": ["s3-q1", "s3-end"],
+      "hidden": ["s3-or"]
+    },
+    "s3_option_2": {
+      "scenario": "S3",
+      "survey": "logic_s3_radio_or",
+      "ui": true,
+      "unit": true,
+      "answers": {"s3-q1": {"type": "choice", "values": ["Q1 option 2"]}},
+      "shown": ["s3-q1", "s3-or", "s3-end"],
+      "hidden": []
+    },
+    "s5_all_four": {
+      "scenario": "S5",
+      "survey": "logic_s5_three_sliders",
+      "ui": true,
+      "unit": true,
+      "answers": {"s5-a": {"type": "slider", "value": 4}, "s5-b": {"type": "slider", "value": 4}, "s5-c": {"type": "slider", "value": 4}},
+      "shown": ["s5-a", "s5-b", "s5-c", "s5-all", "s5-end"],
+      "hidden": []
+    },
+    "s5_middle_three": {
+      "scenario": "S5",
+      "survey": "logic_s5_three_sliders",
+      "ui": true,
+      "unit": true,
+      "answers": {"s5-a": {"type": "slider", "value": 4}, "s5-b": {"type": "slider", "value": 3}, "s5-c": {"type": "slider", "value": 4}},
+      "shown": ["s5-a", "s5-b", "s5-c", "s5-end"],
+      "hidden": ["s5-all"]
+    },
+    "s5_first_three": {
+      "scenario": "S5",
+      "survey": "logic_s5_three_sliders",
+      "ui": false,
+      "unit": true,
+      "answers": {"s5-a": {"type": "slider", "value": 3}, "s5-b": {"type": "slider", "value": 4}, "s5-c": {"type": "slider", "value": 4}},
+      "shown": ["s5-a", "s5-b", "s5-c", "s5-end"],
+      "hidden": ["s5-all"]
+    },
+    "s5_last_three": {
+      "scenario": "S5",
+      "survey": "logic_s5_three_sliders",
+      "ui": false,
+      "unit": true,
+      "answers": {"s5-a": {"type": "slider", "value": 4}, "s5-b": {"type": "slider", "value": 4}, "s5-c": {"type": "slider", "value": 3}},
+      "shown": ["s5-a", "s5-b", "s5-c", "s5-end"],
+      "hidden": ["s5-all"]
+    },
+    "s5_all_five": {
+      "scenario": "S5",
+      "survey": "logic_s5_three_sliders",
+      "ui": false,
+      "unit": true,
+      "answers": {"s5-a": {"type": "slider", "value": 5}, "s5-b": {"type": "slider", "value": 5}, "s5-c": {"type": "slider", "value": 5}},
+      "shown": ["s5-a", "s5-b", "s5-c", "s5-all", "s5-end"],
+      "hidden": []
+    },
+    "s6_ticks_0_2": {
+      "scenario": "S6",
+      "survey": "logic_s6_checkbox_and",
+      "ui": true,
+      "unit": true,
+      "answers": {"s6-q1": {"type": "choice", "values": ["Q1 option 0", "Q1 option 2"]}, "s6-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["s6-q1", "s6-q2", "s6-both", "s6-end"],
+      "hidden": ["s6-mixed"]
+    },
+    "s6_tick_0_only": {
+      "scenario": "S6",
+      "survey": "logic_s6_checkbox_and",
+      "ui": true,
+      "unit": true,
+      "answers": {"s6-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s6-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s6-q1", "s6-q2", "s6-end"],
+      "hidden": ["s6-both", "s6-mixed"]
+    },
+    "s6_tick_1_radio_0": {
+      "scenario": "S6",
+      "survey": "logic_s6_checkbox_and",
+      "ui": false,
+      "unit": true,
+      "answers": {"s6-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s6-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s6-q1", "s6-q2", "s6-mixed", "s6-end"],
+      "hidden": ["s6-both"]
+    },
+    "s6_ticks_all_radio_0": {
+      "scenario": "S6",
+      "survey": "logic_s6_checkbox_and",
+      "ui": false,
+      "unit": true,
+      "answers": {"s6-q1": {"type": "choice", "values": ["Q1 option 0", "Q1 option 1", "Q1 option 2"]}, "s6-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s6-q1", "s6-q2", "s6-both", "s6-mixed", "s6-end"],
+      "hidden": []
+    },
+    "s9_q1_0_q2_0": {
+      "scenario": "S9",
+      "survey": "logic_s9_partition",
+      "ui": false,
+      "unit": true,
+      "answers": {"s9-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s9-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s9-q1", "s9-q2", "s9-a", "s9-end"],
+      "hidden": ["s9-b", "s9-c"]
+    },
+    "s9_q1_0_q2_1": {
+      "scenario": "S9",
+      "survey": "logic_s9_partition",
+      "ui": false,
+      "unit": true,
+      "answers": {"s9-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s9-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["s9-q1", "s9-q2", "s9-a", "s9-end"],
+      "hidden": ["s9-b", "s9-c"]
+    },
+    "s9_q1_1_q2_0": {
+      "scenario": "S9",
+      "survey": "logic_s9_partition",
+      "ui": true,
+      "unit": true,
+      "answers": {"s9-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s9-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s9-q1", "s9-q2", "s9-b", "s9-end"],
+      "hidden": ["s9-a", "s9-c"]
+    },
+    "s9_q1_1_q2_1": {
+      "scenario": "S9",
+      "survey": "logic_s9_partition",
+      "ui": true,
+      "unit": true,
+      "answers": {"s9-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s9-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["s9-q1", "s9-q2", "s9-c", "s9-end"],
+      "hidden": ["s9-a", "s9-b"]
+    },
+    "s9_q1_1_q2_skipped": {
+      "scenario": "S9",
+      "_note": "not over a skipped question is true, so branch C shows",
+      "survey": "logic_s9_partition",
+      "ui": false,
+      "unit": true,
+      "answers": {"s9-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s9-q2": {"type": "skip"}},
+      "shown": ["s9-q1", "s9-q2", "s9-c", "s9-end"],
+      "hidden": ["s9-a", "s9-b"]
+    },
+    "s10_deepest_match": {
+      "scenario": "S10",
+      "survey": "logic_s10_deep_or",
+      "ui": false,
+      "unit": true,
+      "answers": {"s10-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s10-q2": {"type": "choice", "values": ["Q2 option 5"]}},
+      "shown": ["s10-q1", "s10-q2", "s10-deep", "s10-end"],
+      "hidden": []
+    },
+    "s10_first_match": {
+      "scenario": "S10",
+      "survey": "logic_s10_deep_or",
+      "ui": false,
+      "unit": true,
+      "answers": {"s10-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s10-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["s10-q1", "s10-q2", "s10-deep", "s10-end"],
+      "hidden": []
+    },
+    "s10_no_match": {
+      "scenario": "S10",
+      "survey": "logic_s10_deep_or",
+      "ui": false,
+      "unit": true,
+      "answers": {"s10-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s10-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s10-q1", "s10-q2", "s10-end"],
+      "hidden": ["s10-deep"]
+    },
+    "s10_outer_and_fails": {
+      "scenario": "S10",
+      "survey": "logic_s10_deep_or",
+      "ui": false,
+      "unit": true,
+      "answers": {"s10-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s10-q2": {"type": "choice", "values": ["Q2 option 5"]}},
+      "shown": ["s10-q1", "s10-q2", "s10-end"],
+      "hidden": ["s10-deep"]
+    },
+    "s11_both_above": {
+      "scenario": "S11",
+      "survey": "logic_s11_number_and_slider",
+      "ui": true,
+      "unit": true,
+      "answers": {"s11-q1": {"type": "text", "value": "2"}, "s11-q2": {"type": "slider", "value": 3}},
+      "shown": ["s11-q1", "s11-q2", "s11-both", "s11-end"],
+      "hidden": []
+    },
+    "s11_number_not_above": {
+      "scenario": "S11",
+      "survey": "logic_s11_number_and_slider",
+      "ui": false,
+      "unit": true,
+      "answers": {"s11-q1": {"type": "text", "value": "1"}, "s11-q2": {"type": "slider", "value": 3}},
+      "shown": ["s11-q1", "s11-q2", "s11-end"],
+      "hidden": ["s11-both"]
+    },
+    "s11_slider_not_above": {
+      "scenario": "S11",
+      "survey": "logic_s11_number_and_slider",
+      "ui": false,
+      "unit": true,
+      "answers": {"s11-q1": {"type": "text", "value": "2"}, "s11-q2": {"type": "slider", "value": 1}},
+      "shown": ["s11-q1", "s11-q2", "s11-end"],
+      "hidden": ["s11-both"]
+    },
+    "s11_decimal_number_above": {
+      "scenario": "S11",
+      "survey": "logic_s11_number_and_slider",
+      "ui": false,
+      "unit": true,
+      "answers": {"s11-q1": {"type": "text", "value": "1.5"}, "s11-q2": {"type": "slider", "value": 2}},
+      "shown": ["s11-q1", "s11-q2", "s11-both", "s11-end"],
+      "hidden": []
+    },
+    "s12_option_0": {
+      "scenario": "S12",
+      "survey": "logic_s12_single_child",
+      "ui": false,
+      "unit": true,
+      "answers": {"s12-q1": {"type": "choice", "values": ["Q1 option 0"]}},
+      "shown": ["s12-q1", "s12-notand", "s12-end"],
+      "hidden": ["s12-and", "s12-or"]
+    },
+    "s12_option_1": {
+      "scenario": "S12",
+      "survey": "logic_s12_single_child",
+      "ui": false,
+      "unit": true,
+      "answers": {"s12-q1": {"type": "choice", "values": ["Q1 option 1"]}},
+      "shown": ["s12-q1", "s12-and", "s12-end"],
+      "hidden": ["s12-or", "s12-notand"]
+    },
+    "s12_option_2": {
+      "scenario": "S12",
+      "survey": "logic_s12_single_child",
+      "ui": false,
+      "unit": true,
+      "answers": {"s12-q1": {"type": "choice", "values": ["Q1 option 2"]}},
+      "shown": ["s12-q1", "s12-or", "s12-notand", "s12-end"],
+      "hidden": ["s12-and"]
+    }
+  }
+}

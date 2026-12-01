@@ -1,6 +1,6 @@
 {
-  "_comment": "Registration payload shape (StudySettings mapping). All sensors off, no Firebase (empty ios_plist), throwaway RSA public key (private half discarded) so data files can be encrypted.",
-  "client_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ztzSnYJYUhwd10H4RCrOVTt3D96yfM7+InGK9CW73ho03IZvolnuHQx331DRlM+cdjK0FSzz2zid3cM/50xlQbXEi++MrJ5yOpOJ/a+sw4G9J0xDvpR5lxjLRqjCTONZsS6zedzjyYcOxb7clvUm6hM1n1+o/VgXNCtMaE8lt6VO6zPjzHP3YKrpchm3IW7G+CGknkK+K+jMixCoMc6KS9D8xOOxS4B2y0sSFP3Shz1A0DQ6quie4VKBpbe83sU8d+i6znI7E4q+FnLjWYEzML24+RvH0keXhVystbQ44PO52ALjH1cO5cNEQ1JVe8Ot2Tnp/cX70z41SvCWYMpqwIDAQAB",
+  "_comment": "Registration payload shape (StudySettings mapping). All sensors off, no Firebase (empty ios_plist), RSA public key of the UI-test-only pair (private half: uitest_only_rsa_private_key.json) so tests can decrypt data files.",
+  "client_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0guj0+we4HHXcVYfh2B1oDo+3VT3EjQvJ3ySV7rZL5l6Vi5G9H6gwmB3TW8RwPClFE3jvEaY4FVyDkNX7C2Az96dUc87HePOeysLB2RfCJVruXXKrUiQQqE7OPf23t8dRYSgxlloAmHZfJuZ+1begSe235mQA3qJWyZhm2goXt488slmJNljbGRW8OOM4RTbkI14PKBHgeNi2TAueHTnU0lKSZUswIodIN1/KICvBN5iLD1uFHtodssVdncv8ZI0cVUs7zeClat/4HPXcu8/3U2t3tnz1Qvk6o4AQsrK0UviBWXQcSGh2nVCwJN9YgNvH+KBLoscoewDrRhhBP+UaQIDAQAB",
   "device_settings": {
     "about_page_text": "UI test study.",
     "accelerometer": false,
