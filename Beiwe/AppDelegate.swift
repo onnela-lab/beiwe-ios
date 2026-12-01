@@ -611,11 +611,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
             }
             
             // the historical list is sent to the backend, the backend only needs the notification uuid.
-            study.surveyPushNotificationUUIDs!.append(receivedAt)
-            for notification_uuids in survey_ids_to_notification_uuids.values {
-                study.surveyPushNotificationUUIDs!.append(contentsOf: notification_uuids)
-                
-            }
+            study.surveyPushNotificationUUIDs!.append(contentsOf: notificationUuidsToRecord(
+                receivedAt: receivedAt, surveyIdsToNotificationUuids: survey_ids_to_notification_uuids
+            ))
         }
         return survey_ids_to_notification_uuids
     }
