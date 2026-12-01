@@ -302,12 +302,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // If there is somehow a situation where no stored password is set, take the new password and set it.
         //  THIS EXISTS PURELY TO FIX A THEORETICAL BUG WHERE PASSWORDS WERE SOMEHOW RESET,
         //  BUT THE SOURCE OF THAT BUG WAS PROBABLY A CHANGE OF APP BUILD CREDENTIALS.
-        if storedPassword.isEmpty {
-            PersistentPasswordManager.sharedInstance.storePassword(password)
+        let check = checkEnteredPassword(entered: password, stored: storedPassword)
+        if let passwordToStore = check.passwordToStore {
+            PersistentPasswordManager.sharedInstance.storePassword(passwordToStore)
             storedPassword = PersistentPasswordManager.sharedInstance.passwordForStudy()!
         }
-        
-        if password == storedPassword {
+
+        if check.passwordMatches {
             ApiManager.sharedInstance.password = storedPassword
             self.isLoggedIn = true
             Ephemerals.lastSuccessfulLogin = self.currentTimestamp
