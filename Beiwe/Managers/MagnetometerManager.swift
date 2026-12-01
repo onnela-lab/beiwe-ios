@@ -70,9 +70,11 @@ class MagnetometerManager: DataServiceProtocol {
                 
                 self.cacheLock.lock()
                 self.datapoints.append(data)
+                // count under the lock: flush swaps the array on another thread (SN4)
+                let cached = self.datapoints.count
                 self.cacheLock.unlock()
                 
-                if self.datapoints.count > MAGNETOMETER_CACHE_SIZE {
+                if cached > MAGNETOMETER_CACHE_SIZE {
                     self.flush()
                 }
             }

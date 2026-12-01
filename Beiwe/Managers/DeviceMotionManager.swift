@@ -107,9 +107,11 @@ class DeviceMotionManager: DataServiceProtocol {
                 
                 self.cacheLock.lock()
                 self.datapoints.append(data)
+                // count under the lock: flush swaps the array on another thread (SN4)
+                let cached = self.datapoints.count
                 self.cacheLock.unlock()
                 
-                if self.datapoints.count > DEVICE_MOTION_CACHE_SIZE {
+                if cached > DEVICE_MOTION_CACHE_SIZE {
                     self.flush()
                 }
             }
