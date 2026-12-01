@@ -1,3 +1,4 @@
+import BeiweCore
 import Darwin
 import Foundation
 
@@ -122,52 +123,29 @@ class TimerManager {
         let now_interval = now.timeIntervalSince1970
         var next_toggle_check = now_interval + DATA_COLLECTION_TIMER_INVERVAL
         
-        // for every data service get its nextToggleTime, turn it on or off as appropriate,
-        // set state as appropriate, update nextToggleTime.
+        // for every data service: turn it on or off when due (the decision is toggleServiceIfDue in BeiweCore),
+        // and find the soonest time any of them wants a check.
         for dataStatus in self.dataCollectionServices {
-            // 1 - get the toggle time from the DataServiceStatus - this value is set to current
-            // time at initialization, e.g. it always starts "in the past".
-            // print("ToggleLogic - timer check for \(dataStatus.dataService)")
-            if var toggleTime = dataStatus.nextToggleTime?.timeIntervalSince1970 {
-                // 2 - if that time is in the past, toggle.
-                // print("ToggleLogic - \(dataStatus.dataService) - toggletime: \(smartformat(toggleTime))")
-                if toggleTime <= now_interval {
-                    // 2a - toggle off if on, update .nextToggleTime
-                    // print("ToggleLogic - \(dataStatus.dataService) - was in the past, time to toggle.")
-                    if dataStatus.currentlyOn {
-                        // print("ToggleLogic - \(dataStatus.dataService) - it was on, toggling off.")
-                        dataStatus.dataService.pauseCollecting()
-                        dataStatus.currentlyOn = false
-                        dataStatus.nextToggleTime = Date(timeIntervalSince1970: now_interval + dataStatus.offDurationSeconds)
-                        // print("ToggleLogic - \(dataStatus.dataService) - next toggle time: \(smartformat(dataStatus.nextToggleTime!.timeIntervalSince1970))")
-                        
-                        // 2b - toggle on if off, update .nextToggleTime
-                    } else {
-                        // print("ToggleLogic - \(dataStatus.dataService) - it was off, toggling on.")
-                        dataStatus.dataService.startCollecting()
-                        dataStatus.currentlyOn = true
-                        
-                        // If there is no off time, we run forever... (some things don't need to be turned off?)
-                        if dataStatus.offDurationSeconds == 0 {
-                            dataStatus.nextToggleTime = nil
-                            // print("ToggleLogic - \(dataStatus.dataService) - no off time, runs forever.")
-                        } else {
-                            dataStatus.nextToggleTime = Date(timeIntervalSince1970: now_interval + dataStatus.onDurationSeconds)
-                            // print("ToggleLogic - \(dataStatus.dataService) - next toggle time: \(smartformat(dataStatus.nextToggleTime!.timeIntervalSince1970))")
-                        }
-                    }
-                    
-                    // update local variable from nextToggleTime because it may have changed (this comment seems incorrect)
-                    toggleTime = dataStatus.nextToggleTime?.timeIntervalSince1970 ?? Double.greatestFiniteMagnitude
-                }
-                
-                // As we iterate over all the DataServiceStatuses we look for the soonest event time to trigger
-                if toggleTime < next_toggle_check {
-                    next_toggle_check = toggleTime
-                    // print("ToggleLogic - next_toggle_check set to \(smartformat(next_toggle_check))")
-                }
+            // nextToggleTime starts at the current time at initialization, e.g. it always starts "in the past".
+            let step = toggleServiceIfDue(
+                ServiceToggleState(
+                    currentlyOn: dataStatus.currentlyOn,
+                    nextToggleTime: dataStatus.nextToggleTime?.timeIntervalSince1970,
+                    onDurationSeconds: dataStatus.onDurationSeconds,
+                    offDurationSeconds: dataStatus.offDurationSeconds
+                ),
+                now: now_interval
+            )
+            switch step.action {
+            case .pause: dataStatus.dataService.pauseCollecting()
+            case .start: dataStatus.dataService.startCollecting()
+            case .none: break
             }
-            // print("") // you will need a new line for legibility
+            dataStatus.currentlyOn = step.state.currentlyOn
+            dataStatus.nextToggleTime = step.state.nextToggleTime.map { Date(timeIntervalSince1970: $0) }
+            if let wantedCheckTime = step.wantedCheckTime, wantedCheckTime < next_toggle_check {
+                next_toggle_check = wantedCheckTime
+            }
         }
         
         // print("=========== next_toggle_check determined to be \(smartformat(next_toggle_check)) (in \(next_toggle_check - now) seconds) ==========")
