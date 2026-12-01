@@ -2,25 +2,7 @@ import BeiweCore
 import CoreMotion
 import Foundation
 
-let device_motion_headers = [
-    "timestamp",
-    "roll",
-    "pitch",
-    "yaw",
-    "rotation_rate_x",
-    "rotation_rate_y",
-    "rotation_rate_z",
-    "gravity_x",
-    "gravity_y",
-    "gravity_z",
-    "user_accel_x",
-    "user_accel_y",
-    "user_accel_z",
-    "magnetic_field_calibration_accuracy",
-    "magnetic_field_x",
-    "magnetic_field_y",
-    "magnetic_field_z",
-]
+let device_motion_headers = deviceMotionCsvHeaders
 
 struct DeviceMotionDatapoint {
     var timestamp: TimeInterval
@@ -160,27 +142,17 @@ class DeviceMotionManager: DataServiceProtocol {
                 fieldAccuracy = "unknown"
             }
             
-            self.dataStorage.store(
-                [
-                    String(sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970)),
-                    String(motionData.roll),
-                    String(motionData.pitch),
-                    String(motionData.yaw),
-                    String(motionData.rotation_rate_x),
-                    String(motionData.rotation_rate_y),
-                    String(motionData.rotation_rate_z),
-                    String(motionData.gravity_x),
-                    String(motionData.gravity_y),
-                    String(motionData.gravity_z),
-                    String(motionData.user_accel_x),
-                    String(motionData.user_accel_y),
-                    String(motionData.user_accel_z),
-                    fieldAccuracy,
-                    String(motionData.magnetic_field_x),
-                    String(motionData.magnetic_field_y),
-                    String(motionData.magnetic_field_z),
-                ]
-            )
+            self.dataStorage.store(deviceMotionRow(
+                timestampMs: sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970),
+                values: DeviceMotionValues(
+                    roll: motionData.roll, pitch: motionData.pitch, yaw: motionData.yaw,
+                    rotationRateX: motionData.rotation_rate_x, rotationRateY: motionData.rotation_rate_y, rotationRateZ: motionData.rotation_rate_z,
+                    gravityX: motionData.gravity_x, gravityY: motionData.gravity_y, gravityZ: motionData.gravity_z,
+                    userAccelX: motionData.user_accel_x, userAccelY: motionData.user_accel_y, userAccelZ: motionData.user_accel_z,
+                    magneticFieldX: motionData.magnetic_field_x, magneticFieldY: motionData.magnetic_field_y, magneticFieldZ: motionData.magnetic_field_z
+                ),
+                fieldAccuracy: fieldAccuracy
+            ))
         }
     }
 }
