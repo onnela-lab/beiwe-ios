@@ -38,11 +38,20 @@ class StudyJsonTests(unittest.TestCase):
         base_dev, _ = studyjson.merged({})
         for name, ov in studyjson.knob_sets().items():
             with self.subTest(name=name):
-                self.assertLessEqual(len(ov), 1)
+                self.assertLessEqual(len(ov), 3 if name.startswith("wifi") else 1)
                 dev, study = studyjson.merged(ov)
-                diffs = [k for k in dev if dev[k] != base_dev[k]] + list(study)
+                diffs = [k for k in dev if dev[k] != base_dev.get(k, object())] + list(study)
                 self.assertEqual(len(diffs), len(ov))
                 json.loads(studyjson.build_study_json(ov, "fake0001", studyjson.PUBLIC_KEY_FIXTURE))
+
+    def test_wifi_sets(self):
+        sets = studyjson.knob_sets()
+        dev, _ = studyjson.merged(sets["wifi"])
+        self.assertEqual((dev["wifi"], dev["wifi_log_frequency_seconds"], dev["use_anonymized_hashing"]), (True, 30, True))
+        self.assertIs(studyjson.merged(sets["wifi_plain"])[0]["use_anonymized_hashing"], False)
+        self.assertIs(studyjson.merged({})[0]["wifi"], False)
+        self.assertNotIn("use_anonymized_hashing", studyjson.merged(sets["wifi_no_key"])[0])
+        self.assertNotIn("use_anonymized_hashing", studyjson.merged(sets["baseline"])[0])
 
     def test_missing_key_uses_placeholder(self):
         s = json.loads(studyjson.build_study_json({}, "p1", Path("/nonexistent/key.txt")))

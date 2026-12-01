@@ -1,21 +1,24 @@
 """Verify a folder of decrypted phone data files against the study settings (design: mFS0 report section 8).
 
-    python3 -I tests/fakestudy/verify.py --dir DECRYPTED --settings settings.json --window START_MS END_MS [--report out.md]
+    python3 -I tests/fakestudy/verify.py --dir DECRYPTED --settings settings.json --window START_MS END_MS [--report out.md] [--steps steps.tsv]
 
 Exit 0 only when nothing FAILs. Files: <patient>_<type>_<ms>.csv, survey files <patient>_surveyX_<id>_<ms>.csv, the
 header as first line. Backend row rules mirrored: beiwe-backend libs/file_processing/utility_functions_simple.py
 (clean_java_timecode), endpoints/mobile_endpoints.py (upload file-name rules).
 """
 import argparse
+import base64
+import binascii
 import json
 import math
 import re
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I drops the script dir from sys.path
-from reference_headers import NO_TIMESTAMP_STREAMS, REFERENCE_HEADERS, columns
+from reference_headers import NO_TIMESTAMP_STREAMS, REFERENCE_HEADERS
 
 PASS, FAIL, NOCHECK, BD10 = "PASS", "FAIL", "not-checked", "known-BD10"
 
@@ -41,12 +44,22 @@ SENSORS = {
 }
 DUTY = dict(SENSORS, gps=("gps", "gps", None, None))
 FLAGS = {**{k: v[0] for k, v in DUTY.items()}, "powerState": "power_state", "proximity": "proximity",
-         "reachability": "reachability"}
+         "reachability": "reachability", "wifiLog": "wifi"}
 CSV_STREAMS = ["ios_log", "accel", "gyro", "magnetometer", "devicemotion", "gps", "powerState", "proximity",
-               "reachability", "surveyTimings", "surveyAnswers"]
+               "reachability", "wifiLog", "surveyTimings", "surveyAnswers"]
 POWER_EVENTS = {"Charging", "Full", "Unplugged", "PowerUnknown", "Locked", "Unlocked"}
 PROXIMITY_EVENTS = {"NearUser", "NotNearUser"}
-REACHABILITY_EVENTS = {"cellular", "wifi"}
+REACHABILITY_EVENTS = {"cellular", "wifi", "unreachable"}  # mA117: wifi / cellular / unreachable
+
+# Wi-Fi stream (mBD11d / mBD11e). Kept here, not in reference_headers.py: the backend table differs (A10c, open with Eli).
+WIFI_IOS_HEADER = "timestamp,hashed MAC,frequency,RSSI"
+WIFI_BACKEND_TABLE = "hashed MAC, frequency, RSSI"  # REFERENCE_UPLOAD_HEADERS[WIFI][IOS_API]
+WIFI_BACKEND_CHUNK = "timestamp,UTC time,hashed MAC,frequency,RSSI"
+HEADERS = {**REFERENCE_HEADERS, "wifiLog": WIFI_IOS_HEADER}
+WIFI_MIN_GAP_MS = 10_000  # wifi_log_frequency_seconds minimum
+WIFI_GAP_TOL_MS = 1000  # mine: sample time vs row time jitter
+STEP_WAIT_MS = 15_000  # the expected row appears within 15 s after the step time
+MAC_RE = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f]{1,2}(?::[0-9A-Fa-f]{1,2}){5}(?![0-9A-Fa-f:])")
 # Free-text msg with commas / newlines (bugs-R1a.md BD10). survey_download error rows (StudyManager.swift:639-644) carry
 # the same unescaped Alamofire error text; seen on the .invalid host in the mFS2 sim run.
 BD10_EVENTS = {"upload error": "", "survey_download": "download surveys - error"}
@@ -54,12 +67,23 @@ BD10_EVENTS = {"upload error": "", "survey_download": "download surveys - error"
 NAME_RE = re.compile(r"^(?P<patient>[^_]+)_(?P<type>ios_log|[A-Za-z0-9]+)(?:_(?P<sid>[^_]+))?_(?P<ms>\d+)\.(?P<ext>[A-Za-z0-9]+)$")
 
 
+def columns(stream: str) -> int:
+    return len(HEADERS[stream].split(","))
+
+
 class Report:
     def __init__(self):
         self.rows = []
+        self.findings = []  # lines for a bug report (A2): never swallowed
+        self.notes = []
 
     def add(self, stream, check, status, detail=""):
         self.rows.append((stream, check, status, detail))
+
+    def fail(self, stream, check, detail, finding=None):
+        """FAIL row plus a FINDING line: what looks wrong on a device run."""
+        self.add(stream, check, FAIL, detail)
+        self.findings.append(f"FINDING [{stream}/{check}]: {finding or detail}")
 
     @property
     def failed(self):
@@ -71,6 +95,11 @@ class Report:
                "| Stream | Check | Result | Detail |", "| - | - | - | - |"]
         for stream, check, status, detail in self.rows:
             out.append(f"| {stream} | {check} | {status} | {detail.replace('|', '/').replace(chr(10), ' ')} |")
+        for n in self.notes:
+            out += ["", f"NOTE: {n}"]
+        if self.findings:
+            out.append("")
+            out += self.findings
         return "\n".join(out) + "\n"
 
 
@@ -98,7 +127,7 @@ def parse_files(directory: Path, report: Report):
         elif m["sid"]:
             report.add("(files)", "filename-rules", FAIL, f"{p.name}: unexpected extra name part")
             continue
-        if stype not in REFERENCE_HEADERS:
+        if stype not in HEADERS:
             if stype == "voiceRecording":
                 report.add(stype, "all", NOCHECK, f"{p.name}: audio file, not csv")
             else:
@@ -140,7 +169,7 @@ def check_stream_files(report, stream, fs, patient_id, window, now_s, slack_ms):
     latest_s = now_s + LATEST_DAYS * 86400
     start, end = window
     for f in fs:
-        if f.header != REFERENCE_HEADERS[stream]:
+        if f.header != HEADERS[stream]:
             header_bad.append(f"{f.path.name}: {f.header!r}")
         if patient_id and f.patient != patient_id:
             name_bad.append(f"{f.path.name}: patient {f.patient} != {patient_id}")
@@ -345,6 +374,208 @@ def check_reachability_first(report, fs, ios_events):
         report.add("reachability", "first_run", PASS, "first row at start")
 
 
+def reach_rows(fs):
+    out = []
+    for f in fs:
+        for row in f.rows:
+            p = row.split(",")
+            if len(p) > 1 and p[0].isdigit():
+                out.append((int(p[0]), p[1]))
+    return sorted(out)
+
+
+def check_reachability_repeats(report, fs, ios_events=()):
+    """BD11: a row only when the value changes; a relaunch (reachability_on between the rows) starts a fresh first row."""
+    rows = reach_rows(fs)
+    starts = [ts for ts, ev in ios_events if ev == "reachability_on"]
+    bad = [f"{a[0]} {a[1]} then {b[0]} {b[1]}" for a, b in zip(rows, rows[1:])
+           if a[1] == b[1] and not any(a[0] < s <= b[0] for s in starts)]
+    if bad:
+        report.fail("reachability", "no-repeat", f"{len(bad)} consecutive rows with the same value; first: {bad[0]}")
+    else:
+        report.add("reachability", "no-repeat", PASS, f"{len(rows)} rows, none repeats its predecessor")
+
+
+def wifi_hash_rows(fs):
+    out = []
+    for f in fs:
+        for row in f.rows:
+            p = row.split(",")
+            if p[0].isdigit():
+                out.append((int(p[0]), p))
+    return sorted(out, key=lambda x: x[0])
+
+
+def hash_ok(h, want_len):
+    if len(h) != want_len or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", h):
+        return False
+    try:
+        return len(base64.b64decode(h, validate=True)) == (64 if want_len == 88 else 32)
+    except binascii.Error:
+        return False
+
+
+def check_wifi_file(report, fs, ds):
+    rows = wifi_hash_rows(fs)
+    plain = ds.get("use_anonymized_hashing") is False
+    want = 44 if plain else 88
+    bad_empty = [f"{ts}: {p[2:]!r}" for ts, p in rows if len(p) == 4 and (p[2] or p[3])]
+    if bad_empty:
+        report.fail("wifiLog", "empty-columns", f"{len(bad_empty)} rows with frequency or RSSI filled; first: {bad_empty[0]}")
+    else:
+        report.add("wifiLog", "empty-columns", PASS, "frequency and RSSI empty in every row")
+    bad_hash = [f"{ts}: {p[1][:24]!r} len {len(p[1])}" for ts, p in rows if len(p) > 1 and not hash_ok(p[1], want)]
+    kind = "SHA-256 (use_anonymized_hashing false)" if plain else "PBKDF2 (use_anonymized_hashing true)"
+    if bad_hash:
+        report.fail("wifiLog", "hash-format", f"{len(bad_hash)} rows not base64 of {want} chars; first: {bad_hash[0]}")
+    else:
+        report.add("wifiLog", "hash-format", PASS, f"base64, {want} characters, {kind}")
+    gaps = [(b[0] - a[0], a[0]) for a, b in zip(rows, rows[1:]) if b[0] - a[0] < WIFI_MIN_GAP_MS - WIFI_GAP_TOL_MS]
+    if gaps:
+        report.fail("wifiLog", "min-gap", f"{len(gaps)} row pairs closer than 10 s; first: {gaps[0][0]} ms at {gaps[0][1]}")
+    else:
+        report.add("wifiLog", "min-gap", PASS, f"no two rows closer than 10 s (-{WIFI_GAP_TOL_MS} ms tolerance)")
+    report.add("wifiLog", "header-vs-reference", NOCHECK,
+               "A10c open with Eli: header checked against the iOS header only (see NOTE)")
+
+
+def add_a10c_note(report):
+    if not any("A10c" in n for n in report.notes):
+        report.notes.append(
+            f"A10c, open with Eli: backend REFERENCE_UPLOAD_HEADERS[WIFI][IOS_API] = `{WIFI_BACKEND_TABLE}`; backend chunk "
+            f"header = `{WIFI_BACKEND_CHUNK}`; iOS writes `{WIFI_IOS_HEADER}`. Not called a failure either way.")
+
+
+def check_no_raw_mac(report, files):
+    bad = []
+    for f in files:
+        m = MAC_RE.search(f.path.read_text(errors="replace"))
+        if m:
+            bad.append(f"{f.path.name}: {m.group(0)}")
+    if bad:
+        report.fail("(all files)", "no-raw-mac", f"{len(bad)} files hold a MAC-like text; first: {bad[0]}")
+    else:
+        report.add("(all files)", "no-raw-mac", PASS, f"no xx:xx:xx:xx:xx:xx in {len(files)} files (all streams, ios_log)")
+
+
+def unavailable_reason(msg):
+    return re.split(r"[ (]", msg.strip(), maxsplit=1)[0]
+
+
+def check_wifi_ios_log(report, ds, ios_msgs, wifi_ts, wifi_active):
+    names = [ev for _, ev, _ in ios_msgs]
+    if wifi_active:
+        if "wifi_on" in names:
+            report.add("ios_log", "wifi_on", PASS, "wifi_on present")
+        else:
+            report.fail("ios_log", "wifi_on", "wifi set and use_anonymized_hashing received, but no wifi_on event")
+    else:
+        why = "wifi flag off" if not ds.get("wifi") else "use_anonymized_hashing never received"
+        if "wifi_on" in names:
+            report.fail("ios_log", "wifi_on", f"wifi_on present but {why}")
+        else:
+            report.add("ios_log", "wifi_on", PASS, f"no wifi_on ({why})")
+    # a good row (the app resets its last reason) or wifi_on / wifi_off between two events makes a repeat legal
+    bad, last = [], None
+    for kind, ts, val in sorted([("e", ts, (ev, msg)) for ts, ev, msg in ios_msgs] + [("w", t, None) for t in wifi_ts],
+                                key=lambda x: (x[1], x[0] != "w")):
+        if kind == "w":
+            last = None
+            continue
+        ev, msg = val
+        if ev == "wifi_info_unavailable":
+            r = unavailable_reason(msg)
+            if r == last:
+                bad.append(f"{ts} {r}")
+            last = r
+        elif ev in ("wifi_on", "wifi_off"):
+            last = None
+    if bad:
+        report.fail("ios_log", "wifi_info_unavailable-repeat",
+                    f"{len(bad)} repeats of the same reason with no wifi row between; first: {bad[0]}")
+    else:
+        n = sum(1 for e in names if e == "wifi_info_unavailable")
+        report.add("ios_log", "wifi_info_unavailable-repeat", PASS, f"{n} events, none repeats its reason in a row")
+
+
+def parse_steps(text):
+    """steps.tsv: host time ISO, step id, reachability value or -, wifi row yes/no, network label A/B/-. '#' lines and a header skipped."""
+    steps = []
+    for n, ln in enumerate(text.splitlines(), start=1):
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        c = [x.strip() for x in ln.split("\t")]
+        if len(c) != 5:
+            raise ValueError(f"steps line {n}: want 5 tab-separated columns, got {len(c)}")
+        try:
+            dt = datetime.fromisoformat(c[0].replace("Z", "+00:00"))
+        except ValueError:
+            if not steps:  # header line
+                continue
+            raise ValueError(f"steps line {n}: {c[0]!r} is not an ISO time") from None
+        if c[2] not in REACHABILITY_EVENTS | {"-"}:
+            raise ValueError(f"steps line {n}: reachability {c[2]!r} not wifi / cellular / unreachable / -")
+        if c[3] not in ("yes", "no", "any"):
+            raise ValueError(f"steps line {n}: wifi row {c[3]!r} not yes / no / any")
+        if c[4] not in ("A", "B", "-"):
+            raise ValueError(f"steps line {n}: label {c[4]!r} not A / B / -")
+        steps.append((int(dt.astimezone().timestamp() * 1000), c[1], c[2], c[3], c[4]))
+    return sorted(steps)
+
+
+def check_steps(report, steps, reach, wifi, end_ms, slack_ms):
+    for i, (t0, sid, want_reach, want_wifi, _label) in enumerate(steps):
+        nxt = steps[i + 1][0] if i + 1 < len(steps) else end_ms + slack_ms
+        if want_reach != "-":
+            got = [v for ts, v in reach if t0 - slack_ms <= ts <= t0 + STEP_WAIT_MS]
+            if want_reach in got:
+                report.add("steps", f"{sid} reachability", PASS, f"{want_reach} within 15 s")
+            else:
+                report.fail("steps", f"{sid} reachability", f"want {want_reach} within 15 s of {t0}; got {got or 'no row'}")
+        hits = [ts for ts in wifi if t0 - slack_ms <= ts <= t0 + STEP_WAIT_MS]
+        if want_wifi == "yes":
+            if hits:
+                report.add("steps", f"{sid} wifi row", PASS, f"row {hits[0] - t0} ms after the step")
+            else:
+                report.fail("steps", f"{sid} wifi row", f"no wifi row within 15 s of {t0}",
+                            f"step {sid}: no wifi row within 15 s of the step. A join may lag (known unknown): report it, "
+                            "not necessarily a bug.")
+        elif want_wifi == "any":
+            report.add("steps", f"{sid} wifi row", NOCHECK, "any: rows allowed, none required")
+        else:
+            late = [ts for ts in wifi if t0 + slack_ms < ts < nxt]
+            if late:
+                report.fail("steps", f"{sid} wifi row", f"{len(late)} wifi rows where none expected; first at {late[0]}")
+            else:
+                report.add("steps", f"{sid} wifi row", PASS, "no wifi row in the step window")
+
+
+def check_labels(report, steps, wifi_rows_):
+    by_label = {}
+    for ts, p in wifi_rows_:
+        idx = max((i for i, s in enumerate(steps) if s[0] <= ts), default=None)
+        if idx is not None and steps[idx][4] != "-" and len(p) > 1:
+            by_label.setdefault(steps[idx][4], set()).add(p[1])
+    if not by_label:
+        report.add("wifiLog", "same-network-same-hash", NOCHECK, "no wifi rows under a labelled step")
+        report.add("wifiLog", "different-network-different-hash", NOCHECK, "no wifi rows under a labelled step")
+        return
+    many = {k: len(v) for k, v in by_label.items() if len(v) > 1}
+    if many:
+        report.fail("wifiLog", "same-network-same-hash", f"label(s) with more than one hash: {many}")
+    else:
+        report.add("wifiLog", "same-network-same-hash", PASS, f"labels {sorted(by_label)} each one hash")
+    labels = sorted(by_label)
+    if len(labels) < 2:
+        report.add("wifiLog", "different-network-different-hash", NOCHECK, f"only label {labels[0]} has rows")
+    else:
+        shared = by_label[labels[0]] & by_label[labels[1]]
+        if shared:
+            report.fail("wifiLog", "different-network-different-hash", f"labels {labels[0]} and {labels[1]} share a hash")
+        else:
+            report.add("wifiLog", "different-network-different-hash", PASS, "labels A and B have different hashes")
+
+
 def check_gps(report, fs, settings):
     bad, rows = [], []
     for f in fs:
@@ -376,7 +607,7 @@ def check_gps(report, fs, settings):
         report.add("gps", "fuzz", FAIL if away else PASS, f"{away} rows away from seed with fuzzing off" if away else "rows at the seed point (fuzz off)")
 
 
-def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
+def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS, steps=None):
     now_s = time.time() if now_s is None else now_s
     report = Report()
     ds = settings["device_settings"]
@@ -385,13 +616,17 @@ def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
     window_s = (end - start) / 1000
     files = parse_files(Path(directory), report)
     by = {s: [f for f in files if f.stype == s] for s in CSV_STREAMS}
-    ios_events = []
+    ios_events, ios_msgs = [], []
     for f in by["ios_log"]:
         for row in f.rows:
             p = row.split(",", 5)
             if len(p) > 4 and p[0].isdigit():
                 ios_events.append((int(p[0]), p[4]))
+                ios_msgs.append((int(p[0]), p[4], p[5].split(",")[0] if len(p) > 5 else ""))
     ios_events.sort()
+    ios_msgs.sort()
+    # Wi-Fi stream runs only when the flag is on AND the server key was received (mA118)
+    wifi_active = bool(ds.get("wifi")) and ds.get("use_anonymized_hashing") is not None
     consented = settings.get("participantConsented", True)
 
     for stream in CSV_STREAMS:
@@ -405,12 +640,16 @@ def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
             if not consented:
                 report.add(stream, "enabled", NOCHECK, "participantConsented false: behavior not specified yet")
                 continue
-            if not ds.get(flag):
-                report.add(stream, "enabled", FAIL if fs else PASS, f"flag off but {len(fs)} files" if fs else "flag off, no files")
+            if not (wifi_active if stream == "wifiLog" else ds.get(flag)):
+                why = "flag off" if not ds.get(flag) else "use_anonymized_hashing never received"
+                report.add(stream, "enabled", FAIL if fs else PASS, f"{why} but {len(fs)} files" if fs else f"{why}, no files")
                 continue
         if not fs:
             if stream in ("powerState", "proximity"):
                 report.add(stream, "enabled", NOCHECK, "on-change stream: no change in the run is legal")
+            elif stream == "wifiLog":
+                report.add(stream, "enabled", NOCHECK, "no rows: needs a joined Wi-Fi and Precise location (steps decide)")
+                add_a10c_note(report)
             else:
                 report.add(stream, "enabled", FAIL, "flag on, no files")
             continue
@@ -422,6 +661,9 @@ def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
         check_stream_files(report, stream, fs, patient_id, (start, end), now_s, slack_ms)
         if stream not in NO_TIMESTAMP_STREAMS:
             check_filename_time(report, stream, fs, hz)
+        if stream == "wifiLog":
+            check_wifi_file(report, fs, ds)
+            add_a10c_note(report)
         if not stream.startswith("survey"):
             off_s = ds.get(f"{flag}_off_duration_seconds", 300) if stream in DUTY else 0
             check_rotation(report, stream, fs, ds.get("create_new_data_files_frequency_seconds", 900), window_s,
@@ -444,8 +686,17 @@ def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
         elif stream == "reachability":
             event_values(report, stream, fs, REACHABILITY_EVENTS)
             check_reachability_first(report, fs, ios_events)
+            check_reachability_repeats(report, fs, ios_events)
         elif stream == "gps":
             check_gps(report, fs, settings)
+    check_no_raw_mac(report, files)
+    if by["ios_log"]:
+        check_wifi_ios_log(report, ds, ios_msgs, [t for t, _ in wifi_hash_rows(by["wifiLog"])], wifi_active)
+    if steps:
+        check_steps(report, steps, reach_rows(by["reachability"]), [t for t, _ in wifi_hash_rows(by["wifiLog"])], end, slack_ms)
+        check_labels(report, steps, wifi_hash_rows(by["wifiLog"]))
+    else:
+        report.add("steps", "all", NOCHECK, "no --steps file: step expectations and network labels not checked")
     if by["ios_log"]:
         n = sum(1 for f in by["ios_log"] for r in f.rows if is_bd10(f, r))
         report.add("ios_log", "upload errors", BD10 if n else NOCHECK,
@@ -460,9 +711,15 @@ def main(argv=None):
     ap.add_argument("--window", required=True, nargs=2, type=int, metavar=("START_MS", "END_MS"))
     ap.add_argument("--report")
     ap.add_argument("--slack-ms", type=int, default=WINDOW_SLACK_MS)
+    ap.add_argument("--steps", help="steps.tsv: host time ISO, step id, reachability value or -, wifi row yes/no/any, label A/B/-")
     a = ap.parse_args(argv)
     settings = json.loads(Path(a.settings).read_text())
-    rep = verify(a.dir, settings, tuple(a.window), slack_ms=a.slack_ms)
+    try:
+        steps = parse_steps(Path(a.steps).read_text()) if a.steps else None
+    except ValueError as e:
+        print(f"verify: {e}", file=sys.stderr)
+        return 2
+    rep = verify(a.dir, settings, tuple(a.window), slack_ms=a.slack_ms, steps=steps)
     md = rep.markdown(f"fake-study verify: {settings.get('set', '?')}")
     if a.report:
         Path(a.report).write_text(md)

@@ -4,7 +4,8 @@
     python3 -I tests/fakestudy/studyjson.py --list
 
 Prints the JSON and an idevicedebug launch line (prints only, runs nothing). Writes OUT/study.json and
-OUT/settings.json (what verify.py needs). Every knob set is the baseline with exactly one knob changed.
+OUT/settings.json (what verify.py needs). Every knob set is the baseline with exactly one knob changed, except the
+Wi-Fi sets (`wifi`, `wifi_plain`: flag + frequency + hashing key, three knobs).
 """
 import argparse
 import copy
@@ -59,6 +60,10 @@ def knob_sets() -> dict:
     sets["gps_fuzz_on"] = {"use_gps_fuzzing": True}
     sets["patient_id_alt"] = {"patientId": "fakealt99"}
     sets["consent_false"] = {"participantConsented": False}
+    # Wi-Fi stream (BD11): needs the flag AND the server key; three knobs together, so not one-knob like the rest
+    sets["wifi"] = {"wifi": True, "wifi_log_frequency_seconds": 30, "use_anonymized_hashing": True}
+    sets["wifi_plain"] = {"wifi": True, "wifi_log_frequency_seconds": 30, "use_anonymized_hashing": False}
+    sets["wifi_no_key"] = {"wifi": True, "wifi_log_frequency_seconds": 30}  # flag on, key never received: nothing at all
     return sets
 
 

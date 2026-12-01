@@ -21,6 +21,9 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - host is `https://fakestudy.invalid`; key from `fixtures/fakestudy_public_key.txt`
 - Verify a decrypted folder: `python3 -I tests/fakestudy/verify.py --dir DECRYPTED --settings OUT/settings.json --window START_MS END_MS [--report out.md] [--slack-ms 2000]`
   - markdown table: PASS / FAIL / not-checked (reason) / known-BD10; exit 0 only when nothing FAILs
+  - `--steps steps.tsv` (device runs, BD11): tab-separated `host time ISO`, `step id`, `reachability value or -`, `wifi row yes|no|any` (any = rows allowed, none required), `network label A|B|-`; a `#` line or a header line is skipped; a naive time is read as host local time; exit 2 on a bad file
+  - after the table: `NOTE:` lines (A10c wifiLog header, open with Eli) and `FINDING` lines (anything wrong on a device run, for a bug report)
+  - knob sets `wifi` / `wifi_plain` (wifi on, 30 s, `use_anonymized_hashing` true / false) switch on the wifiLog checks; `wifi_no_key` = flag on, key never received (nothing expected); the Wi-Fi stream is expected only when the flag and the key are both set
   - START_MS/END_MS = host clock ms when the run began and ended
 - `reference_headers.py` holds the backend iOS headers; `test_reference_headers.py` compares them with the Swift sources (text parse).
 
