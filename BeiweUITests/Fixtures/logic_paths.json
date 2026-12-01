@@ -1,0 +1,270 @@
+{
+  "_comment": "Paths: chains, hidden targets, skipped targets, Back, required, end of survey. Synthetic display-logic scenarios (SV1). Each question's text states its rule and when it shows. surveys: same shape as surveys.json. scenarios: one answer path each. scenario = id in the SV1 plan; ui / unit = run by BeiweUITests / tests/ (SurveyScenarioTests); answers: question_id -> {type: choice (labels tapped in order; a checkbox label tapped twice is cleared) | text (typed) | slider (value) | skip (Skip pressed, after tapping optional taps)}; script (optional): steps done first, in order, each {on: question_id on screen, answer: {...}} (answer then Next) or {on, action: back}; then answers drive the rest forward. shown: question ids on the final path in survey order (a step left with Back is off the path); hidden: the rest. iOS behavior; where Android differs the scenario _note names the id.",
+  "surveys": {
+    "logic_s7_cascade": {
+      "_comment": "S7: chain Q1 -> Q2 -> Q3 -> Q4; hiding one link hides the rest.",
+      "_id": "uitest000000000000000118",
+      "name": "Logic S7 Cascade",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s7-q1", "question_text": "S7 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "s7-q2", "question_text": "S7 Q2: shown only when Q1 is option 0.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}], "display_if": {"==": ["s7-q1", 0]}},
+        {"question_id": "s7-q3", "question_text": "S7 Q3: shown only when Q2 is option 1.", "question_type": "radio_button", "answers": [{"text": "Q3 option 0"}, {"text": "Q3 option 1"}], "display_if": {"==": ["s7-q2", 1]}},
+        {"question_id": "s7-q4", "question_text": "S7 Q4: shown only when Q3 is option 1.", "question_type": "info_text_box", "display_if": {"==": ["s7-q3", 1]}},
+        {"question_id": "s7-end", "question_text": "S7 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s8_not_hidden": {
+      "_comment": "S8: not over a hidden question is true (same on Android).",
+      "_id": "uitest000000000000000119",
+      "name": "Logic S8 Not Over Hidden",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s8-q1", "question_text": "S8 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "s8-q2", "question_text": "S8 Q2: shown only when Q1 is option 0.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}], "display_if": {"==": ["s8-q1", 0]}},
+        {"question_id": "s8-not", "question_text": "S8 NOT: hidden only when Q2 was answered option 1; shown when Q2 was hidden.", "question_type": "info_text_box", "display_if": {"not": {"==": ["s8-q2", 1]}}},
+        {"question_id": "s8-end", "question_text": "S8 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_s14_required": {
+      "_comment": "S14: required questions with display logic; Next stays hidden until answered, also after a hidden required one.",
+      "_id": "uitest000000000000000120",
+      "name": "Logic S14 Required",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s14-q1", "question_text": "S14 Q1: option 0 shows the required Q2, option 1 hides it.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "s14-q2", "question_text": "S14 Q2 (required): shown only when Q1 is option 0; Next appears only after an answer.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}], "required": true, "display_if": {"==": ["s14-q1", 0]}},
+        {"question_id": "s14-q3", "question_text": "S14 Q3 (required): always shown; Next appears only after an answer.", "question_type": "radio_button", "answers": [{"text": "Q3 option 0"}, {"text": "Q3 option 1"}], "required": true},
+        {"question_id": "s14-end", "question_text": "S14 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_g2_unanswered": {
+      "_comment": "G2: skipped, untouched or cleared targets fail every comparison; not over them is true.",
+      "_id": "uitest000000000000000121",
+      "name": "Logic G2 Unanswered",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "g2-q1", "question_text": "G2 Q1: answer or skip as the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "g2-q2", "question_text": "G2 Q2: type a number or press Skip, as the path says.", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+        {"question_id": "g2-q3", "question_text": "G2 Q3: set the slider or leave it untouched as the path says.", "question_type": "slider", "min": "1", "max": "5"},
+        {"question_id": "g2-q4", "question_text": "G2 Q4: tick or clear as the path says.", "question_type": "checkbox", "answers": [{"text": "Q4 option 0"}, {"text": "Q4 option 1"}]},
+        {"question_id": "g2-r-ge", "question_text": "G2 radio >= 0: shown only when Q1 was answered.", "question_type": "info_text_box", "display_if": {">=": ["g2-q1", 0]}},
+        {"question_id": "g2-r-ne", "question_text": "G2 radio != 0: shown only when Q1 was answered and is not option 0.", "question_type": "info_text_box", "display_if": {"!=": ["g2-q1", 0]}},
+        {"question_id": "g2-r-not", "question_text": "G2 NOT radio >= 0: shown only when Q1 was skipped.", "question_type": "info_text_box", "display_if": {"not": {">=": ["g2-q1", 0]}}},
+        {"question_id": "g2-n-ge", "question_text": "G2 number >= 0: shown only when Q2 got a number of 0 or more.", "question_type": "info_text_box", "display_if": {">=": ["g2-q2", 0]}},
+        {"question_id": "g2-n-not", "question_text": "G2 NOT number >= 0: shown when Q2 was skipped.", "question_type": "info_text_box", "display_if": {"not": {">=": ["g2-q2", 0]}}},
+        {"question_id": "g2-s-ge", "question_text": "G2 slider >= 1: shown only when the slider was set.", "question_type": "info_text_box", "display_if": {">=": ["g2-q3", 1]}},
+        {"question_id": "g2-s-not", "question_text": "G2 NOT slider >= 1: shown when the slider was left untouched.", "question_type": "info_text_box", "display_if": {"not": {">=": ["g2-q3", 1]}}},
+        {"question_id": "g2-c-ge", "question_text": "G2 checkbox >= 0: shown only when Q4 has a tick.", "question_type": "info_text_box", "display_if": {">=": ["g2-q4", 0]}},
+        {"question_id": "g2-c-not", "question_text": "G2 NOT checkbox >= 0: shown when Q4 was cleared.", "question_type": "info_text_box", "display_if": {"not": {">=": ["g2-q4", 0]}}},
+        {"question_id": "g2-end", "question_text": "G2 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_g3_back_and_change": {
+      "_comment": "G3: after going Back and changing an answer, logic sees only answers on the current path.",
+      "_id": "uitest000000000000000122",
+      "name": "Logic G3 Back And Change",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "g3-q1", "question_text": "G3 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "g3-q2", "question_text": "G3 Q2: shown only when Q1 is option 0.", "question_type": "radio_button", "answers": [{"text": "Q2 option 0"}, {"text": "Q2 option 1"}], "display_if": {"==": ["g3-q1", 0]}},
+        {"question_id": "g3-q3", "question_text": "G3 Q3: shown only when Q2 is option 1 on the current path.", "question_type": "info_text_box", "display_if": {"==": ["g3-q2", 1]}},
+        {"question_id": "g3-end", "question_text": "G3 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_g12_end_routing": {
+      "_comment": "G12: all questions after the first hidden, or the last one hidden: the survey goes straight to Submit.",
+      "_id": "uitest000000000000000123",
+      "name": "Logic G12 End Routing",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "g12-q1", "question_text": "G12 Q1: answer or skip as the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "g12-a", "question_text": "G12 A: shown whenever Q1 was answered.", "question_type": "info_text_box", "display_if": {">=": ["g12-q1", 0]}},
+        {"question_id": "g12-b", "question_text": "G12 B: shown only for Q1 option 1.", "question_type": "info_text_box", "display_if": {"==": ["g12-q1", 1]}},
+        {"question_id": "g12-last", "question_text": "G12 LAST: shown only for Q1 option 1; this is the last question.", "question_type": "info_text_box", "display_if": {"==": ["g12-q1", 1]}}
+      ]
+    }
+  },
+  "scenarios": {
+    "s7_full_chain": {
+      "scenario": "S7",
+      "survey": "logic_s7_cascade",
+      "ui": true,
+      "unit": true,
+      "answers": {"s7-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s7-q2": {"type": "choice", "values": ["Q2 option 1"]}, "s7-q3": {"type": "choice", "values": ["Q3 option 1"]}},
+      "shown": ["s7-q1", "s7-q2", "s7-q3", "s7-q4", "s7-end"],
+      "hidden": []
+    },
+    "s7_first_link_off": {
+      "scenario": "S7",
+      "survey": "logic_s7_cascade",
+      "ui": true,
+      "unit": true,
+      "answers": {"s7-q1": {"type": "choice", "values": ["Q1 option 1"]}},
+      "shown": ["s7-q1", "s7-end"],
+      "hidden": ["s7-q2", "s7-q3", "s7-q4"]
+    },
+    "s7_second_link_off": {
+      "scenario": "S7",
+      "survey": "logic_s7_cascade",
+      "ui": false,
+      "unit": true,
+      "answers": {"s7-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s7-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s7-q1", "s7-q2", "s7-end"],
+      "hidden": ["s7-q3", "s7-q4"]
+    },
+    "s7_third_link_off": {
+      "scenario": "S7",
+      "survey": "logic_s7_cascade",
+      "ui": false,
+      "unit": true,
+      "answers": {"s7-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s7-q2": {"type": "choice", "values": ["Q2 option 1"]}, "s7-q3": {"type": "choice", "values": ["Q3 option 0"]}},
+      "shown": ["s7-q1", "s7-q2", "s7-q3", "s7-end"],
+      "hidden": ["s7-q4"]
+    },
+    "s8_q2_hidden": {
+      "scenario": "S8",
+      "survey": "logic_s8_not_hidden",
+      "ui": true,
+      "unit": true,
+      "answers": {"s8-q1": {"type": "choice", "values": ["Q1 option 1"]}},
+      "shown": ["s8-q1", "s8-not", "s8-end"],
+      "hidden": ["s8-q2"]
+    },
+    "s8_q2_option_1": {
+      "scenario": "S8",
+      "survey": "logic_s8_not_hidden",
+      "ui": false,
+      "unit": true,
+      "answers": {"s8-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s8-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["s8-q1", "s8-q2", "s8-end"],
+      "hidden": ["s8-not"]
+    },
+    "s8_q2_option_0": {
+      "scenario": "S8",
+      "survey": "logic_s8_not_hidden",
+      "ui": false,
+      "unit": true,
+      "answers": {"s8-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s8-q2": {"type": "choice", "values": ["Q2 option 0"]}},
+      "shown": ["s8-q1", "s8-q2", "s8-not", "s8-end"],
+      "hidden": []
+    },
+    "s14_required_shown": {
+      "scenario": "S14",
+      "survey": "logic_s14_required",
+      "ui": true,
+      "unit": true,
+      "answers": {"s14-q1": {"type": "choice", "values": ["Q1 option 0"]}, "s14-q2": {"type": "choice", "values": ["Q2 option 0"]}, "s14-q3": {"type": "choice", "values": ["Q3 option 1"]}},
+      "shown": ["s14-q1", "s14-q2", "s14-q3", "s14-end"],
+      "hidden": []
+    },
+    "s14_required_hidden": {
+      "scenario": "S14",
+      "survey": "logic_s14_required",
+      "ui": true,
+      "unit": true,
+      "answers": {"s14-q1": {"type": "choice", "values": ["Q1 option 1"]}, "s14-q3": {"type": "choice", "values": ["Q3 option 0"]}},
+      "shown": ["s14-q1", "s14-q3", "s14-end"],
+      "hidden": ["s14-q2"]
+    },
+    "g2_all_unanswered": {
+      "scenario": "G2",
+      "_note": "Q4: option 0 ticked then cleared; an empty checkbox has no Next, so Skip",
+      "survey": "logic_g2_unanswered",
+      "ui": true,
+      "unit": true,
+      "answers": {"g2-q1": {"type": "skip"}, "g2-q2": {"type": "skip"}, "g2-q3": {"type": "skip"}, "g2-q4": {"type": "skip", "taps": ["Q4 option 0", "Q4 option 0"]}},
+      "shown": ["g2-q1", "g2-q2", "g2-q3", "g2-q4", "g2-r-not", "g2-n-not", "g2-s-not", "g2-c-not", "g2-end"],
+      "hidden": ["g2-r-ge", "g2-r-ne", "g2-n-ge", "g2-s-ge", "g2-c-ge"]
+    },
+    "g2_all_answered": {
+      "scenario": "G2",
+      "survey": "logic_g2_unanswered",
+      "ui": false,
+      "unit": true,
+      "answers": {"g2-q1": {"type": "choice", "values": ["Q1 option 1"]}, "g2-q2": {"type": "text", "value": "0"}, "g2-q3": {"type": "slider", "value": 2}, "g2-q4": {"type": "choice", "values": ["Q4 option 1"]}},
+      "shown": ["g2-q1", "g2-q2", "g2-q3", "g2-q4", "g2-r-ge", "g2-r-ne", "g2-n-ge", "g2-s-ge", "g2-c-ge", "g2-end"],
+      "hidden": ["g2-r-not", "g2-n-not", "g2-s-not", "g2-c-not"]
+    },
+    "g3_change_first_answer": {
+      "scenario": "G3",
+      "_note": "AD1: Android keeps the old Q2 answer, so it still shows Q3 here; iOS hides it",
+      "survey": "logic_g3_back_and_change",
+      "ui": true,
+      "unit": true,
+      "script": [
+        {"on": "g3-q1", "answer": {"type": "choice", "values": ["Q1 option 0"]}},
+        {"on": "g3-q2", "answer": {"type": "choice", "values": ["Q2 option 1"]}},
+        {"on": "g3-q3", "action": "back"},
+        {"on": "g3-q2", "action": "back"},
+        {"on": "g3-q1", "answer": {"type": "choice", "values": ["Q1 option 1"]}}
+      ],
+      "answers": {},
+      "shown": ["g3-q1", "g3-end"],
+      "hidden": ["g3-q2", "g3-q3"]
+    },
+    "g3_change_second_answer": {
+      "scenario": "G3",
+      "survey": "logic_g3_back_and_change",
+      "ui": false,
+      "unit": true,
+      "script": [
+        {"on": "g3-q1", "answer": {"type": "choice", "values": ["Q1 option 0"]}},
+        {"on": "g3-q2", "answer": {"type": "choice", "values": ["Q2 option 1"]}},
+        {"on": "g3-q3", "action": "back"},
+        {"on": "g3-q2", "answer": {"type": "choice", "values": ["Q2 option 0"]}}
+      ],
+      "answers": {},
+      "shown": ["g3-q1", "g3-q2", "g3-end"],
+      "hidden": ["g3-q3"]
+    },
+    "g3_no_back": {
+      "scenario": "G3",
+      "survey": "logic_g3_back_and_change",
+      "ui": false,
+      "unit": true,
+      "answers": {"g3-q1": {"type": "choice", "values": ["Q1 option 0"]}, "g3-q2": {"type": "choice", "values": ["Q2 option 1"]}},
+      "shown": ["g3-q1", "g3-q2", "g3-q3", "g3-end"],
+      "hidden": []
+    },
+    "g12_all_after_first_hidden": {
+      "scenario": "G12",
+      "survey": "logic_g12_end_routing",
+      "ui": true,
+      "unit": true,
+      "answers": {"g12-q1": {"type": "skip"}},
+      "shown": ["g12-q1"],
+      "hidden": ["g12-a", "g12-b", "g12-last"]
+    },
+    "g12_last_hidden": {
+      "scenario": "G12",
+      "survey": "logic_g12_end_routing",
+      "ui": true,
+      "unit": true,
+      "answers": {"g12-q1": {"type": "choice", "values": ["Q1 option 0"]}},
+      "shown": ["g12-q1", "g12-a"],
+      "hidden": ["g12-b", "g12-last"]
+    },
+    "g12_all_shown": {
+      "scenario": "G12",
+      "survey": "logic_g12_end_routing",
+      "ui": false,
+      "unit": true,
+      "answers": {"g12-q1": {"type": "choice", "values": ["Q1 option 1"]}},
+      "shown": ["g12-q1", "g12-a", "g12-b", "g12-last"],
+      "hidden": []
+    }
+  }
+}

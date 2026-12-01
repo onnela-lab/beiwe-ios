@@ -1,0 +1,100 @@
+import XCTest
+
+/// New survey push notifications on the simulator (ws3 P tier), sent through uij's broker (SimPushNotification).
+/// Delivery path without app hooks (probe UL1-t6): an alert push notification while the app is in the background,
+/// read back at foreground (applicationWillEnterForeground -> getDeliveredNotifications). Seeded studies have no
+/// Firebase, so the notification-center delegate is never set; content-available did not reach the app.
+
+private func surveyId(_ key: String) -> String {
+    Fixtures.survey(key)["_id"] as! String
+}
+
+/// The backend's survey push notification shape (AppDelegate.handleSurveyNotification), as an alert.
+private func newSurveyPayload(_ key: String, sentTime: String = "2026-11-21T10:00:00") -> [String: Any] {
+    let id = surveyId(key)
+    return ["aps": ["alert": ["title": "New survey", "body": "UI test"]], "survey_ids": "[\"\(id)\"]",
+            "survey_uuids_dict": "{\"\(id)\": [\"uitest-notification\"]}", "sent_time": sentTime]
+}
+
+final class NewSurveyNotificationUITests: SeededSurveyTestCase {
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("push notifications need simctl: simulator only")
+        #endif
+        try XCTSkipUnless(SimPushNotification.available, "no push notification broker: run through uij")
+    }
+
+    /// Notification permission is asked only in consent (ConsentManager WaitForPermissions): walk the seeded app
+    /// through its permission steps once; later launches find it granted and skip them.
+    private func grantNotificationPermission() {
+        launchSeeded(surveys: [], studyFields: ["participantConsented": false])
+        if app.buttons["Permissions"].waitForExistence(timeout: 10) {
+            app.buttons["Permissions"].tap()
+            if app.buttons["Continue"].waitForExistence(timeout: 10) {
+                app.buttons["Continue"].tap()
+            }
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+            if allow.waitForExistence(timeout: 15) {
+                allow.tap()
+            }
+        }
+        app.terminate()
+    }
+
+    /// Sends the new survey push notification while the app is in the background, then brings the app back.
+    private func deliverInBackground(_ payload: [String: Any], file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        AssertEqual(SimPushNotification.send(payload), "rc=0", "push notification broker", file: file, line: line)
+        sleep(3)
+        app.activate()
+    }
+
+    // the basic new-survey path: a push notification for a known survey puts it on the main screen, also when the
+    // survey download fails (activate_surveys runs after any download_surveys result)
+    func testNewSurveyNotificationListsSurvey() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["basic", "one_time"])
+        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertFalse(surveyCell("one_time").exists, "one_time listed before its notification")
+        deliverInBackground(newSurveyPayload("one_time"))
+        AssertTrue(surveyCell("one_time").waitForExistence(timeout: 20), "survey not listed after its notification")
+    }
+
+    // BS3 (fixed): a sent_time inside a DST spring-forward gap crashed the app (force-unwrapped date parse)
+    func testNewSurveyNotificationWithDstGapSentTimeListsSurvey_BS3() {
+        grantNotificationPermission()
+        app.launchEnvironment["TZ"] = "America/New_York"  // 02:30 on 2026-03-08 does not exist there
+        launchSeeded(surveys: ["basic", "one_time"])
+        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        deliverInBackground(newSurveyPayload("one_time", sentTime: "2026-03-08T02:30:00"))
+        AssertTrue(surveyCell("one_time").waitForExistence(timeout: 20), "survey not listed (app state \(app.state.rawValue))")
+        AssertEqual(app.state, .runningForeground, "app not running after the notification")
+    }
+
+    // BS6 (open bug, conflict rule SR1): a new notification for the survey that is open must leave it as it is;
+    // today it replaces the ActiveSurvey, so finishing the open one leaves the survey listed
+    func testNewSurveyNotificationWhileSurveyOpenKeepsIt_BS6() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].waitForExistence(timeout: 10), "first page not shown")
+        answer(["type": "choice", "values": ["Red"]])
+        tapForward()
+        AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10), "second page not shown")
+
+        deliverInBackground(newSurveyPayload("resume"))
+        AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10),
+                   "open survey left its page after the notification; screen:\n\(app.debugDescription)")
+        tapForward()
+        AssertTrue(app.staticTexts["End of resume survey."].waitForExistence(timeout: 10), "end page not shown")
+        tapForward()
+        AssertTrue(app.staticTexts[UIText.submitted].waitForExistence(timeout: 10), "no submitted page")
+        finishSurvey()
+        XCTExpectFailure("BS6: the notification replaced the ActiveSurvey; the finished one was the orphan") {
+            AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "finished one-time survey still listed")
+        }
+    }
+}

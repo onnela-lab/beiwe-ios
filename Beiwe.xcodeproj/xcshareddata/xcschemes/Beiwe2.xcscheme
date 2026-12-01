@@ -37,6 +37,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "754A39C906716A6F0D4BB3CB"
+               BuildableName = "BeiweUITests.xctest"
+               BlueprintName = "BeiweUITests"
+               ReferencedContainer = "container:Beiwe.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

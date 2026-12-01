@@ -1,0 +1,98 @@
+{
+  "_comment": "Edge cases: malformed logic, first question, self-reference, randomized. Synthetic display-logic scenarios (SV1). Each question's text states its rule and when it shows. surveys: same shape as surveys.json. scenarios: one answer path each. scenario = id in the SV1 plan; ui / unit = run by BeiweUITests / tests/ (SurveyScenarioTests); answers: question_id -> {type: choice (labels tapped in order; a checkbox label tapped twice is cleared) | text (typed) | slider (value) | skip (Skip pressed, after tapping optional taps)}; script (optional): steps done first, in order, each {on: question_id on screen, answer: {...}} (answer then Next) or {on, action: back}; then answers drive the rest forward. shown: question ids on the final path in survey order (a step left with Back is off the path); hidden: the rest. iOS behavior; where Android differs the scenario _note names the id.",
+  "surveys": {
+    "logic_s15_malformed": {
+      "_comment": "S15: malformed logic (legacy data) never hides or crashes; the first question carries some too.",
+      "_id": "uitest000000000000000124",
+      "name": "Logic S15 Malformed",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "s15-q1", "question_text": "S15 Q1: always shown, its broken logic is ignored.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}], "display_if": {"==": ["s15-q2", 1], ">": ["s15-q2", 0]}},
+        {"question_id": "s15-q2", "question_text": "S15: shown, logic with two keys is malformed and malformed logic shows the question.", "question_type": "info_text_box", "display_if": {"==": ["s15-q1", 1], ">": ["s15-q1", 5]}},
+        {"question_id": "s15-empty", "question_text": "S15: shown, an empty comparison value is malformed.", "question_type": "info_text_box", "display_if": {"==": ["s15-q1", ""]}},
+        {"question_id": "s15-dict", "question_text": "S15: shown, a dict where the list belongs is malformed.", "question_type": "info_text_box", "display_if": {"==": {"s15-q1": 1}}},
+        {"question_id": "s15-end", "question_text": "S15 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_g4_first_question": {
+      "_comment": "G4: the first question always shows (BS22, fixed; Android shows it too).",
+      "_id": "uitest000000000000000125",
+      "name": "Logic G4 First Question",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "g4-q1", "question_text": "G4 first page: always shown, logic on the first question is ignored.", "question_type": "info_text_box", "display_if": {"==": ["g4-q1", 1]}},
+        {"question_id": "g4-q2", "question_text": "G4: hidden, the same logic on a later page is evaluated (the first page has no answer).", "question_type": "info_text_box", "display_if": {"==": ["g4-q1", 1]}},
+        {"question_id": "g4-end", "question_text": "G4 end of survey.", "question_type": "info_text_box"}
+      ]
+    },
+    "logic_g11_randomized": {
+      "_comment": "G11: a randomized survey runs no display logic (same on Android); order is random, ids checked as a set.",
+      "_id": "uitest000000000000000126",
+      "name": "Logic G11 Randomized",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": true, "randomize_with_memory": false, "number_of_random_questions": 3},
+      "content": [
+        {"question_id": "g11-a", "question_text": "G11 page A: no logic, always shown.", "question_type": "info_text_box"},
+        {"question_id": "g11-b", "question_text": "G11 page B: its logic would hide it, but randomized surveys ignore logic.", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+        {"question_id": "g11-c", "question_text": "G11 page C: its logic would hide it, but randomized surveys ignore logic.", "question_type": "info_text_box", "display_if": {"==": ["g11-a", 1]}}
+      ]
+    },
+    "logic_g13_self_reference": {
+      "_comment": "G13: a question whose logic refers to itself is hidden (the backend accepts self-reference).",
+      "_id": "uitest000000000000000127",
+      "name": "Logic G13 Self Reference",
+      "survey_type": "tracking_survey",
+      "timings": [[], [], [], [], [], [], []],
+      "settings": {"always_available": true, "randomize": false},
+      "content": [
+        {"question_id": "g13-q1", "question_text": "G13 Q1: pick the option the path says.", "question_type": "radio_button", "answers": [{"text": "Q1 option 0"}, {"text": "Q1 option 1"}]},
+        {"question_id": "g13-self", "question_text": "G13: hidden, its logic refers to itself and it has no answer yet.", "question_type": "radio_button", "answers": [{"text": "Self option 0"}, {"text": "Self option 1"}], "display_if": {"==": ["g13-self", 0]}},
+        {"question_id": "g13-end", "question_text": "G13 end of survey.", "question_type": "info_text_box"}
+      ]
+    }
+  },
+  "scenarios": {
+    "s15_malformed_shows": {
+      "scenario": "S15",
+      "survey": "logic_s15_malformed",
+      "ui": false,
+      "unit": true,
+      "answers": {"s15-q1": {"type": "choice", "values": ["Q1 option 0"]}},
+      "shown": ["s15-q1", "s15-q2", "s15-empty", "s15-dict", "s15-end"],
+      "hidden": []
+    },
+    "g4_first_question_shows": {
+      "scenario": "G4",
+      "_note": "UI: covered by SurveyUITests.testFirstQuestionShowsDespiteDisplayLogic (bs22_first_question_logic_ignored)",
+      "survey": "logic_g4_first_question",
+      "ui": false,
+      "unit": true,
+      "answers": {},
+      "shown": ["g4-q1", "g4-end"],
+      "hidden": ["g4-q2"]
+    },
+    "g11_randomized_ignores_logic": {
+      "scenario": "G11",
+      "survey": "logic_g11_randomized",
+      "ui": true,
+      "unit": false,
+      "answers": {},
+      "shown": ["g11-a", "g11-b", "g11-c"],
+      "hidden": []
+    },
+    "g13_self_reference_hides": {
+      "scenario": "G13",
+      "survey": "logic_g13_self_reference",
+      "ui": false,
+      "unit": true,
+      "answers": {"g13-q1": {"type": "choice", "values": ["Q1 option 0"]}},
+      "shown": ["g13-q1", "g13-end"],
+      "hidden": ["g13-self"]
+    }
+  }
+}

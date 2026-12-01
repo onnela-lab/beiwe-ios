@@ -1,0 +1,309 @@
+{
+  "_comment": "Survey download payload shape (Survey mapping), keyed by a short scenario name. Question ids are readable strings; display_if refers to them. Mirrors tests/Tests/SurveyLogicTests (SurveyLogicTests.swift, DisplayLogicBugTests.swift, Fixtures/bs9_null_comparison.json, Fixtures/display_logic_decimal_truncation.json) as UI flows. Display logic only runs on non-randomized surveys.",
+  "basic": {
+    "_id": "uitest000000000000000001",
+    "name": "UI Basic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "b-info", "question_text": "Welcome to the UI basic survey.", "question_type": "info_text_box"},
+      {"question_id": "b-radio", "question_text": "Pick a color", "question_type": "radio_button", "answers": [{"text": "Red"}, {"text": "Blue"}]},
+      {"question_id": "b-check", "question_text": "Pick any fruit", "question_type": "checkbox", "answers": [{"text": "Apple"}, {"text": "Pear"}, {"text": "Plum"}]},
+      {"question_id": "b-text", "question_text": "Say a word", "question_type": "free_response", "text_field_type": "SINGLE_LINE_TEXT"},
+      {"question_id": "b-slider", "question_text": "Rate your day", "question_type": "slider", "min": "1", "max": "10"},
+      {"question_id": "b-end", "question_text": "Last page of the basic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "numeric": {
+    "_id": "uitest000000000000000002",
+    "name": "UI Numeric Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "n-q1", "question_text": "Enter a number", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+      {"question_id": "n-eq", "question_text": "Shown when the number == 5", "question_type": "info_text_box", "display_if": {"==": ["n-q1", 5]}},
+      {"question_id": "n-lt", "question_text": "Shown when the number < 5", "question_type": "info_text_box", "display_if": {"<": ["n-q1", 5]}},
+      {"question_id": "n-le", "question_text": "Shown when the number <= 5", "question_type": "info_text_box", "display_if": {"<=": ["n-q1", 5]}},
+      {"question_id": "n-gt", "question_text": "Shown when the number > 5", "question_type": "info_text_box", "display_if": {">": ["n-q1", 5]}},
+      {"question_id": "n-ge", "question_text": "Shown when the number >= 5", "question_type": "info_text_box", "display_if": {">=": ["n-q1", 5]}},
+      {"question_id": "n-end", "question_text": "End of numeric logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "slider": {
+    "_id": "uitest000000000000000003",
+    "name": "UI Slider Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "s-q1", "question_text": "Slide to rate", "question_type": "slider", "min": "1", "max": "10"},
+      {"question_id": "s-high", "question_text": "Shown when the slider > 5", "question_type": "info_text_box", "display_if": {">": ["s-q1", 5]}},
+      {"question_id": "s-low", "question_text": "Shown when the slider <= 5", "question_type": "info_text_box", "display_if": {"<=": ["s-q1", 5]}},
+      {"question_id": "s-end", "question_text": "End of slider logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "radio": {
+    "_id": "uitest000000000000000004",
+    "name": "UI Radio Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "r-q1", "question_text": "Pick a letter", "question_type": "radio_button", "answers": [{"text": "Alpha"}, {"text": "Bravo"}, {"text": "Charlie"}]},
+      {"question_id": "r-bravo", "question_text": "Shown when Bravo was picked", "question_type": "info_text_box", "display_if": {"==": ["r-q1", 1]}},
+      {"question_id": "r-notbravo", "question_text": "Shown when Bravo was not picked", "question_type": "info_text_box", "display_if": {"!=": ["r-q1", 1]}},
+      {"question_id": "r-end", "question_text": "End of radio logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "checkbox": {
+    "_id": "uitest000000000000000005",
+    "name": "UI Checkbox Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "c-q1", "question_text": "Pick any animals", "question_type": "checkbox", "answers": [{"text": "Cat"}, {"text": "Dog"}, {"text": "Eel"}]},
+      {"question_id": "c-eel", "question_text": "Shown when Eel is among the picks", "question_type": "info_text_box", "display_if": {"==": ["c-q1", 2]}},
+      {"question_id": "c-end", "question_text": "End of checkbox logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "missing_target": {
+    "_id": "uitest000000000000000006",
+    "name": "UI Missing Target",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "m-first", "question_text": "First page of missing target survey.", "question_type": "info_text_box"},
+      {"question_id": "m-missing", "question_text": "Shown only if a missing question matched", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+      {"question_id": "m-end", "question_text": "End of missing target survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "null_logic": {
+    "_id": "uitest000000000000000007",
+    "name": "UI Null Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "z-q1", "question_text": "Pick one for null logic", "question_type": "radio_button", "answers": [{"text": "Yes"}, {"text": "No"}]},
+      {"question_id": "z-null", "question_text": "Shown despite a null comparison", "question_type": "info_text_box", "display_if": {"==": ["z-q1", null]}},
+      {"question_id": "z-end", "question_text": "End of null logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "decimal": {
+    "_id": "uitest000000000000000008",
+    "name": "UI Decimal Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "d-q1", "question_text": "Pick a number word", "question_type": "radio_button", "answers": [{"text": "Zero"}, {"text": "One"}, {"text": "Two"}]},
+      {"question_id": "d-trunc", "question_text": "Shown when the pick == 2.9", "question_type": "info_text_box", "display_if": {"==": ["d-q1", 2.9]}},
+      {"question_id": "d-end", "question_text": "End of decimal logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "one_time": {
+    "_id": "uitest000000000000000009",
+    "name": "UI One Time",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "o-only", "question_text": "The only page of the one-time survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "trigger": {
+    "_id": "uitest000000000000000010",
+    "name": "UI Trigger",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": true, "randomize": false},
+    "content": [
+      {"question_id": "t-only", "question_text": "The only page of the trigger survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "random_count_zero": {
+    "_comment": "BS18: number_of_random_questions 0 means all questions (Android). Order is random, ids are checked as a set.",
+    "_id": "uitest000000000000000011",
+    "name": "UI Random Zero",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": true, "randomize_with_memory": false, "number_of_random_questions": 0},
+    "content": [
+      {"question_id": "r-a", "question_text": "Random page Alpha.", "question_type": "info_text_box"},
+      {"question_id": "r-b", "question_text": "Random page Bravo.", "question_type": "info_text_box"},
+      {"question_id": "r-c", "question_text": "Random page Charlie.", "question_type": "info_text_box"}
+    ]
+  },
+  "first_question_logic": {
+    "_comment": "BS22: display logic on the first question is ignored (Android). f-hidden keeps the skip-rule navigation task in use.",
+    "_id": "uitest000000000000000012",
+    "name": "UI First Question Logic",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "f-first", "question_text": "First page with failing logic.", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+      {"question_id": "f-second", "question_text": "Second page, no logic.", "question_type": "info_text_box"},
+      {"question_id": "f-hidden", "question_text": "Later page with failing logic.", "question_type": "info_text_box", "display_if": {"==": ["no-such-question", 1]}},
+      {"question_id": "f-end", "question_text": "End of first question logic survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "string_comparison": {
+    "_comment": "BS23: comparison values sent as numeric strings, also with quote characters, compare like numbers. Answer 5.",
+    "_id": "uitest000000000000000013",
+    "name": "UI String Comparison",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sc-q1", "question_text": "Enter a number for string logic", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+      {"question_id": "sc-gt3", "question_text": "Shown when the number > \"3\"", "question_type": "info_text_box", "display_if": {">": ["sc-q1", "3"]}},
+      {"question_id": "sc-lt3", "question_text": "Shown when the number < \"3\"", "question_type": "info_text_box", "display_if": {"<": ["sc-q1", "3"]}},
+      {"question_id": "sc-eq3", "question_text": "Shown when the number == \"3\"", "question_type": "info_text_box", "display_if": {"==": ["sc-q1", "3"]}},
+      {"question_id": "sc-eq5q", "question_text": "Shown when the number == quoted \"5\"", "question_type": "info_text_box", "display_if": {"==": ["sc-q1", "\"5\""]}},
+      {"question_id": "sc-end", "question_text": "End of string comparison survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "slider_decimal_bounds": {
+    "_comment": "BS24: bounds \"1.5\" and \"5.5\" give a 1 to 5 slider (Android getInt truncates), not the 1 to 10 fallback.",
+    "_id": "uitest000000000000000014",
+    "name": "UI Slider Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sd-q1", "question_text": "Slide with decimal bounds", "question_type": "slider", "min": "1.5", "max": "5.5"},
+      {"question_id": "sd-five", "question_text": "Shown when the slider == 5", "question_type": "info_text_box", "display_if": {"==": ["sd-q1", 5]}},
+      {"question_id": "sd-ten", "question_text": "Shown when the slider == 10", "question_type": "info_text_box", "display_if": {"==": ["sd-q1", 10]}},
+      {"question_id": "sd-end", "question_text": "End of slider decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "audio_empty_content": {
+    "_comment": "BS26: backend default audio survey content is [] (no prompt); the screen shows Android's default prompt.",
+    "_id": "uitest000000000000000015",
+    "name": "UI Audio Empty",
+    "survey_type": "audio_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": []
+  },
+  "slider_decimal_compare": {
+    "_comment": "BS15: slider compare values truncate to Int, so 2.7 matches a slider at 2 (current behavior).",
+    "_id": "uitest000000000000000020",
+    "name": "UI Slider Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "sx-q1", "question_text": "Slide to the middle", "question_type": "slider", "min": "1", "max": "3"},
+      {"question_id": "sx-eq27", "question_text": "Shown when the slider == 2.7", "question_type": "info_text_box", "display_if": {"==": ["sx-q1", 2.7]}},
+      {"question_id": "sx-eq3", "question_text": "Shown when the slider == 3", "question_type": "info_text_box", "display_if": {"==": ["sx-q1", 3]}},
+      {"question_id": "sx-end", "question_text": "End of slider decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "numeric_decimal_compare": {
+    "_comment": "BS15 contrast: numeric free response compares as Double, no truncation. Answer 2.7.",
+    "_id": "uitest000000000000000021",
+    "name": "UI Numeric Decimal",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "nx-q1", "question_text": "Enter a decimal number", "question_type": "free_response", "text_field_type": "NUMERIC", "min": "", "max": ""},
+      {"question_id": "nx-gt25", "question_text": "Shown when the number > 2.5", "question_type": "info_text_box", "display_if": {">": ["nx-q1", 2.5]}},
+      {"question_id": "nx-eq2", "question_text": "Shown when the number == 2", "question_type": "info_text_box", "display_if": {"==": ["nx-q1", 2]}},
+      {"question_id": "nx-lt29", "question_text": "Shown when the number < 2.9", "question_type": "info_text_box", "display_if": {"<": ["nx-q1", 2.9]}},
+      {"question_id": "nx-end", "question_text": "End of numeric decimal survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "negative_random_count": {
+    "_comment": "BS16: number_of_random_questions -1 (backend does not validate) crashes the survey screen today.",
+    "_id": "uitest000000000000000022",
+    "name": "UI Negative Random",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": true, "randomize_with_memory": false, "number_of_random_questions": -1},
+    "content": [
+      {"question_id": "ng-a", "question_text": "Negative random page A", "question_type": "info_text_box"},
+      {"question_id": "ng-b", "question_text": "Negative random page B", "question_type": "info_text_box"},
+      {"question_id": "ng-c", "question_text": "Negative random page C", "question_type": "info_text_box"}
+    ]
+  },
+  "duplicate_ids": {
+    "_comment": "BS25: duplicate question ids make ResearchKit throw when the survey opens (backend rejects them for new surveys).",
+    "_id": "uitest000000000000000023",
+    "name": "UI Duplicate Ids",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "dup-q", "question_text": "First page with a duplicated id", "question_type": "info_text_box"},
+      {"question_id": "dup-q", "question_text": "Second page with the same id", "question_type": "info_text_box"},
+      {"question_id": "dup-end", "question_text": "End of duplicate id survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "required_questions": {
+    "_comment": "GH53, GH75, GH85: Next must stay hidden on a required question until it is answered, also on the next required question.",
+    "_id": "uitest000000000000000024",
+    "name": "UI Required",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "rq-1", "question_text": "Required question one", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Banana"}], "required": true},
+      {"question_id": "rq-2", "question_text": "Required question two", "question_type": "radio_button", "answers": [{"text": "Cherry"}, {"text": "Date"}], "required": true},
+      {"question_id": "rq-end", "question_text": "End of required survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "cancel_last_question": {
+    "_comment": "GH73: cancelling on the last question must not submit the survey (submit runs when the finished card loads).",
+    "_id": "uitest000000000000000025",
+    "name": "UI Cancel Last",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "cl-intro", "question_text": "Intro page of the cancel survey.", "question_type": "info_text_box"},
+      {"question_id": "cl-last", "question_text": "Last question before submit", "question_type": "radio_button", "answers": [{"text": "Left"}, {"text": "Right"}]}
+    ]
+  },
+  "resume": {
+    "_comment": "F11: a one-time survey left half way and reopened (answers kept or not: the test pins what the app does).",
+    "_id": "uitest000000000000000026",
+    "name": "UI Resume",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [
+      {"question_id": "rs-q1", "question_text": "Resume: pick a colour", "question_type": "radio_button", "answers": [{"text": "Red"}, {"text": "Blue"}]},
+      {"question_id": "rs-q2", "question_text": "Resume: second page", "question_type": "info_text_box"},
+      {"question_id": "rs-end", "question_text": "End of resume survey.", "question_type": "info_text_box"}
+    ]
+  },
+  "audio_one_time": {
+    "_comment": "F13: audio survey as the backend sends it (content = one prompt), one-time so it leaves the list after Save.",
+    "_id": "uitest000000000000000027",
+    "name": "UI Audio",
+    "survey_type": "audio_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": false, "trigger_on_first_download": false, "randomize": false},
+    "content": [{"prompt": "Say a few words for the UI test."}]
+  },
+  "hidden_answer": {
+    "_comment": "BS8: h-q2 is answered, then hidden by changing h-q1; its answer stays in the answers file (intended, A43).",
+    "_id": "uitest000000000000000028",
+    "name": "UI Hidden Answer",
+    "survey_type": "tracking_survey",
+    "timings": [[], [], [], [], [], [], []],
+    "settings": {"always_available": true, "randomize": false},
+    "content": [
+      {"question_id": "h-q1", "question_text": "Show the follow-up question?", "question_type": "radio_button", "answers": [{"text": "Show it"}, {"text": "Hide it"}]},
+      {"question_id": "h-q2", "question_text": "Follow-up: pick a fruit", "question_type": "radio_button", "answers": [{"text": "Apple"}, {"text": "Pear"}], "display_if": {"==": ["h-q1", 0]}},
+      {"question_id": "h-end", "question_text": "End of hidden answer survey.", "question_type": "info_text_box"}
+    ]
+  }
+}
