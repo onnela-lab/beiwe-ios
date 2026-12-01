@@ -6,7 +6,6 @@
 
 cp Beiwe/RK/surveyQuestionDisplayLogic.swift tests/Sources/SurveyQuestionDisplayLogic/surveyQuestionDisplayLogic.swift 
 
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN isoStringToTimeInterval/,/^\/\/ END isoStringToTimeInterval/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/isoStringToTimeInterval.swift
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN leftBehindFiles/,/^\/\/ END leftBehindFiles/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/leftBehindFiles.swift
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN fileCountCache/,/^\/\/ END fileCountCache/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/fileCountCache.swift
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift

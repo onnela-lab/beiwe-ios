@@ -1,5 +1,6 @@
 import Alamofire
 import BackgroundTasks
+import BeiweCore
 import CoreMotion
 import EmitterKit
 import FirebaseCore
