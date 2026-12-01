@@ -48,6 +48,8 @@ class ProximityManager: DataServiceProtocol {
         // enabling requires it be run on on the main thread, we'll assume pausing does too.
         DispatchQueue.main.async {
             // print("Pausing \(self.storeType) collection")
+            // power the sensor down, else it stays on until app restart (BD13)
+            UIDevice.current.isProximityMonitoringEnabled = false
             // unregister the observer
             NotificationCenter.default.removeObserver(self, name: UIDevice.proximityStateDidChangeNotification, object: nil)
             AppEventManager.sharedInstance.logAppEvent(event: "proximity_off", msg: "Proximity collection off")
