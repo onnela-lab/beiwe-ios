@@ -955,7 +955,7 @@ class StudyManager {
         _ dataResponse: DataResponse<String>, filename: String, filePath: URL
     ) {
         var error_message = ""
-        switch uploadAttemptOutcome(
+        switch StudyManagerLogic.uploadAttemptOutcome(
             requestSucceeded: dataResponse.result.isSuccess,
             statusCode: dataResponse.response?.statusCode,
             body: dataResponse.result.value,

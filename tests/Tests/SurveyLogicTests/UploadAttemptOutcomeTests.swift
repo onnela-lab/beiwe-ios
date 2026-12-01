@@ -2,7 +2,7 @@ import BeiweCore
 import XCTest
 
 private func outcome(ok: Bool = true, status: Int? = 200, body: String? = "upload successful", error: String = "timeout") -> UploadAttemptOutcome {
-    return uploadAttemptOutcome(requestSucceeded: ok, statusCode: status, body: body, errorDescription: error, filename: "f.csv")
+    return StudyManagerLogic.uploadAttemptOutcome(requestSucceeded: ok, statusCode: status, body: body, errorDescription: error, filename: "f.csv")
 }
 
 class UploadAttemptOutcomeTests: XCTestCase {
