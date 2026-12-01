@@ -73,9 +73,11 @@ class AccelerometerManager: DataServiceProtocol {
                 // testing indicates we get contention when flush is called, which makes sense.
                 self.cacheLock.lock()
                 self.datapoints.append(data)
+                // count under the lock: flush swaps the array on another thread (SN4)
+                let cached = self.datapoints.count
                 self.cacheLock.unlock()
                 
-                if self.datapoints.count > ACCELEROMETER_CACHE_SIZE {
+                if cached > ACCELEROMETER_CACHE_SIZE {
                     self.flush()
                 }
             }

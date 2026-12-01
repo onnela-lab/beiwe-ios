@@ -74,9 +74,11 @@ class GyroManager: DataServiceProtocol {
                 
                 self.cachelock.lock()
                 self.datapoints.append(data)
+                // count under the lock: flush swaps the array on another thread (SN4)
+                let cached = self.datapoints.count
                 self.cachelock.unlock()
                 
-                if self.datapoints.count > GYRO_CACHE_SIZE {
+                if cached > GYRO_CACHE_SIZE {
                     self.flush()
                 }
             }
