@@ -1,7 +1,8 @@
 import XCTest
+import BeiweCore
 @testable import SurveyQuestionDisplayLogic
 
-/// source: Beiwe/Common.swift, copied by run_tests.sh
+/// source: BeiweCore/Sources/BeiweCore/LeftBehindFiles.swift (the app calls the same code)
 class LeftBehindFilesTests: XCTestCase {
     let abs = "/var/mobile/App/Library/Application Support/currentdata/pid_accel_1.csv"
 

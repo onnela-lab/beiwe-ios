@@ -150,20 +150,6 @@ func timestampString() -> String {
     return dateFormat(Date())
 }
 
-// BEGIN leftBehindFiles (copied into tests/, keep Foundation-only)
-/// entries are absolute paths, the listing is relative names, so compare last path components
-func leftBehindFilesToMove(entries: [String], directoryListing: [String]) -> [String] {
-    let names = Set(entries.map { ($0 as NSString).lastPathComponent })
-    return directoryListing.filter { names.contains(($0 as NSString).lastPathComponent) }
-}
-
-/// entries whose file is still in the directory, ie the move failed
-func leftBehindEntriesToKeep(entries: [String], directoryListing: [String]) -> [String] {
-    let present = Set(directoryListing.map { ($0 as NSString).lastPathComponent })
-    return entries.filter { present.contains(($0 as NSString).lastPathComponent) }
-}
-// END leftBehindFiles
-
 // BEGIN fileCountCache (copied into tests/, keep Foundation-only)
 /// false if never computed, expired, or the clock went backwards
 func fileCountCacheIsFresh(computedAt: TimeInterval?, now: TimeInterval, interval: TimeInterval) -> Bool {

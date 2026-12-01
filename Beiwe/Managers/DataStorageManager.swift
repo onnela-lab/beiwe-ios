@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import IDZSwiftCommonCrypto
 import Security
