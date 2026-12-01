@@ -427,12 +427,11 @@ class StudyManager {
         
         var bdgrCnt = 0
         SurveyLock.with {  // not held while touching UIApplication
-            for activeSurvey in study.activeSurveys.values where activeSurvey.survey != nil {
-                // if survey is not complete and the survey is not an always available survey
-                if !activeSurvey.isComplete && !activeSurvey.survey!.alwaysAvailable {
-                    bdgrCnt += 1
+            bdgrCnt = unfinishedSurveyBadgeCount(
+                study.activeSurveys.values.compactMap { activeSurvey in
+                    activeSurvey.survey.map { (isComplete: activeSurvey.isComplete, alwaysAvailable: $0.alwaysAvailable) }
                 }
-            }
+            )
         }
         // print("updateBadgerCount - Setting badge count to: \(bdgrCnt)")
         UIApplication.shared.applicationIconBadgeNumber = bdgrCnt
