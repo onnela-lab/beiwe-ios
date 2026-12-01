@@ -18,6 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     var transition_count = 0
     let debugEnabled = false
     var lastAppStart = Date()
+    var keepScreenOnTimer: Timer?
     
     // constants
     let gcmMessageIDKey = "gcm.message_id"
@@ -59,11 +60,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     ) -> Bool {
         self.lastAppStart = Date()
         
-        // Test launches (dn8) pass BEIWE_KEEP_SCREEN_ON so the device does not lock mid-run. No DEBUG compilation
-        // condition is set for Debug2, so gate on -Onone (debug assertions), which Release2 never is.
-        if _isDebugAssertConfiguration(), ProcessInfo.processInfo.environment["BEIWE_KEEP_SCREEN_ON"] == "1" {
-            UIApplication.shared.isIdleTimerDisabled = true
-        }
+        self.startKeepScreenOn()
         
         // runs operations that are part of ui setup, AppEventLog? - well that's a bug.
         self.initialSetup()
@@ -386,6 +383,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         print("applicationWillResignActive")
     }
 
+    // Test launches (dn8, un8, UI tests) pass BEIWE_KEEP_SCREEN_ON=1 so a test phone never auto-locks mid-run. No
+    // DEBUG compilation condition is set for Debug2, so gate on -Onone (debug assertions), which Release2 never is.
+    var keepScreenOn: Bool {
+        return _isDebugAssertConfiguration() && ProcessInfo.processInfo.environment["BEIWE_KEEP_SCREEN_ON"] == "1"
+    }
+
+    /// Set in didFinishLaunching only, before the scene is active, the flag did not hold (phone locked anyway);
+    /// so it is set again on every activation and re-asserted every 15 s (audio surveys turn it off when done).
+    func startKeepScreenOn() {
+        guard self.keepScreenOn, self.keepScreenOnTimer == nil else { return }
+        self.assertKeepScreenOn()
+        self.keepScreenOnTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            self?.assertKeepScreenOn()
+        }
+    }
+
+    func assertKeepScreenOn() {
+        guard self.keepScreenOn else { return }
+        // false then true: UIKit skips a set to the value it thinks it already has
+        UIApplication.shared.isIdleTimerDisabled = false
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
     //##############################################################################################
     /////////////////////////////////////// APPLICATION DID X //////////////////////////////////////
     //##############################################################################################
@@ -393,6 +413,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
         print("applicationDidBecomeActive")
+        self.assertKeepScreenOn()
         Ephemerals.lastApplicationDidBecomeActive = self.currentTimestamp
         AppEventManager.sharedInstance.logAppEvent(event: "foreground", msg: "Application entered foreground")
 
