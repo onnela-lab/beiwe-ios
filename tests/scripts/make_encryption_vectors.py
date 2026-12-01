@@ -94,7 +94,8 @@ def main() -> None:
         ("embedded newline", key2, iv2, "row one\nrow two"),
         ("long line", key2, iv1, ",".join(str(i * 1.5) for i in range(120))),
     ]
-    audio_plain = bytes((i * 7 + 3) % 256 for i in range(1000))
+    # 1000 first (the original vector); the rest straddle block (16) and page (4096) edges, 0 = padding block only
+    audio_sizes = (1000, 0, 1, 15, 16, 17, 31, 32, 33, 4095, 4096, 4097)
 
     out = {
         "_comment": "Test-only RSA key, generated for tests/ by tests/scripts/make_encryption_vectors.py; protects "
@@ -112,10 +113,10 @@ def main() -> None:
             for name, k, iv, text in lines
         ],
         "audio": [{
-            "aes_key_hex": key2.hex(), "iv_hex": iv2.hex(), "plaintext_hex": audio_plain.hex(),
+            "name": f"{size} bytes", "aes_key_hex": key2.hex(), "iv_hex": iv2.hex(), "plaintext_hex": plain.hex(),
             "expected_iv_header": b64url(iv2) + ":",
-            "expected_body": b64url(aes_cbc_pkcs7(key2, iv2, audio_plain)),
-        }],
+            "expected_body": b64url(aes_cbc_pkcs7(key2, iv2, plain)),
+        } for size in audio_sizes for plain in [bytes((i * 7 + 3) % 256 for i in range(size))]],
         "password_sha256": [
             {"password": p, "expected": b64url(hashlib.sha256(p.encode()).digest())}
             for p in ("abcdefgh", "pässwörd 🙂")

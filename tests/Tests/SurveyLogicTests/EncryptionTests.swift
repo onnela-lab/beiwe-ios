@@ -13,7 +13,7 @@ private struct Vectors: Decodable {
     struct KeyLine: Decodable { let aes_key_hex: String; let expected: String }
     struct DataLine: Decodable { let name: String; let aes_key_hex: String; let iv_hex: String; let plaintext: String; let expected: String }
     struct Audio: Decodable {
-        let aes_key_hex: String; let iv_hex: String; let plaintext_hex: String
+        let name: String; let aes_key_hex: String; let iv_hex: String; let plaintext_hex: String
         let expected_iv_header: String; let expected_body: String
     }
     struct Password: Decodable { let password: String; let expected: String }
@@ -66,6 +66,16 @@ private func audioFile(aesKey: Data, iv: Data, audio: Data) -> Data {
     file.append(Encryption.audio_iv_header(iv))
     file.append(Encryption.audio_encoded(Encryption.audio_encrypt(cryptor, audio as NSData, writeLen: audio.count)))
     return file
+}
+
+/// the base64url body EncryptedStorage writes for one write of `data` (first `writeLen` bytes) on a fresh cryptor
+private func audioBody(_ v: Vectors.Audio, data: NSData?, writeLen: Int) -> String {
+    let cryptor = Encryption.audio_stream_cryptor(aesKey: hex(v.aes_key_hex), iv: hex(v.iv_hex))
+    return utf8(Encryption.audio_encoded(Encryption.audio_encrypt(cryptor, data, writeLen: writeLen)))
+}
+
+private func audioVector(_ name: String) -> Vectors.Audio {
+    return vectors.audio.first { $0.name == name }!
 }
 
 private let urlsafeCharacters = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-=")
@@ -172,14 +182,43 @@ class EncryptionTests: XCTestCase {
 
     // MARK: audio
 
-    // the audio body is one CBC stream over the whole recording; must match openssl byte for byte
+    // the audio body is one CBC stream over the whole recording; must match openssl byte for byte at every size
+    // (0, block edges 15-17 / 31-33, page edges 4095-4097), the proof that mBD16's buffer rewrite kept the bytes
     func testAudioMatchesOpensslVector() {
+        AssertTrue(vectors.audio.count >= 12, "audio size vectors missing")
         for v in vectors.audio {
             let (key, iv, audio) = (hex(v.aes_key_hex), hex(v.iv_hex), hex(v.plaintext_hex))
             let cryptor = Encryption.audio_stream_cryptor(aesKey: key, iv: iv)
             let body = Encryption.audio_encoded(Encryption.audio_encrypt(cryptor, audio as NSData, writeLen: audio.count))
-            AssertEqual(utf8(Encryption.audio_iv_header(iv)), v.expected_iv_header)
-            AssertEqual(utf8(body), v.expected_body)
+            AssertEqual(utf8(Encryption.audio_iv_header(iv)), v.expected_iv_header, v.name)
+            AssertEqual(utf8(body), v.expected_body, v.name)
+        }
+    }
+
+    // a write with no data still runs final, so the body is the lone padding block; locked through mBD16's rewrite
+    func testAudioWithoutDataIsOnlyThePaddingBlock() {
+        let empty = audioVector("0 bytes")
+        AssertEqual(audioBody(empty, data: nil, writeLen: 0), empty.expected_body)
+        AssertEqual(audioBody(empty, data: hex(audioVector("1000 bytes").plaintext_hex) as NSData, writeLen: 0),
+                    empty.expected_body)
+    }
+
+    // writeLen, not the buffer's length, bounds what is encrypted (vectors share one byte pattern: each is a prefix)
+    func testAudioEncryptsOnlyTheFirstWriteLenBytes() {
+        let longest = hex(audioVector("4097 bytes").plaintext_hex) as NSData
+        for name in ["1 bytes", "17 bytes", "1000 bytes", "4095 bytes"] {
+            let v = audioVector(name)
+            AssertEqual(audioBody(v, data: longest, writeLen: hex(v.plaintext_hex).count), v.expected_body, name)
+        }
+    }
+
+    // every small size, random content, must come back from the backend mirror whole (no byte lost at block edges)
+    func testAudioDecryptsWithBackendRulesAtEverySizeUpTo80() throws {
+        for size in 0...80 {
+            let audio = Data((0..<size).map { _ in UInt8.random(in: 0...255) })
+            let file = audioFile(aesKey: Crypto.sharedInstance.newAesKey(128), iv: Crypto.sharedInstance.randomBytes(16),
+                                 audio: audio)
+            AssertEqual(try backendDecryptFile(file, privateKey: privateKey), audio, "\(size) bytes")
         }
     }
 

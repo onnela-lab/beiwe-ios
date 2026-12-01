@@ -67,46 +67,30 @@ enum Encryption {
         let new_data: NSMutableData = NSMutableData()
 
         // setup to write - this case should be impossible
-        if data != nil && writeLen != 0 {
+        if let data = data, writeLen != 0 {
             // log.info("write_actual case 1")
-            // Need to encrypt data
-            let encryptLen = stream_cryptor.getOutputLength(inputByteCount: writeLen)
-            let bufferOut = UnsafeMutableRawPointer.allocate(byteCount: encryptLen, alignment: 1)
-            var byteCount: Int = 0
-            let bufferIn = UnsafeMutableRawPointer(mutating: data!.bytes)
-            stream_cryptor.update(
-                bufferIn: bufferIn,
-                byteCountIn: writeLen,
-                bufferOut: bufferOut,
-                byteCapacityOut: encryptLen,
-                byteCountOut: &byteCount
-            )
-            new_data.append(NSData(bytesNoCopy: bufferOut, length: byteCount) as Data)
+            // Need to encrypt data. Swift-owned buffers (mBD16): the old hand-allocated one was freed with free().
+            var bufferOut = [UInt8](repeating: 0, count: stream_cryptor.getOutputLength(inputByteCount: writeLen))
+            // only the first writeLen bytes, as before; status ignored, as before (a failed update moves 0 bytes)
+            let (byteCount, _) = stream_cryptor.update(dataIn: (data as Data).prefix(writeLen), byteArrayOut: &bufferOut)
+            new_data.append(Data(bufferOut.prefix(byteCount)))
         }
 
         // again, this case should be impossible
         let encryptLen = stream_cryptor.getOutputLength(inputByteCount: 0, isFinal: true)
         if encryptLen > 0 {
             // log.info("write_actual case 2")
-            // mostly setup of these obscure pointers to an array of data (there must be a better way to do this...)
-            let bufferOut = UnsafeMutableRawPointer.allocate(byteCount: encryptLen, alignment: 1)
-            var byteCount: Int = 0
-            stream_cryptor.final(bufferOut: bufferOut, byteCapacityOut: encryptLen, byteCountOut: &byteCount)
-            // setup to write an array of appropriate length
-            let finalData = NSData(bytesNoCopy: bufferOut, length: byteCount)
-            var array = [UInt8](repeating: 0, count: finalData.length / MemoryLayout<UInt8>.size)
-            // copy bytes into array (its an array of bytes, length is just length), append to new_data
-            finalData.getBytes(&array, length: finalData.length)
-            new_data.append(finalData as Data)
+            // the padding block; status ignored, as before
+            var bufferOut = [UInt8](repeating: 0, count: encryptLen)
+            let (byteCount, _) = stream_cryptor.final(byteArrayOut: &bufferOut)
+            new_data.append(Data(bufferOut.prefix(byteCount)))
         }
         return new_data
     }
 
     /// the encrypted bytes of one write as file content (base64url, no newline)
     static func audio_encoded(_ new_data: NSMutableData) -> Data {
-        let dataToWriteBuffer = UnsafeMutableRawPointer(mutating: new_data.bytes)
-        let dataToWrite = NSData(bytesNoCopy: dataToWriteBuffer, length: new_data.length, freeWhenDone: false)
-        let encodedData: String = Crypto.sharedInstance.base64ToBase64URL(dataToWrite.base64EncodedString(options: []))
+        let encodedData: String = Crypto.sharedInstance.base64ToBase64URL(new_data.base64EncodedString(options: []))
         return encodedData.data(using: String.Encoding.utf8)!
     }
 }
