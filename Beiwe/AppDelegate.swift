@@ -576,7 +576,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // print("received survey_ids:, `\(json_string)`")
         // do we want to crash here on malformed data?
         // Yes. If we receives malformed data at this key value something is very wrong.
-        let surveyIds = try! JSONDecoder().decode([String].self, from: Data(json_string.utf8))
+        let surveyIds = try! surveyIdsFromPushJson(json_string)
         
         for surveyId in surveyIds {
             let msg: String
