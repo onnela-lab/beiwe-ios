@@ -1,3 +1,4 @@
+import BeiweCore
 import CoreMotion
 import Foundation
 
@@ -111,7 +112,7 @@ class MagnetometerManager: DataServiceProtocol {
         for magDataPoint in data_to_write {
             self.dataStorage.store(
                 [
-                    String(Int64((magDataPoint.timestamp + self.offset_since_1970) * 1000)),
+                    String(sensorTimestampMs(uptimeSeconds: magDataPoint.timestamp, offsetSince1970: self.offset_since_1970)),
                     String(magDataPoint.x),
                     String(magDataPoint.y),
                     String(magDataPoint.z),

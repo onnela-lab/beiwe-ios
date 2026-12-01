@@ -1,3 +1,4 @@
+import BeiweCore
 import CoreMotion
 import Foundation
 
@@ -161,7 +162,7 @@ class DeviceMotionManager: DataServiceProtocol {
             
             self.dataStorage.store(
                 [
-                    String(Int64((motionData.timestamp + self.offset_since_1970) * 1000)),
+                    String(sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970)),
                     String(motionData.roll),
                     String(motionData.pitch),
                     String(motionData.yaw),
