@@ -2,7 +2,7 @@ import BeiweCore
 import EmitterKit
 import Foundation
 
-let power_state_headers = powerStateCsvHeaders
+let power_state_headers = PowerStateManagerLogic.powerStateCsvHeaders
 
 /// uses a delegate pattern to register for power state changes, AND a listener... list.
 class PowerStateManager: DataServiceProtocol {
@@ -33,7 +33,7 @@ class PowerStateManager: DataServiceProtocol {
         @unknown default:
             state = "PowerUnknown"
         }
-        self.dataStorage.store(powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: state,
+        self.dataStorage.store(PowerStateManagerLogic.powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: state,
                                              batteryLevel: UIDevice.current.batteryLevel))
     }
 
@@ -41,7 +41,7 @@ class PowerStateManager: DataServiceProtocol {
     func didLockUnlock(_ isLocked: Bool) {
         // (omg someone actually factored this well by making a named function instead of completely undocumented closure without even typing information! Its amazing how low my bar for finding something reasonable in this codebase has gotten 🙄.)
         log.info("Lock state data changed: \(isLocked)")
-        self.dataStorage.store(powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: lockStateEvent(isLocked: isLocked),
+        self.dataStorage.store(PowerStateManagerLogic.powerStateRow(timestampMs: Int64(Date().timeIntervalSince1970 * 1000), event: PowerStateManagerLogic.lockStateEvent(isLocked: isLocked),
                                              batteryLevel: UIDevice.current.batteryLevel))
     }
 
