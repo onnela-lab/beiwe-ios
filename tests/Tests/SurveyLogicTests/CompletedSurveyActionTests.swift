@@ -2,7 +2,7 @@ import BeiweCore
 import XCTest
 
 private func action(_ complete: Bool, always: Bool, trigger: Bool) -> CompletedSurveyAction {
-    return completedSurveyAction(isComplete: complete, alwaysAvailable: always, triggerOnFirstDownload: trigger)
+    return StudyManagerLogic.completedSurveyAction(isComplete: complete, alwaysAvailable: always, triggerOnFirstDownload: trigger)
 }
 
 class CompletedSurveyActionTests: XCTestCase {

@@ -3,7 +3,7 @@ import XCTest
 
 private func due(now: Int64 = 1000, survey: Int64? = 0, upload: Int64? = 0, deviceSettings: Int64? = 0,
                  overCellular: Bool = true, onCellular: Bool = false) -> PersistentActionsDue {
-    return persistentActionsDue(now: now, nextSurveyCheck: survey, nextUploadCheck: upload,
+    return StudyManagerLogic.persistentActionsDue(now: now, nextSurveyCheck: survey, nextUploadCheck: upload,
                                 nextDeviceSettingsCheck: deviceSettings, uploadOverCellular: overCellular, onCellular: onCellular)
 }
 

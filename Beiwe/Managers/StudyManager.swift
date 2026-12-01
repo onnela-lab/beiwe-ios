@@ -244,7 +244,7 @@ class StudyManager {
             // To make trigger on first download surveys not identical in behavior to always-
             // available surveys we ... never remove them from the active surveys list.
             // Yup, that's how we implement them. It's Terrible.
-            switch completedSurveyAction(
+            switch StudyManagerLogic.completedSurveyAction(
                 isComplete: activeSurvey.isComplete,
                 alwaysAvailable: activeSurvey.survey!.alwaysAvailable,
                 triggerOnFirstDownload: activeSurvey.survey!.triggerOnFirstDownload
@@ -280,7 +280,7 @@ class StudyManager {
         var surveyDataModified = false
         let allSurveyIds = self.getAllSurveyIds() // from the database
         // if the survey no longer exists in the database, remove it
-        for surveyId in deletedActiveSurveyIds(activeSurveyIds: Array(study.activeSurveys.keys), existingSurveyIds: allSurveyIds) {
+        for surveyId in StudyManagerLogic.deletedActiveSurveyIds(activeSurveyIds: Array(study.activeSurveys.keys), existingSurveyIds: allSurveyIds) {
             study.activeSurveys.removeValue(forKey: surveyId)
             surveyDataModified = true
         }
@@ -350,7 +350,7 @@ class StudyManager {
             /// again). The only way for a completed trigger-survey to be reloaded is through a
             /// new push notification via activate_surveys, which will reload it from scratch.
             /// Surveys that are trigger AND always-available are treated as normal.)
-            if isCompletedTriggerSurvey(
+            if StudyManagerLogic.isCompletedTriggerSurvey(
                 isComplete: activesurvey.isComplete,
                 alwaysAvailable: activesurvey_survey.alwaysAvailable,
                 triggerOnFirstDownload: activesurvey_survey.triggerOnFirstDownload
@@ -430,7 +430,7 @@ class StudyManager {
         
         var bdgrCnt = 0
         SurveyLock.with {  // not held while touching UIApplication
-            bdgrCnt = unfinishedSurveyBadgeCount(
+            bdgrCnt = StudyManagerLogic.unfinishedSurveyBadgeCount(
                 study.activeSurveys.values.compactMap { activeSurvey in
                     activeSurvey.survey.map { (isComplete: activeSurvey.isComplete, alwaysAvailable: $0.alwaysAvailable) }
                 }
@@ -464,7 +464,7 @@ class StudyManager {
         let now_int: Int64 = Int64(now_date.timeIntervalSince1970)
         var do_save = false
         
-        let due = persistentActionsDue(
+        let due = StudyManagerLogic.persistentActionsDue(
             now: now_int,
             nextSurveyCheck: currentStudy.nextSurveyCheck,
             nextUploadCheck: currentStudy.nextUploadCheck,
@@ -514,7 +514,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextUploadCheck { print("previous study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextUploadCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.uploadDataFileFrequencySeconds))
+        study.nextUploadCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.uploadDataFileFrequencySeconds))
         // if let t = study.nextUploadCheck { print("updated study.nextUploadCheck:", study.nextUploadCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -523,7 +523,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextSurveyCheck { print("previous study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextSurveyCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.checkForNewSurveysFreqSeconds))
+        study.nextSurveyCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: Int64(studySettings.checkForNewSurveysFreqSeconds))
         // if let t = study.nextSurveyCheck { print("updated study.nextSurveyCheck:", study.nextSurveyCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
@@ -532,7 +532,7 @@ class StudyManager {
             return
         }
         // if let t = study.nextDeviceSettingsCheck { print("previous study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
-        study.nextDeviceSettingsCheck = nextPersistentCheckTime(now: Date(), intervalSeconds: DEVICE_SETTINGS_INTERVAL)
+        study.nextDeviceSettingsCheck = StudyManagerLogic.nextPersistentCheckTime(now: Date(), intervalSeconds: DEVICE_SETTINGS_INTERVAL)
         // if let t = study.nextDeviceSettingsCheck { print("updated study.nextDeviceSettingsCheck:", study.nextDeviceSettingsCheck!, Date(timeIntervalSince1970: Double(t))) }
     }
     
