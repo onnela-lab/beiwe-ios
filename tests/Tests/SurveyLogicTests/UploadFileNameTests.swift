@@ -2,7 +2,7 @@ import BeiweCore
 import XCTest
 
 private func isUpload(_ name: String) -> Bool {
-    return isUploadFileName(name, dataFileSuffix: ".csv")
+    return DataStorageManagerLogic.isUploadFileName(name, dataFileSuffix: ".csv")
 }
 
 class UploadFileNameTests: XCTestCase {
@@ -33,7 +33,7 @@ class UploadFileNameTests: XCTestCase {
 
     // the data suffix is a parameter, the app passes its own constant
     func testDataSuffixComesFromTheCaller() {
-        AssertTrue(isUploadFileName("a.dat", dataFileSuffix: ".dat"))
-        AssertFalse(isUploadFileName("a.csv", dataFileSuffix: ".dat"))
+        AssertTrue(DataStorageManagerLogic.isUploadFileName("a.dat", dataFileSuffix: ".dat"))
+        AssertFalse(DataStorageManagerLogic.isUploadFileName("a.csv", dataFileSuffix: ".dat"))
     }
 }

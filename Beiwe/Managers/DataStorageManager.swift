@@ -19,7 +19,7 @@ let LEFT_BEHIND_FILES_LOCK = NSLock()
 /// /var/mobile/Containers/Data/Application/49ECF24B-85A4-40C1-BC57-92B742C6ED64/Library/Caches/currentdat(a/patientid_accel_1698721703289.csv
 /// the uuid is randomized per installation. We could remove it with a splice, but regex would be better. (not implemented)
 func shortenPath(_ path_string: String) -> String {
-    return shortenedLogPath(path_string)
+    return DataStorageManagerLogic.shortenedLogPath(path_string)
 }
 
 func shortenPath(_ url: URL) -> String {
@@ -182,7 +182,7 @@ class DataStorageManager {
     }
     
     func isUploadFile(_ filename: String) -> Bool {
-        return isUploadFileName(filename, dataFileSuffix: DataStorageManager.dataFileSuffix)
+        return DataStorageManagerLogic.isUploadFileName(filename, dataFileSuffix: DataStorageManager.dataFileSuffix)
     }
     
     ///////////////////////////////////////////////// Upload ///////////////////////////////////////
@@ -200,7 +200,7 @@ class DataStorageManager {
             return (FileManager.default.enumerator(atPath: current_dir.path)?.allObjects as? [String]) ?? []
         }
         
-        for filename in leftBehindFilesToMove(entries: left_behind_files, directoryListing: listing()) {
+        for filename in DataStorageManagerLogic.leftBehindFilesToMove(entries: left_behind_files, directoryListing: listing()) {
             print("found left behind file \(filename) to move to uploads.")
             self.moveFile(current_dir.appendingPathComponent(filename),
                           dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
@@ -208,7 +208,7 @@ class DataStorageManager {
         }
         
         // moveFile swallows failures, so check the directory
-        let keep = leftBehindEntriesToKeep(entries: left_behind_files, directoryListing: listing())
+        let keep = DataStorageManagerLogic.leftBehindEntriesToKeep(entries: left_behind_files, directoryListing: listing())
         LEFT_BEHIND_FILES_LOCK.lock()
         // only remove the snapshot, other threads may have appended
         LEFT_BEHIND_FILES.removeAll { left_behind_files.contains($0) }
@@ -601,7 +601,7 @@ class DataStorage {
     // This function is dumb, it should be replaced entirely by encrypted write once the stupid TODO below is addressed.
     private func _store(_ data: [String]) {
         // TODO: the sanitizing (survey answers and survey timings files) belongs before the write operation, not in storage.
-        self.encrypted_write(csvLine(fields: data, sanitize: self.sanitize, delimiter: Constants.DELIMITER))
+        self.encrypted_write(DataStorageManagerLogic.csvLine(fields: data, sanitize: self.sanitize, delimiter: Constants.DELIMITER))
     }
 }
 
