@@ -821,6 +821,12 @@ class StudyManager {
             self.currentStudy?.studySettings?.wifiLogFrequencySeconds = newSettings.wifiLogFrequencySeconds
             // print("wifiLogFrequencySeconds changed to: \(newSettings.wifiLogFrequencySeconds)")
         }
+        // only a pull that carries the key counts as "received"; a missing key never overwrites a known value
+        let mergedHashing = WifiInfoLogic.mergedHashingSetting(current: self.currentStudy?.studySettings?.useAnonymizedHashing, pulled: newSettings.useAnonymizedHashing)
+        if self.currentStudy?.studySettings?.useAnonymizedHashing != mergedHashing {
+            anything_changed = true
+            self.currentStudy?.studySettings?.useAnonymizedHashing = mergedHashing
+        }
         if self.currentStudy?.studySettings?.proximity != newSettings.proximity {
             anything_changed = true
             self.currentStudy?.studySettings?.proximity = newSettings.proximity

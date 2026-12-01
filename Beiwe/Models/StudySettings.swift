@@ -97,6 +97,8 @@ struct StudySettings: Mappable {
     // wifi scans
     var wifi = false
     var wifiLogFrequencySeconds = 300
+    /// nil = this app version never received it from the server (old stored study, key absent): the wifi feature stays off.
+    var useAnonymizedHashing: Bool?
     // Proximity
     var proximity = false
     // Magnetometer
@@ -161,6 +163,7 @@ struct StudySettings: Mappable {
         self.voiceRecordingMaxLengthSeconds      <- map["device_settings.voice_recording_max_time_length_seconds"]
         self.wifi                                <- map["device_settings.wifi"]
         self.wifiLogFrequencySeconds             <- map["device_settings.wifi_log_frequency_seconds"]
+        self.useAnonymizedHashing                <- map["device_settings.use_anonymized_hashing"]
         self.proximity                           <- map["device_settings.proximity"]
         self.magnetometer                        <- map["device_settings.magnetometer"]
         self.magnetometerOffDurationSeconds      <- map["device_settings.magnetometer_off_duration_seconds"]
@@ -237,6 +240,7 @@ struct JustStudySettings: Mappable {
     // wifi scans
     var wifi = false
     var wifiLogFrequencySeconds = 300
+    var useAnonymizedHashing: Bool?  // nil = pull payload did not carry it
     // Proximity
     var proximity = false
     // Magnetometer
@@ -282,6 +286,7 @@ struct JustStudySettings: Mappable {
         self.voiceRecordingMaxLengthSeconds      <- map["voice_recording_max_time_length_seconds"]
         self.wifi                                <- map["wifi"]
         self.wifiLogFrequencySeconds             <- map["wifi_log_frequency_seconds"]
+        self.useAnonymizedHashing                <- map["use_anonymized_hashing"]
         self.proximity                           <- map["proximity"]
         self.magnetometer                        <- map["magnetometer"]
         self.magnetometerOffDurationSeconds      <- map["magnetometer_off_duration_seconds"]
