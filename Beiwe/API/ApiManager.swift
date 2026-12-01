@@ -8,12 +8,6 @@ protocol ApiRequest {
     static var apiEndpoint: String { get }
 }
 
-/// error types for api requests
-enum ApiErrors: Error {
-    case failedStatus(code: Int)
-    case fileNotFound
-}
-
 /// This is what we ended up using for our post requests after the promisekit purge, I thought it
 /// was part of Alamofire. It isn't. It just takes the output of the request and sticks it on a
 /// .body property. Complete garbage intermidiate object.
@@ -190,11 +184,6 @@ class ApiManager {
         Self.fileCountComputedAt = now
         Self.fileCountLock.unlock()
         return (current, upload)
-    }
-
-    /// This looks like it does literally nothing?
-    static func serialErr() -> NSError {
-        return NSError(domain: "com.beiwe.studies", code: 2, userInfo: nil)
     }
 
     /// hits the endpoint once, doesn't do anything with the request object, literally just returns.
