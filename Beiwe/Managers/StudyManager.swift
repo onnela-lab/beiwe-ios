@@ -279,13 +279,10 @@ class StudyManager {
         SurveyLock.lock(); defer { SurveyLock.unlock() }
         var surveyDataModified = false
         let allSurveyIds = self.getAllSurveyIds() // from the database
-        for (surveyId, _) in study.activeSurveys {
-            // if the survey no longer exists in the database, remove it
-            if !allSurveyIds.contains(surveyId) {
-                // printTimer("remove_deleted_surveys - removing survey \(surveyId)")
-                study.activeSurveys.removeValue(forKey: surveyId)
-                surveyDataModified = true
-            }
+        // if the survey no longer exists in the database, remove it
+        for surveyId in deletedActiveSurveyIds(activeSurveyIds: Array(study.activeSurveys.keys), existingSurveyIds: allSurveyIds) {
+            study.activeSurveys.removeValue(forKey: surveyId)
+            surveyDataModified = true
         }
         return surveyDataModified
     }
