@@ -115,7 +115,7 @@ class AccelerometerManager: DataServiceProtocol {
         for data in data_to_write {
             self.dataStorage.store(
                 [
-                    String(sensorTimestampMs(uptimeSeconds: data.timestamp, offsetSince1970: self.offset_since_1970)),
+                    String(SensorDataLogic.sensorTimestampMs(uptimeSeconds: data.timestamp, offsetSince1970: self.offset_since_1970)),
                     "unknown", // ios does not provide an accuracy value
                     String(data.x),
                     String(data.y),

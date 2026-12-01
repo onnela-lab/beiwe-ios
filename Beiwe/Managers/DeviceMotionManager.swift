@@ -143,7 +143,7 @@ class DeviceMotionManager: DataServiceProtocol {
             }
             
             self.dataStorage.store(DeviceMotionManagerLogic.deviceMotionRow(
-                timestampMs: sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970),
+                timestampMs: SensorDataLogic.sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970),
                 values: DeviceMotionValues(
                     roll: motionData.roll, pitch: motionData.pitch, yaw: motionData.yaw,
                     rotationRateX: motionData.rotation_rate_x, rotationRateY: motionData.rotation_rate_y, rotationRateZ: motionData.rotation_rate_z,
