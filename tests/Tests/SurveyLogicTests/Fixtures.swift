@@ -31,4 +31,17 @@ enum Fixtures {
             return try! JSONSerialization.jsonObject(with: data) as! [String: Any]  // swiftlint:disable:this force_try
         }
     }
+
+    /// test-only RSA key + encryption vectors from tests/scripts/make_encryption_vectors.py, decoded by EncryptionTests
+    static var encryptionVectors: Data { fixtureData("encryption_vectors") }
+
+    /// every Swift / ObjC source file of the app (Beiwe/), path relative to the repo root + text, for source guards
+    static var appSources: [(path: String, text: String)] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()  // SurveyLogicTests
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()  // Tests, tests, repo
+        let files = FileManager.default.enumerator(at: root.appendingPathComponent("Beiwe"), includingPropertiesForKeys: nil)!
+        return files.compactMap { $0 as? URL }
+            .filter { ["swift", "m", "mm", "h"].contains($0.pathExtension) }
+            .map { (String($0.path.dropFirst(root.path.count + 1)), try! String(contentsOf: $0, encoding: .utf8)) }  // swiftlint:disable:this force_try
+    }
 }

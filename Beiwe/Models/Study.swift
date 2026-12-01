@@ -88,7 +88,7 @@ class Study: ReclineObject {
         self.lastBackgroundPushNotificationReceived <- map["lastBackgroundPushNotificationReceived"]
         self.lastForegroundPushNotificationReceived <- map["lastForegroundPushNotificationReceived"]
         self.lastApplicationWillTerminate <- map["lastApplicationWillTerminate"]
-        self.surveyPushNotificationUUIDs <- map["lastApplicationWillTerminate"]
+        self.surveyPushNotificationUUIDs <- map["surveyPushNotificationUUIDs"]
     }
 
     func surveyExists(surveyId: String?) -> Bool {
@@ -99,15 +99,5 @@ class Study: ReclineObject {
             }
         }
         return false
-    }
-
-    func getSurvey(surveyId: String?) -> Survey? {
-        SurveyLock.lock(); defer { SurveyLock.unlock() }
-        for survey in self.surveys {
-            if survey.surveyId == surveyId {
-                return survey
-            }
-        }
-        return nil
     }
 }

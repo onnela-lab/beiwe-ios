@@ -186,30 +186,39 @@ class StudyRoundTripTests: UnbufferedTestCase {
         XCTAssertEqual(back.studySettings?.googleAppID, "1:123:ios:abc")
     }
 
-    // pins BS10: surveyPushNotificationUUIDs is mapped to the "lastApplicationWillTerminate" key (Study.swift:74-75), flip when fixed
-    func testKeySlip_currentBehavior_BS10() {
+    // BS19: the uuid list and the terminate timestamp each keep their own key
+    func testUuidListAndTerminateTimestampBothSurviveRoundTrip_BS19() {
         let study = makeStudy()
         study.surveyPushNotificationUUIDs = ["u1", "u2"]
         study.lastApplicationWillTerminate = "2026-01-01 terminated"
         let json = Mapper<Study>().toJSON(study)
-        // later mapping wins, the key holds the uuid array
-        XCTAssertEqual(json["lastApplicationWillTerminate"] as? [String], ["u1", "u2"])
-        XCTAssertNil(json["surveyPushNotificationUUIDs"])
+        XCTAssertEqual(json["lastApplicationWillTerminate"] as? String, "2026-01-01 terminated")
+        XCTAssertEqual(json["surveyPushNotificationUUIDs"] as? [String], ["u1", "u2"])
         let back = Mapper<Study>().map(JSON: json)!
         XCTAssertEqual(back.surveyPushNotificationUUIDs, ["u1", "u2"])
-        // the string is lost on reload
-        XCTAssertEqual(back.lastApplicationWillTerminate, "never_populated")
+        XCTAssertEqual(back.lastApplicationWillTerminate, "2026-01-01 terminated")
     }
 
-    // pins BS10: with no uuids the string under the slipped key survives, flip when fixed
-    func testKeySlipStringValueIsNotAUuidList_currentBehavior_BS10() {
+    // BS19: with no uuids the string still survives and the list stays nil
+    func testTerminateTimestampAloneRoundTrips_BS19() {
         let study = makeStudy()
         study.lastApplicationWillTerminate = "some string"
-        let json = Mapper<Study>().toJSON(study)
-        XCTAssertEqual(json["lastApplicationWillTerminate"] as? String, "some string")  // nil uuids emit no key
-        let back = Mapper<Study>().map(JSON: json)!
+        let back = Mapper<Study>().map(JSON: Mapper<Study>().toJSON(study))!
         XCTAssertEqual(back.lastApplicationWillTerminate, "some string")
         XCTAssertNil(back.surveyPushNotificationUUIDs)
+    }
+
+    // BS19: a study stored before the fix has only the legacy key: the list is not recovered, a string there still loads
+    func testLegacyStoredStudyLoads_BS19() {
+        var json = Mapper<Study>().toJSON(makeStudy())
+        json["lastApplicationWillTerminate"] = ["u1", "u2"]  // legacy: uuids written last
+        var back = Mapper<Study>().map(JSON: json)!
+        XCTAssertNil(back.surveyPushNotificationUUIDs)
+        XCTAssertEqual(back.lastApplicationWillTerminate, "never_populated")
+        json["lastApplicationWillTerminate"] = "legacy string"  // legacy: string written last
+        back = Mapper<Study>().map(JSON: json)!
+        XCTAssertNil(back.surveyPushNotificationUUIDs)
+        XCTAssertEqual(back.lastApplicationWillTerminate, "legacy string")
     }
 
     // pins BS10: nextDeviceSettingsCheck isn't in the mapping, flip when fixed

@@ -93,7 +93,7 @@ class GPSManager: NSObject, CLLocationManagerDelegate, DataServiceProtocol {
     /// checks gps permission - IDE warning about UI unresponsiveness appears to never be an issue.
     func gpsAllowed() -> Bool {
         return CLLocationManager.locationServicesEnabled()
-            && CLLocationManager.authorizationStatus() == .authorizedAlways
+            && self.locationManager.authorizationStatus == .authorizedAlways
     }
     
     /// starts GPS - enrolls app (rather, this class) in the LocationManager updates loop.
@@ -178,11 +178,7 @@ class GPSManager: NSObject, CLLocationManagerDelegate, DataServiceProtocol {
             var lat = loc.coordinate.latitude
             var lng = loc.coordinate.longitude
             if self.enableGpsFuzzing {
-                lat = lat + self.fuzzGpsLatitudeOffset
-                // the range for highly negative numbers (up to -360.0) creates out-of-range output, the fix is to add
-                // multiple of 360 + 180 so that the truncating remainder is always a positive value -  and then at
-                // the end account for the negative range by subtracting 180. (1260 = 360*3 + 180)
-                lng = ((lng + self.fuzzGpsLongitudeOffset + 1260.0).truncatingRemainder(dividingBy: 360.0)) - 180.0
+                (lat, lng) = applyGpsFuzz(lat: lat, lng: lng, latOffset: self.fuzzGpsLatitudeOffset, lngOffset: self.fuzzGpsLongitudeOffset)
             }
             // header order is timestamp, latitude, longitude, altitude, accuracy, vert_accuracy
             data.append(String(Int64(loc.timestamp.timeIntervalSince1970 * 1000)))
