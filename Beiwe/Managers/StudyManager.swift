@@ -952,40 +952,34 @@ class StudyManager {
         _ dataResponse: DataResponse<String>, filename: String, filePath: URL
     ) {
         var error_message = ""
-        switch dataResponse.result {
-        case .success:
-            if let statusCode = dataResponse.response?.statusCode {
-                var body_response_string = BodyResponse(body: dataResponse.result.value).body ?? "(no message)"
-                if body_response_string == "" { body_response_string = "(no message)" }
-                
-                if statusCode >= 200 && statusCode < 300 {
-                    if !body_response_string.contains("upload successful") {
-                        print("Success uploading: \(filename) with message '\(body_response_string)'.")
-                    }
-                    AppEventManager.sharedInstance.logAppEvent(
-                        event: "uploaded", msg: "Uploaded data file", d1: filename, d2: body_response_string)
-                    AppEventManager.sharedInstance.logAppEvent(
-                        event: "upload_complete", msg: "Upload Complete")
-                    
-                    do {
-                        try FileManager.default.removeItem(at: filePath) // ok I guess this can fail...?
-                    } catch {
-                        let minipath = filePath.path.split(separator: "/").last!
-                        
-                        // this seems to happen whenever we have overlapping runs of uploading the same file.
-                        print("Error deleting file '\(minipath)': \(error)")
-                        // fatalError("could not delete a file??")
-                    }
-                } else {
-                    // non-200 status codes
-                    error_message = "bad statuscode: \(statusCode) for file \(filename) with message '\(body_response_string)'"
-                }
-            } else {
-                error_message = "upload failed - not a status code or other .failure case? for file \(filename)"
+        switch uploadAttemptOutcome(
+            requestSucceeded: dataResponse.result.isSuccess,
+            statusCode: dataResponse.response?.statusCode,
+            body: dataResponse.result.value,
+            errorDescription: String(describing: dataResponse.error),
+            filename: filename
+        ) {
+        case .uploaded(let body_response_string):
+            if !body_response_string.contains("upload successful") {
+                print("Success uploading: \(filename) with message '\(body_response_string)'.")
             }
-        case .failure:
-            // this case triggers when there are normal kinds of errors like a timeout.
-            error_message = "upload ERROR: \(String(describing: dataResponse.error)) for file \(filename)"
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "uploaded", msg: "Uploaded data file", d1: filename, d2: body_response_string)
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "upload_complete", msg: "Upload Complete")
+            
+            do {
+                try FileManager.default.removeItem(at: filePath) // ok I guess this can fail...?
+            } catch {
+                let minipath = filePath.path.split(separator: "/").last!
+                
+                // this seems to happen whenever we have overlapping runs of uploading the same file.
+                print("Error deleting file '\(minipath)': \(error)")
+                // fatalError("could not delete a file??")
+            }
+        case .failed(let message):
+            // timeouts and other normal network errors land here, as do non-2xx status codes.
+            error_message = message
         }
         
         if error_message != "" {
