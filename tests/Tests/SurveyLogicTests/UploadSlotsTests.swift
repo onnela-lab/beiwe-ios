@@ -1,7 +1,7 @@
 import XCTest
-@testable import SurveyQuestionDisplayLogic
+import BeiweCore
 
-/// source: Beiwe/Util/UploadSlots.swift, copied by run_tests.sh. BD8: in-flight upload bookkeeping.
+/// source: BeiweCore UploadSlots. BD8: in-flight upload bookkeeping.
 class UploadSlotsTests: XCTestCase {
     /// settable clock so age rules need no sleeping
     final class Clock {
