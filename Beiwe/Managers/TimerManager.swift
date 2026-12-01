@@ -90,11 +90,11 @@ class TimerManager {
         // FIXME: this one probably blocks a bit inside io tasks
         
         // reset files periodically - exact behavior varies by data stream.
-        if now > self.nextNewFiles {
-            // (900 is also the hardcoded default on createNewDataFileFrequencySeconds)
-            let next_time = StudyManager.sharedInstance.currentStudy?.studySettings?.createNewDataFileFrequencySeconds ?? 900
+        // (900 is also the hardcoded default on createNewDataFileFrequencySeconds)
+        let interval = StudyManager.sharedInstance.currentStudy?.studySettings?.createNewDataFileFrequencySeconds ?? 900
+        if let next = nextNewFilesTimeIfDue(now: now, scheduledAt: self.nextNewFiles, intervalSeconds: interval) {
             self.all_services_new_files()
-            self.nextNewFiles = Date(timeIntervalSince1970: now.timeIntervalSince1970 + Double(next_time))
+            self.nextNewFiles = next
         }
     }
     
