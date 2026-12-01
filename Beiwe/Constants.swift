@@ -89,6 +89,8 @@ let BACKGROUND_DEVICE_INFO_FAST_QUEUE = DispatchQueue(label: "org.beiwe.backgrou
 let OUTER_RECLINE_QUEUE = DispatchQueue(label: "org.beiwe.recline_queue_2", qos: .userInteractive, attributes: []) // setting high on this queue because it is the database.
 let POST_UPLOAD_QUEUE = DispatchQueue(label: "org.beiwe.postupload_queue", qos: .default, attributes: [])
 let UPLOAD_DISPATCH_QUEUE = DispatchQueue(label: "org.beiwe.run_upload_queue", qos: .background, attributes: [])
+let UPLOAD_MAX_IN_FLIGHT = 3 // more at once time out inside Alamofire, and some of those still upload (BD8)
+let UPLOAD_SLOT_MAX_AGE: TimeInterval = 180 // 3x the 60 s URLSession request timeout; frees a slot whose completion never ran
 
 let ACCELEROMETER_CACHE_SIZE = 100
 let DEVICE_MOTION_CACHE_SIZE = 100

@@ -13,6 +13,7 @@ cp Beiwe/RK/surveyQuestionDisplayLogic.swift tests/Sources/SurveyQuestionDisplay
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN gpsFuzz/,/^\/\/ END gpsFuzz/p' Beiwe/Util/MiscHelpers.swift; } > tests/Sources/SurveyQuestionDisplayLogic/gpsFuzz.swift
 mkdir -p tests/Sources/SurveyQuestionDisplayLogic/Models
 cp Beiwe/Models/*.swift tests/Sources/SurveyQuestionDisplayLogic/Models/
+cp Beiwe/Util/UploadSlots.swift tests/Sources/SurveyQuestionDisplayLogic/Models/  # Models/ is gitignored, so the copy is never committed
 { echo "import Foundation"; echo "import ObjectMapper"; sed -n "/^\\/\\/ BEGIN modelTransforms/,/^\\/\\/ END modelTransforms/p" Beiwe/Util/MiscHelpers.swift; } > tests/Sources/SurveyQuestionDisplayLogic/Models/ModelTransforms.swift
 { echo "import Foundation"; cat Beiwe/Models/GenericSurveyQuestion.swift; } > tests/Sources/SurveyQuestionDisplayLogic/Models/GenericSurveyQuestion.swift  # needs Foundation under SwiftPM
 
