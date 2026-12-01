@@ -191,7 +191,7 @@ class DataStorageManager {
     }
     
     func isUploadFile(_ filename: String) -> Bool {
-        return filename.hasSuffix(DataStorageManager.dataFileSuffix) || filename.hasSuffix(".mp4") || filename.hasSuffix(".wav")
+        return isUploadFileName(filename, dataFileSuffix: DataStorageManager.dataFileSuffix)
     }
     
     ///////////////////////////////////////////////// Upload ///////////////////////////////////////
