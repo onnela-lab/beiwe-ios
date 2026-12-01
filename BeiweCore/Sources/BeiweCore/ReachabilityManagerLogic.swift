@@ -1,10 +1,31 @@
 import Foundation
 
+/// Network state as written to the reachability stream (rawValue is the CSV value) and read by the upload gate.
+public enum NetworkState: String {
+    case wifi
+    case cellular
+    case unreachable
+}
+
 public enum ReachabilityManagerLogic {
-    /// The reachability row to write for a path update, nil when nothing changed since the last one.
-    /// Only the cellular flag is known here: an unsatisfied path (no network) reads as not cellular and so as "wifi" (BD11).
-    public static func reachabilityStateToRecord(isFirstRun: Bool, isCellular: Bool, priorIsCellular: Bool) -> String? {
-        guard isFirstRun || isCellular != priorIsCellular else { return nil }
-        return isCellular ? "cellular" : "wifi"
+    /// An unsatisfied path (airplane mode, no signal, requiresConnection) is `unreachable` whatever isExpensive says (BD11).
+    /// A satisfied expensive path is `cellular`, which includes a personal hotspot over Wi-Fi (Apple marks it expensive).
+    public static func networkState(isSatisfied: Bool, isExpensive: Bool) -> NetworkState {
+        guard isSatisfied else { return .unreachable }
+        return isExpensive ? .cellular : .wifi
+    }
+
+    /// The reachability row to write now, nil when nothing is to be written.
+    /// `state` is nil until the first path update was seen (no row from a guess). `lastRecorded` is what this launch last
+    /// wrote, nil = nothing yet, so the first row is written as soon as a manager exists, and a change while paused is caught up.
+    public static func reachabilityStateToRecord(state: NetworkState?, lastRecorded: NetworkState?) -> String? {
+        guard let state = state, state != lastRecorded else { return nil }
+        return state.rawValue
+    }
+
+    /// A change to a usable network (from another state): the upload pass that was skipped can run now.
+    public static func networkCameUp(from old: NetworkState?, to new: NetworkState) -> Bool {
+        guard let old = old, old != new else { return false }
+        return new != .unreachable
     }
 }

@@ -115,7 +115,7 @@ class StudyManager {
         self.setApiCredentials()
         DataStorageManager.sharedInstance.dataStorageManagerInit()
         self.prepareDataServices() // prepareDataServices was 90% of the function body
-        NotificationCenter.default.addObserver(self, selector: #selector(self.reachabilityChanged), name: .reachabilityChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.reachabilityChanged), name: .networkBecameAvailable, object: nil)
         
         self.setupHeartbeatOnDispatchQueue()
     }
@@ -470,7 +470,7 @@ class StudyManager {
             nextUploadCheck: currentStudy.nextUploadCheck,
             nextDeviceSettingsCheck: currentStudy.nextDeviceSettingsCheck,
             uploadOverCellular: studySettings.uploadOverCellular,
-            onCellular: NetworkAccessMonitor.network_cellular
+            networkState: NetworkAccessMonitor.state
         )
 
         // logic for checking for surveys
@@ -481,13 +481,12 @@ class StudyManager {
         }
 
         // logic for running uploads code
-        if due.uploadIsDue {
+        // a pass skipped for the network leaves the schedule and the database alone: the next tick (and a network change) retries
+        if due.advanceUploadSchedule {
             do_save = true
             self.setNextUploadTime()
-            if due.uploadNow {
-                UPLOAD_DISPATCH_QUEUE.async {
-                    self.upload() // long running operation
-                }
+            UPLOAD_DISPATCH_QUEUE.async {
+                self.upload() // long running operation
             }
         }
 
@@ -540,10 +539,16 @@ class StudyManager {
     //////////////////////////////////// Network Operations Kinda //////////////////////////////////
     //##############################################################################################
     
-    /// some kind of reachability thing, calls periodicNetworkTransfers
+    /// The network came up (see NetworkAccessMonitor): run the persistent actions now, so an upload pass that was
+    /// skipped for the network does not wait for the next tick. Not runTimerServices: that also toggles services,
+    /// rotates files and re-arms the services timer, all off-tick.
     @objc func reachabilityChanged(_ notification: Notification) {
-        // print("Reachability changed, running periodic network transfers.")
-        self.timerManager.runTimerServices()
+        // posted on the NWPath queue, which must not block
+        BACKGROUND_DEVICE_INFO_QUEUE.async {
+            // same gate as runTimerServices: nothing before the services run
+            guard self.timerManager.areServicesRunning else { return }
+            self.persistentTimerActions(Date())
+        }
     }
     
     /// A repeating "heartbeat" timer that pings the backend, uses HEARTBEAT_QUEUE.
@@ -1078,9 +1083,9 @@ class StudyManager {
     /// every chained pass means one file less (no hot loop on a failing or undeletable file).
     func uploadNextAfterFinish(_ filePath: URL) {
         if FileManager.default.fileExists(atPath: filePath.path) { return }
-        // same cellular rule as the timed pass in persistentTimerActions
+        // same network rule as the timed pass in persistentTimerActions
         guard let settings = self.currentStudy?.studySettings,
-              settings.uploadOverCellular || !NetworkAccessMonitor.network_cellular else { return }
+              StudyManagerLogic.uploadNetworkAllowed(state: NetworkAccessMonitor.state, uploadOverCellular: settings.uploadOverCellular) else { return }
         UPLOAD_DISPATCH_QUEUE.async {
             if self.upload_slots.count < UPLOAD_MAX_IN_FLIGHT { self.upload() }
         }
@@ -1158,7 +1163,7 @@ class StudyManager {
         self.timerManager.clear()
         
         // kill notifications
-        NotificationCenter.default.removeObserver(self, name: .reachabilityChanged, object: nil)
+        NotificationCenter.default.removeObserver(self, name: .networkBecameAvailable, object: nil)
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         
         // clear out remaining active study objects
