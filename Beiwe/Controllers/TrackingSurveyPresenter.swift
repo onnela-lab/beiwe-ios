@@ -33,8 +33,10 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     var surveyViewController: BWORKTaskViewController?
     
     // we need to stash continue buttons when set to nil on required questions.
-    var the_continue_button: UIBarButtonItem?
-    var the_internal_continue_button: UIBarButtonItem?
+    // Per step controller, not shared: ResearchKit builds (and drops) the previous step's controller during a back
+    // swipe, and a shared stash then held that dead controller's button, so Next showed but did nothing (BS29).
+    let the_continue_buttons = NSMapTable<ORKStepViewController, UIBarButtonItem>.weakToStrongObjects()
+    let the_internal_continue_buttons = NSMapTable<ORKStepViewController, UIBarButtonItem>.weakToStrongObjects()
     
     var currentQuestion: GenericSurveyQuestion?  // instantiation is weird
     
@@ -516,18 +518,18 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
 
                 // stash the continue buttons - these are always present together - these are different objects per-question
                 if let a_continue_button = stepViewController.continueButtonItem {
-                    self.the_continue_button = a_continue_button
+                    self.the_continue_buttons.setObject(a_continue_button, forKey: stepViewController)
                 }
                 if let an_internal_continue_button = stepViewController.internalContinueButtonItem {
-                    self.the_internal_continue_button = an_internal_continue_button
+                    self.the_internal_continue_buttons.setObject(an_internal_continue_button, forKey: stepViewController)
                 }
                 
                 // Determiine whether there is an answer to the current questiion.
                 // (Testing for the empty string should be pointless due to behaviior in storeAnswer())
                 if let some_answer = self.activeSurvey.bwAnswers[identifier], some_answer != "", some_answer != NO_ANSWER_SELECTED {
                     // print("handleRequiredQuestion...required... found an answer to the question, it is `\(some_answer)`...")
-                    stepViewController.continueButtonItem = self.the_continue_button
-                    stepViewController.internalContinueButtonItem = self.the_internal_continue_button
+                    stepViewController.continueButtonItem = self.the_continue_buttons.object(forKey: stepViewController)
+                    stepViewController.internalContinueButtonItem = self.the_internal_continue_buttons.object(forKey: stepViewController)
                     return true
                 } else {
                     // print("handleRequiredQuestion... required...did not find an answer to the question...")
@@ -833,7 +835,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     
     deinit {
         self.surveyTimingsFile.reset()  // this does not appear to finalize the timings file correctly.
-        self.the_continue_button = nil
-        self.the_internal_continue_button = nil
+        self.the_continue_buttons.removeAllObjects()
+        self.the_internal_continue_buttons.removeAllObjects()
     }
 }
