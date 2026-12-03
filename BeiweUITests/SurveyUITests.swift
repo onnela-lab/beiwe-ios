@@ -435,17 +435,14 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required timed radio one"); next(true, "rm-1 after Back")
     }
 
-    // Cancelled back swipe (GH53 family): the question stays on screen, the previous step's controller was built
-    // and dropped. On an unanswered required question that leaves Next dead once the question is answered
-    // (reproduced on the iOS 26.5 simulator, 2026-12-01); optional questions and answered ones are fine.
-    // Suspected cause (not changed here): the presenter's stashed continue buttons (`the_continue_button`) are
-    // refilled by the dropped previous controller and handed to the current one.
+    // Cancelled back swipe (GH53 family, BS29): ResearchKit builds the previous step's controller for the swipe and
+    // drops it on cancel. The presenter used to keep one shared stash of continue buttons, so the dropped
+    // controller's Next replaced the stash and was later handed to the current question: Next showed but was dead.
+    // History: reproduced on the iOS 26.5 simulator 2026-12-01 (mGH53c), pinned with XCTExpectFailure, fixed in mBS29a.
 
-    /// GH53 swipe-back, cancelled on an unanswered required slider: after answering, Next shows but a tap does
-    /// nothing. Pinned with XCTExpectFailure (turns red once fixed). Also logs whether Back and forward recovers.
+    /// GH53/BS29 swipe-back, cancelled on an unanswered required slider: after answering, Next shows and advances.
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testRequiredSliderCancelledSwipeBackThenAnswerNextWorks_GH53() {
-        continueAfterFailure = true  // the recovery log below runs after the expected failure
         launchSeeded(surveys: ["required_back_paths"])
         openSurvey("required_back_paths")
         on("Required back radio one")
@@ -455,23 +452,11 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required back slider two"); next(false, "rb-2 after cancelled swipe, unanswered")
         setSlider(app.sliders.firstMatch, value: 3); next(true, "rb-2 answered")
         tapForward()
-        XCTExpectFailure("GH53: Next is dead after a cancelled back swipe on an unanswered required question") {
-            AssertTrue(app.staticTexts["Required back radio three"].waitForExistence(timeout: 6),
-                       "GH53: Next did not advance after a cancelled back swipe")
-        }
-        print("UITEST GH53 recovery: still on rb-2 \(app.staticTexts["Required back slider two"].exists)")
-        let back = app.buttons["BackButton"]  // its label turns into the previous title ("1 of 5") after the swipe
-        if back.exists {
-            back.tap()
-            print("UITEST GH53 recovery: Back reached rb-1 \(app.staticTexts["Required back radio one"].waitForExistence(timeout: 5))")
-            tapForward()
-            print("UITEST GH53 recovery: forward reached rb-2 \(app.staticTexts["Required back slider two"].waitForExistence(timeout: 5))")
-            tapForward()
-            print("UITEST GH53 recovery: Next on new rb-2 reached rb-3 \(app.staticTexts["Required back radio three"].waitForExistence(timeout: 5))")
-        }
+        AssertTrue(app.staticTexts["Required back radio three"].waitForExistence(timeout: 6),
+                   "GH53/BS29: Next did not advance after a cancelled back swipe")
     }
 
-    /// GH53 swipe-back, cancelled on an unanswered required radio: same as the slider case, radio answer.
+    /// GH53/BS29 swipe-back, cancelled on an unanswered required radio: same as the slider case, radio answer.
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testRequiredRadioCancelledSwipeBackThenAnswerNextWorks_GH53() {
         launchSeeded(surveys: ["required_questions"])
@@ -483,10 +468,8 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required question two"); next(false, "rq-2 after cancelled swipe, unanswered")
         app.staticTexts["Cherry"].tap(); next(true, "rq-2 answered")
         tapForward()
-        XCTExpectFailure("GH53: Next is dead after a cancelled back swipe on an unanswered required question") {
-            AssertTrue(app.staticTexts["End of required survey."].waitForExistence(timeout: 6),
-                       "GH53: Next did not advance after a cancelled back swipe")
-        }
+        AssertTrue(app.staticTexts["End of required survey."].waitForExistence(timeout: 6),
+                   "GH53/BS29: Next did not advance after a cancelled back swipe")
     }
 
     /// GH53 swipe-back, cancelled on an ANSWERED required question: Next keeps working, on slider and radio.
