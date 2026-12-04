@@ -51,8 +51,9 @@ def place_sim(text: str, udid: str = "booted", docs: Path = None) -> Path:
 
 
 def afc_commands(local: Path) -> str:
-    """Documents is a folder inside the --container root; commands arrive on stdin."""
-    return f"put {local} Documents/{SEED_NAME}\nls Documents\nquit\n"
+    """Documents is a folder inside the --container root; commands arrive on stdin.
+    mFS5: a phone whose app never made Documents has no such folder (put would fail), so mkdir first."""
+    return f"mkdir Documents\nput {local} Documents/{SEED_NAME}\nls Documents\nquit\n"
 
 
 def phone_command(udid: str) -> list:

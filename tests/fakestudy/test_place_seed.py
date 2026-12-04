@@ -38,7 +38,8 @@ class PlaceSeedTests(unittest.TestCase):
 
     def test_afc_commands_put_into_documents_and_list_and_quit(self):
         lines = place_seed.afc_commands(Path("/tmp/x/seed.json")).splitlines()
-        self.assertEqual(lines[0], f"put /tmp/x/seed.json Documents/{place_seed.SEED_NAME}")
+        self.assertEqual(lines[0], "mkdir Documents")
+        self.assertEqual(lines[1], f"put /tmp/x/seed.json Documents/{place_seed.SEED_NAME}")
         self.assertEqual(lines[-1], "quit")
 
     def test_phone_target_prints_command_and_runs_nothing_without_run(self):
