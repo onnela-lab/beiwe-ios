@@ -99,6 +99,10 @@
 		E1F2A3B4C5D60718293A4B5C /* LogicScenarioUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F2A3B4C5D60718293A4B5D /* LogicScenarioUITests.swift */; };
 		7114AB9DBF19ABFD2CFCF869 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = A858EE7601A457C3D4140055 /* Fixtures */; };
 		AC10000000000000000000B5 /* HostedSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000B4 /* HostedSmokeTests.swift */; };
+		AC10000000000000000000C2 /* StressSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C1 /* StressSupport.swift */; };
+		AC10000000000000000000C4 /* SurveyStateStressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C3 /* SurveyStateStressTests.swift */; };
+		AC10000000000000000000C6 /* CanaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C5 /* CanaryTests.swift */; };
+		AC10000000000000000000C8 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C7 /* Fixtures */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -241,6 +245,10 @@
 		A858EE7601A457C3D4140055 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 		AC10000000000000000000B2 /* BeiweTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BeiweTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC10000000000000000000B4 /* HostedSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostedSmokeTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000C1 /* StressSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressSupport.swift; sourceTree = "<group>"; };
+		AC10000000000000000000C3 /* SurveyStateStressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyStateStressTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000C5 /* CanaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanaryTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000C7 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -514,6 +522,10 @@
 			isa = PBXGroup;
 			children = (
 				AC10000000000000000000B4 /* HostedSmokeTests.swift */,
+				AC10000000000000000000C1 /* StressSupport.swift */,
+				AC10000000000000000000C3 /* SurveyStateStressTests.swift */,
+				AC10000000000000000000C5 /* CanaryTests.swift */,
+				AC10000000000000000000C7 /* Fixtures */,
 			);
 			path = BeiweTests;
 			sourceTree = "<group>";
@@ -587,6 +599,7 @@
 			buildPhases = (
 				AC10000000000000000000B6 /* Sources */,
 				AC10000000000000000000B7 /* Frameworks */,
+				AC10000000000000000000C9 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -652,6 +665,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		AC10000000000000000000C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC10000000000000000000C8 /* Fixtures in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		83F98C341C923C3600E0B64B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -930,6 +951,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				AC10000000000000000000B5 /* HostedSmokeTests.swift in Sources */,
+				AC10000000000000000000C2 /* StressSupport.swift in Sources */,
+				AC10000000000000000000C4 /* SurveyStateStressTests.swift in Sources */,
+				AC10000000000000000000C6 /* CanaryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
