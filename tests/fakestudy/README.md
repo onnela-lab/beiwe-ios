@@ -37,3 +37,25 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - GPS file names carry the flush time (first write after 100 cached rows), not the first row time
 - P3 on a phone adds: the five hardware streams and their rates, power and proximity events (cable, hand), real GPS under the Always grant, BGTask / background behaviour, real file pull (afcclient), real iOS version differences
 - Free-text error rows: `upload error` and `survey_download` "download surveys - error" rows carry unescaped error text (BD10 class); the verifier reports them as known-BD10
+
+## seed file mode (no debugger)
+
+- Why: the env-var seed (`BEIWE_UITEST_STUDY_JSON`) needs `idevicedebug` = a debugger attached = BGTasks never run. The seed file needs none.
+- App (Debug2 only, `#if UITEST_SEEDING` in `AppDelegate.swift`; Release2 never compiles it): at launch reads `Documents/beiwe_fakestudy_seed.json` = `{"study": <Study JSON>, "password": "..."}`
+  - same mapping and database save as the env path (one shared helper)
+  - after a good seed the file is renamed to `beiwe_fakestudy_seed.consumed.json`, so a relaunch keeps the database and the collected data
+  - bad JSON: file left in place, `NSLog` line `fakestudy seed: ... not seeding`, no crash (`fatalError` stays on the env path only)
+  - env var wins when both are present; Sentry is skipped while a seed or consumed file exists
+- Place it: `python3 -I tests/fakestudy/place_seed.py --target sim|phone [--udid U] --settings baseline [--out DIR] [--off gps,...]`
+  - `sim`: app must be installed; writes into `simctl get_app_container <udid|booted> harvard.lab.onnela.beiwe.ios data`/Documents; the sim-lacking sensors are forced off as in `run_sim.py`
+  - `phone` (not run in mFS4, untested on a device): prints the command; `--run` executes it
+    - `printf 'put SEED Documents/beiwe_fakestudy_seed.json\nls Documents\nquit\n' | timeout 60 afcclient -u UDID --container harvard.lab.onnela.beiwe.ios`
+    - `--container` is the app container root, so the target path starts with `Documents/`
+    - afcclient quirks (mFS0 plan): exits 0 on errors and spins at stdin EOF; so commands go on stdin, `timeout` wraps it, and `--run` checks that the seed name shows in the listing
+    - allowed devices only (hook): ipad-nano-8, bad-phone, claimed first; never iphone15-main
+  - all sensors stay on for `phone` (the phone has the hardware)
+- Simulator run: `run_sim.py --seed-mode file ...` (default `env` = unchanged)
+  - installs, places the file, launches with no study env, runs, pulls, decrypts, verifies as before
+  - then checks the seed was consumed (seed file gone, `.consumed` present), relaunches 25 s with no seed and requires: database file birth time unchanged (a reseed recreates the database), data file count not lower, no `fakestudy seed: seeded from` line in the simulator unified log for that window (`OUT/launch2.log`; `simctl --stderr` stays empty for NSLog)
+  - check by hand: `xcrun simctl spawn UDID log show --last 15m --predicate 'eventMessage contains "fakestudy seed"'`
+  - prints `run_sim: seed file check ok|FAIL`; exit code is non-zero on a FAIL

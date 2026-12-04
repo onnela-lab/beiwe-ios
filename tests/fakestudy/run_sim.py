@@ -20,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import place_seed  # noqa: E402
 import studyjson  # noqa: E402
 
 BUNDLE_ID = studyjson.BUNDLE_ID
@@ -74,12 +75,12 @@ def pick_sim(udid):
     return booted[0]
 
 
-def build_overrides(name: str, extra_off) -> dict:
+def build_overrides(name: str, extra_off, lacks=SIM_LACKS) -> dict:
     sets = studyjson.knob_sets()
     if name not in sets:
         sys.exit(f"run_sim: unknown set {name}; see studyjson.py --list")
     ov = dict(sets[name])
-    for flag in list(SIM_LACKS) + list(extra_off):
+    for flag in list(lacks) + list(extra_off):
         ov[flag] = False
     return ov
 
@@ -103,6 +104,56 @@ def app_data(sim: str) -> Path:
     return Path(simctl("get_app_container", sim, BUNDLE_ID, "data").stdout.strip())
 
 
+def seed_state_problems(data: Path) -> list:
+    """File mode: a consumed seed means seeded once; a leftover seed means the app never read it."""
+    docs = data / "Documents"
+    out = []
+    if (docs / place_seed.SEED_NAME).exists():
+        out.append(f"{place_seed.SEED_NAME} still present (app did not consume it)")
+    if not (docs / place_seed.CONSUMED_NAME).exists():
+        out.append(f"{place_seed.CONSUMED_NAME} missing")
+    return out
+
+
+def db_birth(data: Path):
+    """Birth time of the Couchbase file: a reseed deletes and recreates the database, so it changes."""
+    dbs = sorted(data.glob("Library/**/*.cblite2/db.sqlite3"))
+    return os.stat(dbs[0]).st_birthtime if dbs else None
+
+
+def data_file_count(data: Path) -> int:
+    return sum(1 for sub in ("currentdata", "uploaddata")
+               for f in (data / "Library/Application Support" / sub).rglob("*") if f.is_file())
+
+
+def second_launch_problems(sim: str, out: Path, seconds: int = 25) -> list:
+    """Relaunch without the seed file: the database and the collected data must survive, no reseed."""
+    data = app_data(sim)
+    birth, files = db_birth(data), data_file_count(data)
+    env = dict(os.environ, SIMCTL_CHILD_BEIWE_KEEP_SCREEN_ON="1")
+    subprocess.run(["xcrun", "simctl", "launch", sim, BUNDLE_ID], check=True, env=env,
+                   capture_output=True, text=True)
+    time.sleep(seconds)
+    simctl("terminate", sim, BUNDLE_ID, check=False)
+    # NSLog goes to the unified log; simctl --stderr stays empty
+    log = simctl("spawn", sim, "log", "show", "--last", f"{seconds + 10}s", "--predicate",
+                 'eventMessage contains "fakestudy seed"', check=False).stdout
+    (out / "launch2.log").write_text(log)
+    problems = []
+    if birth is None:
+        problems.append("no Couchbase database found to compare")
+    elif db_birth(data) != birth:
+        problems.append("database was recreated on the second launch (reseeded)")
+    if data_file_count(data) < files:
+        problems.append(f"data files dropped from {files} to {data_file_count(data)}")
+    if "seeded from" in log:
+        problems.append("second launch logged a seed")
+    problems += seed_state_problems(data)
+    print(f"run_sim: second launch db birth same={db_birth(data) == birth} files {files}->{data_file_count(data)} "
+          f"problems={problems}", flush=True)
+    return problems
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", default="baseline", dest="set_name")
@@ -112,6 +163,8 @@ def main(argv=None) -> int:
     ap.add_argument("--app")
     ap.add_argument("--patient-id", default="fake0001")
     ap.add_argument("--off", default="", help="more sensor flags to force off, comma separated (e.g. gps,power_state)")
+    ap.add_argument("--seed-mode", choices=["env", "file"], default="env",
+                    help="env: BEIWE_UITEST_STUDY_JSON at launch (default); file: Documents seed file, then a second-launch check")
     ap.add_argument("--key", help="private key (default: <main checkout>/build/fakestudy/keys/private.pem)")
     a = ap.parse_args(argv)
 
@@ -140,12 +193,15 @@ def main(argv=None) -> int:
     simctl("privacy", sim, "grant", "location-always", BUNDLE_ID)
     simctl("location", sim, "clear")
 
-    env = dict(os.environ,
-               SIMCTL_CHILD_BEIWE_UITEST_STUDY_JSON=study,
-               SIMCTL_CHILD_BEIWE_UITEST_PASSWORD=PASSWORD,
-               SIMCTL_CHILD_BEIWE_KEEP_SCREEN_ON="1")
+    env = dict(os.environ, SIMCTL_CHILD_BEIWE_KEEP_SCREEN_ON="1")
+    launch = ["xcrun", "simctl", "launch"]
+    if a.seed_mode == "env":
+        env.update(SIMCTL_CHILD_BEIWE_UITEST_STUDY_JSON=study, SIMCTL_CHILD_BEIWE_UITEST_PASSWORD=PASSWORD)
+    else:
+        place_seed.place_sim(place_seed.seed_text(study, PASSWORD), sim)
+
     start_ms = int(time.time() * 1000)
-    subprocess.run(["xcrun", "simctl", "launch", sim, BUNDLE_ID], check=True, env=env, capture_output=True, text=True)
+    subprocess.run(launch + [sim, BUNDLE_ID], check=True, env=env, capture_output=True, text=True)
     if gps_on:
         simctl("location", sim, "start", f"--speed={GPS_SPEED}", *GPS_PATH)
 
@@ -187,6 +243,12 @@ def main(argv=None) -> int:
         fh.write(stream_stats(dec, start_ms, end_ms))
     sys.stdout.write(v.stdout[-6000:] + v.stderr[-2000:])
     print(f"run_sim: verify exit {v.returncode}, report {out / 'verify-report.md'}", flush=True)
+    if a.seed_mode == "file":
+        problems = second_launch_problems(sim, out)
+        for p in problems:
+            print(f"run_sim: SEED FILE FAIL: {p}", flush=True)
+        print(f"run_sim: seed file check {'FAIL' if problems else 'ok'}", flush=True)
+        return v.returncode or (1 if problems else 0)
     return v.returncode
 
 
