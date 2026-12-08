@@ -22,6 +22,15 @@ public enum AppDelegateLogic {
         return PasswordCheckResult(passwordToStore: nil, passwordMatches: entered == stored)
     }
 
+    /// Text sent to the server as `last_app_start`: "y-MM-dd HH:mm:ss <zone id>", the same text `currentTimestamp` gives.
+    /// Device locale on purpose, as `dateFormat()` in Common.swift does, so the uploaded text keeps its old form.
+    public static func startTimeText(_ start: Date, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "y-MM-dd HH:mm:ss"
+        return formatter.string(from: start) + " " + timeZone.identifier
+    }
+
     /// Converts an ISO-style time string to a TimeInterval (seconds since 1970).
     /// Used in one place where the was a DST gap that could cause a crash.
     /// Forces utc on instances where there is no timezone indicator.
