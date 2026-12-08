@@ -19,7 +19,7 @@ final class UsageFlowUITests: SeededSurveyTestCase {
 
     private func waitFor(_ label: String, _ message: String, timeout: TimeInterval = 10,
                          file: StaticString = #filePath, line: UInt = #line) {
-        AssertTrue(app.staticTexts[label].waitForExistence(timeout: timeout),
+        AssertTrue(app.staticTexts[label].appears(timeout: timeout),
                    "\(message); screen:\n\(app.debugDescription)", file: file, line: line)
     }
 
@@ -39,7 +39,7 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         launchSeeded(surveys: ["radio", "one_time", "basic"], activeSurveyKeys: ["one_time"])
         let order = ["one_time", "basic", "radio"].map { surveyCell($0) }
         for cell in order {
-            AssertTrue(cell.waitForExistence(timeout: 20), "\(cell) not listed; screen:\n\(app.debugDescription)")
+            AssertTrue(cell.appears(timeout: 20), "\(cell) not listed; screen:\n\(app.debugDescription)")
         }
         let tops = order.map { $0.frame.minY }
         AssertEqual(tops, tops.sorted(), "list order (UI One Time, UI Basic, UI Radio Logic) by y: \(tops)")
@@ -47,7 +47,7 @@ final class UsageFlowUITests: SeededSurveyTestCase {
 
     func testMainScreenShowsCallButtonWhenStudyEnablesIt_F7() {
         launchSeeded(surveys: ["basic"], deviceSettings: callsOn)
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         AssertTrue(app.buttons["Call My Clinician"].isHittable, "call button not on screen; screen:\n\(app.debugDescription)")
         AssertTrue(app.staticTexts["Have Questions?"].isHittable, "'Have Questions?' not on screen")
     }
@@ -56,9 +56,9 @@ final class UsageFlowUITests: SeededSurveyTestCase {
     func testUserMenuListsActionsAndCancelCloses_F7() {
         for (settings, staff) in [([String: Any](), false), (callsOn, true)] {
             launchSeeded(surveys: ["basic"], deviceSettings: settings)
-            AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+            AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            AssertTrue(element("Change Password").waitForExistence(timeout: 5), "menu did not open; screen:\n\(app.debugDescription)")
+            AssertTrue(element("Change Password").appears(timeout: 5), "menu did not open; screen:\n\(app.debugDescription)")
             AssertTrue(element("Logout").exists, "no Logout in menu")
             AssertEqual(element("Call Study Staff").exists, staff, "Call Study Staff shown when enabled only (staff \(staff))")
             element("Cancel").tap()
@@ -78,7 +78,7 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         answer(["type": "choice", "values": ["Bravo"]])
         tapForward()
         waitFor("Shown when Bravo was picked", "Bravo page not shown")
-        AssertTrue(backButton().waitForExistence(timeout: 5), "no Back button; screen:\n\(app.debugDescription)")
+        AssertTrue(backButton().appears(timeout: 5), "no Back button; screen:\n\(app.debugDescription)")
         backButton().tap()
         waitFor("Pick a letter", "Back did not return to the question")
         answer(["type": "choice", "values": ["Alpha"]])
@@ -104,12 +104,12 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         tapForward()
         waitFor("Resume: second page", "second page not shown")
         let cancel = app.buttons["Cancel"]
-        AssertTrue(cancel.waitForExistence(timeout: 5), "no Cancel button")
+        AssertTrue(cancel.appears(timeout: 5), "no Cancel button")
         cancel.tap()
         AssertTrue(cancel.waitUntilGone(timeout: 10), "survey did not close")
         openSurvey("resume")
         waitFor("Resume: second page", "reopened survey not on the page left")
-        AssertTrue(backButton().waitForExistence(timeout: 5), "no Back button")
+        AssertTrue(backButton().appears(timeout: 5), "no Back button")
         backButton().tap()
         waitFor("Resume: pick a colour", "Back did not reach the first question")
         AssertTrue(choiceCell("Blue").isSelected, "answer lost on reopen; screen:\n\(app.debugDescription)")
@@ -142,7 +142,7 @@ final class UsageFlowUITests: SeededSurveyTestCase {
             tapForward()
             waitFor(UIText.submitted, "\(pick) run: not submitted")
             finishSurvey()
-            AssertTrue(surveyCell("radio").waitForExistence(timeout: 10), "\(pick) run: survey left the list")
+            AssertTrue(surveyCell("radio").appears(timeout: 10), "\(pick) run: survey left the list")
         }
     }
 
@@ -154,19 +154,19 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         openSurvey("audio_one_time")
         waitFor("Say a few words for the UI test.", "audio prompt not shown")
         let main = app.buttons.matching(NSPredicate(format: "label IN %@", ["Record", "Stop", "Play"])).firstMatch
-        AssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), "no Record button; screen:\n\(app.debugDescription)")
+        AssertTrue(app.buttons["Record"].appears(timeout: 5), "no Record button; screen:\n\(app.debugDescription)")
         app.buttons["Record"].tap()  // the microphone alert (phone, first install) is answered by the monitor here
-        AssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10), "recording did not start; screen:\n\(app.debugDescription)")
+        AssertTrue(app.buttons["Stop"].appears(timeout: 10), "recording did not start; screen:\n\(app.debugDescription)")
         sleep(2)
         app.buttons["Stop"].tap()
-        AssertTrue(app.buttons["Play"].waitForExistence(timeout: 10), "no Play after Stop; screen:\n\(app.debugDescription)")
+        AssertTrue(app.buttons["Play"].appears(timeout: 10), "no Play after Stop; screen:\n\(app.debugDescription)")
         AssertTrue(app.buttons["Save"].isHittable, "no Save after recording")
         AssertTrue(app.buttons["re-record"].isHittable, "no re-record after recording")
         // Play then Stop (sim: a 2 s recording never reported the end of playback within 15 s, 2026-11-21)
         app.buttons["Play"].tap()
-        AssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "playback did not start (button: \(main.label))")
+        AssertTrue(app.buttons["Stop"].appears(timeout: 5), "playback did not start (button: \(main.label))")
         app.buttons["Stop"].tap()
-        AssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "no Play after stopping playback")
+        AssertTrue(app.buttons["Play"].appears(timeout: 5), "no Play after stopping playback")
         app.buttons["Save"].tap()
         AssertTrue(app.buttons["Save"].waitUntilGone(timeout: 15), "audio screen did not close after Save")
         AssertTrue(surveyCell("audio_one_time").waitUntilGone(timeout: 10), "audio survey still listed after Save")
@@ -178,11 +178,11 @@ final class UsageFlowUITests: SeededSurveyTestCase {
     // button does nothing; pins that
     func testCallClinicianAsksToConfirmAndCancelReturns_F22() {
         launchSeeded(surveys: ["basic"], deviceSettings: callsOn, studyFields: phoneNumbers)
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         app.buttons["Call My Clinician"].tap()
         confirmCallThenCancel("clinician")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        AssertTrue(element("Call Study Staff").waitForExistence(timeout: 5), "no Call Study Staff in menu")
+        AssertTrue(element("Call Study Staff").appears(timeout: 5), "no Call Study Staff in menu")
         element("Call Study Staff").tap()
         confirmCallThenCancel("study staff")
     }
@@ -190,16 +190,16 @@ final class UsageFlowUITests: SeededSurveyTestCase {
     private func confirmCallThenCancel(_ who: String, file: StaticString = #filePath, line: UInt = #line) {
         let alert = app.alerts["Confirm"]
         #if targetEnvironment(simulator)
-        AssertFalse(alert.waitForExistence(timeout: 3), "\(who): simulator showed a call alert", file: file, line: line)
+        AssertFalse(alert.appears(timeout: 3), "\(who): simulator showed a call alert", file: file, line: line)
         #else
-        AssertTrue(alert.waitForExistence(timeout: 5), "\(who): no Confirm alert; screen:\n\(app.debugDescription)",
+        AssertTrue(alert.appears(timeout: 5), "\(who): no Confirm alert; screen:\n\(app.debugDescription)",
                    file: file, line: line)
         AssertTrue(alert.staticTexts["Are you sure you wish to place a call now?"].exists, "\(who): alert text",
                    file: file, line: line)
         alert.buttons["Cancel"].tap()
         AssertTrue(alert.waitUntilGone(timeout: 5), "\(who): alert did not close", file: file, line: line)
         #endif
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 5) && surveyCell("basic").isHittable,
+        AssertTrue(surveyCell("basic").appears(timeout: 5) && surveyCell("basic").isHittable,
                    "\(who): main screen not back", file: file, line: line)
     }
 
@@ -218,12 +218,14 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         sleep(3)
         app.activate()
         AssertTrue(app.wait(for: .runningForeground, timeout: 10), "app did not come back")
-        waitFor("Shown when Bravo was picked", "open survey page lost after background")
+        // raw wait: right after activate the old page still exists, an instant return taps before the app is live
+        AssertTrue(app.staticTexts["Shown when Bravo was picked"].waitForExistence(timeout: 10),
+                   "open survey page lost after background; screen:\n\(app.debugDescription)")
         tapForward()
         waitFor("End of radio logic survey.", "no end page after background")
         tapForward()
         waitFor(UIText.submitted, "not submitted after background")
         finishSurvey()
-        AssertTrue(surveyCell("radio").waitForExistence(timeout: 10), "main screen not back")
+        AssertTrue(surveyCell("radio").appears(timeout: 10), "main screen not back")
     }
 }

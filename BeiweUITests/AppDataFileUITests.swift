@@ -10,25 +10,25 @@ private func surveyId(_ key: String) -> String {
 }
 
 private func waitForLabel(_ app: XCUIApplication, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
-    AssertTrue(app.staticTexts[label].waitForExistence(timeout: 10), "\"\(label)\" not shown; screen:\n\(app.debugDescription)",
+    AssertTrue(app.staticTexts[label].appears(timeout: 10), "\"\(label)\" not shown; screen:\n\(app.debugDescription)",
                file: file, line: line)
 }
 
 private func tapBack(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let back = app.navigationBars.buttons["Back"].exists ? app.navigationBars.buttons["Back"] : app.buttons["Back"]
-    AssertTrue(back.waitForExistence(timeout: 5), "no Back button; screen:\n\(app.debugDescription)", file: file, line: line)
+    AssertTrue(back.appears(timeout: 5), "no Back button; screen:\n\(app.debugDescription)", file: file, line: line)
     back.tap()
 }
 
 /// Record, wait, Stop: leaves the audio screen with Save / re-record showing.
 private func recordAudio(_ app: XCUIApplication, seconds: UInt32, file: StaticString = #filePath, line: UInt = #line) {
-    AssertTrue(app.buttons["Record"].waitForExistence(timeout: 10), "no Record button; screen:\n\(app.debugDescription)",
+    AssertTrue(app.buttons["Record"].appears(timeout: 10), "no Record button; screen:\n\(app.debugDescription)",
                file: file, line: line)
     app.buttons["Record"].tap()
-    AssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10), "recording did not start", file: file, line: line)
+    AssertTrue(app.buttons["Stop"].appears(timeout: 10), "recording did not start", file: file, line: line)
     sleep(seconds)
     app.buttons["Stop"].tap()
-    AssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "no Save after recording", file: file, line: line)
+    AssertTrue(app.buttons["Save"].appears(timeout: 10), "no Save after recording", file: file, line: line)
 }
 
 private func audioNames(_ folder: AppFiles.Folder) -> Set<String> {
@@ -61,7 +61,7 @@ final class AppDataFileUITests: SeededSurveyTestCase {
     // every other test here reads the app's container; this fails first if a simulator update sandboxes the runner
     func testRunnerReadsAppDataFolders() {
         launchSeeded(surveys: ["basic"])
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         AssertTrue(AppFiles.container() != nil, "no data container for \(AppFiles.bundleId) next to \(NSHomeDirectory())")
         for folder in [AppFiles.Folder.current, .upload] {
             AssertTrue(FileManager.default.fileExists(atPath: AppFiles.url(folder)?.path ?? "/nonexistent"),
@@ -146,9 +146,9 @@ final class AppDataFileUITests: SeededSurveyTestCase {
 
         app.navigationBars.buttons["Cancel"].tap()
         let abandon = app.buttons["Abandon"]
-        AssertTrue(abandon.waitForExistence(timeout: 5), "no Abandon choice; screen:\n\(app.debugDescription)")
+        AssertTrue(abandon.appears(timeout: 5), "no Abandon choice; screen:\n\(app.debugDescription)")
         abandon.tap()
-        AssertTrue(surveyCell("audio_one_time").waitForExistence(timeout: 10), "audio screen did not close")
+        AssertTrue(surveyCell("audio_one_time").appears(timeout: 10), "audio screen did not close")
 
         AssertTrue(audioNames(.tmp).isDisjoint(with: recorded), "temp recording kept: \(recorded)")
         let stream = "voiceRecording_\(surveyId("audio_one_time"))"

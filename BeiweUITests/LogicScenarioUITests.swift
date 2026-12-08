@@ -90,7 +90,7 @@ final class LogicScenarioUITests: SeededSurveyTestCase {
             for id in scenario["shown"] as! [String] {
                 let question = content.first { $0["question_id"] as? String == id }!
                 let text = question["question_text"] as! String
-                AssertTrue(app.staticTexts[text].waitForExistence(timeout: 10), "\(name): \(id) not shown; screen:\n\(app.debugDescription)")
+                AssertTrue(app.staticTexts[text].appears(timeout: 10), "\(name): \(id) not shown; screen:\n\(app.debugDescription)")
                 if let previous = previous {  // the page before must be gone, or its Next could be the one checked
                     AssertTrue(app.staticTexts[previous].waitUntilGone(timeout: 10), "\(name): page before \(id) still on screen")
                 }
@@ -103,12 +103,12 @@ final class LogicScenarioUITests: SeededSurveyTestCase {
                     self.answer(answer)
                 }
                 if required {
-                    AssertTrue(forward.waitForExistence(timeout: 5) && isTappable(forward),
+                    AssertTrue(forward.appears(timeout: 5) && isTappable(forward),
                                "\(name): no Next on required \(id) after answering; screen:\n\(app.debugDescription)")
                 }
                 tapForward()
             }
-            AssertTrue(app.staticTexts[UIText.submitted].waitForExistence(timeout: 10), "\(name): survey did not reach Submit")
+            AssertTrue(app.staticTexts[UIText.submitted].appears(timeout: 10), "\(name): survey did not reach Submit")
             finishSurvey()
         }
     }

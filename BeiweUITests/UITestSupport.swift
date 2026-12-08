@@ -61,6 +61,14 @@ enum UIText {
     static let back = "Back"  // ResearchKit AX_BUTTON_BACK
 }
 
+extension XCUIElement {
+    /// waitForExistence polls once per second, so it costs about 1 s even when the element is already there;
+    /// this returns at once in that case and waits only when the element is missing.
+    func appears(timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+}
+
 class SeededSurveyTestCase: XCTestCase {
     var app: XCUIApplication!
 
@@ -69,6 +77,8 @@ class SeededSurveyTestCase: XCTestCase {
         app = XCUIApplication()
         // debug builds keep the screen on with this, so a real test phone never auto-locks mid-run
         app.launchEnvironment["BEIWE_KEEP_SCREEN_ON"] = "1"
+        // debug builds turn UIView animations off with this, so the runner waits less for the app to idle
+        app.launchEnvironment["BEIWE_UITEST_NO_ANIMATIONS"] = "1"
         // the runner pre-grants location; this catches anything else (fires on the next interaction)
         addUIInterruptionMonitor(withDescription: "system alert") { alert in
             for label in ["Allow While Using App", "Allow Once", "Allow", "OK"] where alert.buttons[label].exists {
@@ -121,7 +131,7 @@ class SeededSurveyTestCase: XCTestCase {
 
     func openSurvey(_ surveyKey: String, file: StaticString = #filePath, line: UInt = #line) {
         let cell = surveyCell(surveyKey)
-        XCTAssertTrue(cell.waitForExistence(timeout: 20), "survey not on main screen: \(surveyKey)", file: file, line: line)
+        XCTAssertTrue(cell.appears(timeout: 20), "survey not on main screen: \(surveyKey)", file: file, line: line)
         cell.tap()
     }
 
@@ -141,7 +151,7 @@ class SeededSurveyTestCase: XCTestCase {
         for _ in 0 ... prompts.count + 2 * script.count {
             if wentBack {
                 wentBack = false
-                guard app.staticTexts[prompts[index].text].waitForExistence(timeout: 10) else {
+                guard app.staticTexts[prompts[index].text].appears(timeout: 10) else {
                     XCTFail("Back did not return to \(prompts[index].id); screen:\n\(app.debugDescription)", file: file, line: line)
                     return seen
                 }
@@ -151,7 +161,7 @@ class SeededSurveyTestCase: XCTestCase {
                 let remaining = randomized ? prompts.filter { !seen.contains($0.id) } : Array(prompts[(index + 1)...])
                 let candidates = remaining.map(\.text) + [UIText.submitted]
                 let next = app.staticTexts.matching(NSPredicate(format: "label IN %@", candidates)).firstMatch
-                guard next.waitForExistence(timeout: 10) else {
+                guard next.appears(timeout: 10) else {
                     XCTFail("no next step after \(seen); screen:\n\(app.debugDescription)", file: file, line: line)
                     return seen
                 }
@@ -199,7 +209,7 @@ class SeededSurveyTestCase: XCTestCase {
 
     func tapSkip(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons.matching(NSPredicate(format: "label == %@", UIText.skip)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Skip button; screen:\n\(app.debugDescription)",
+        XCTAssertTrue(button.appears(timeout: 5), "no Skip button; screen:\n\(app.debugDescription)",
                       file: file, line: line)
         button.tap()
     }
@@ -207,7 +217,7 @@ class SeededSurveyTestCase: XCTestCase {
     /// waits for the left step's text to go, so a stale page is never taken for the one Back shows
     func tapSurveyBack(leaving text: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons.matching(NSPredicate(format: "label == %@", UIText.back)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Back button; screen:\n\(app.debugDescription)",
+        XCTAssertTrue(button.appears(timeout: 5), "no Back button; screen:\n\(app.debugDescription)",
                       file: file, line: line)
         button.tap()
         XCTAssertTrue(app.staticTexts[text].waitUntilGone(timeout: 10), "Back did not leave '\(text)'",
@@ -226,7 +236,7 @@ class SeededSurveyTestCase: XCTestCase {
             field.typeText(answer["value"] as! String)
             // the keyboard covers Next; ResearchKit puts a Done toolbar above it (also on the number pad)
             let hide = app.toolbars["Toolbar"].buttons["Done"]
-            if hide.waitForExistence(timeout: 2) {
+            if hide.appears(timeout: 2) {
                 hide.tap()
             }
         case "slider":
@@ -242,7 +252,7 @@ class SeededSurveyTestCase: XCTestCase {
 
     func tapForward(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons.matching(NSPredicate(format: "label IN %@", UIText.forward)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "no forward button; screen:\n\(app.debugDescription)",
+        XCTAssertTrue(button.appears(timeout: 5), "no forward button; screen:\n\(app.debugDescription)",
                       file: file, line: line)
         button.tap()
     }
@@ -250,7 +260,7 @@ class SeededSurveyTestCase: XCTestCase {
     /// Taps Done on the finished step and waits for the main screen to come back.
     func finishSurvey(file: StaticString = #filePath, line: UInt = #line) {
         let done = app.buttons[UIText.done]
-        XCTAssertTrue(done.waitForExistence(timeout: 10), "no Done button", file: file, line: line)
+        XCTAssertTrue(done.appears(timeout: 10), "no Done button", file: file, line: line)
         done.tap()
         XCTAssertTrue(done.waitUntilGone(timeout: 10), "survey did not close", file: file, line: line)
     }
@@ -263,7 +273,7 @@ class SeededSurveyTestCase: XCTestCase {
         openSurvey(surveyKey, file: file, line: line)
         if let label = scenario["first_step_slider_label"] as? String {
             let slider = app.sliders.firstMatch
-            XCTAssertTrue(slider.waitForExistence(timeout: 10), "\(name): no slider on the first step", file: file, line: line)
+            XCTAssertTrue(slider.appears(timeout: 10), "\(name): no slider on the first step", file: file, line: line)
             XCTAssertEqual(slider.label, label, "\(name): slider end values", file: file, line: line)
         }
         let seen = walkSurvey(surveyKey, answers: scenario["answers"] as! [String: [String: Any]], file: file, line: line)

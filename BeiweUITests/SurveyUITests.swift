@@ -18,7 +18,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     func testBasicSurveyAllQuestionTypesSubmits() {
         runScenario("basic_all_question_types")
         // always-available surveys reset and stay listed
-        XCTAssertTrue(surveyCell("basic").waitForExistence(timeout: 10))
+        XCTAssertTrue(surveyCell("basic").appears(timeout: 10))
     }
 
     // MARK: - display logic, numeric free response (NumericLogicTests, DoubleComparisonsTests)
@@ -66,7 +66,7 @@ final class SurveyUITests: SeededSurveyTestCase {
         openSurvey("audio_empty_content")
         // too long for a subscript query (128 character limit)
         let prompt = app.staticTexts.matching(NSPredicate(format: "label == %@", UIText.audioDefaultPrompt)).firstMatch
-        AssertTrue(prompt.waitForExistence(timeout: 10), "no default prompt; screen:\n\(app.debugDescription)")
+        AssertTrue(prompt.appears(timeout: 10), "no default prompt; screen:\n\(app.debugDescription)")
     }
 
     // BS15: slider compare values truncate to Int like choice values; pins the bug, flip the fixture when fixed
@@ -85,14 +85,14 @@ final class SurveyUITests: SeededSurveyTestCase {
         launchSeeded(surveys: ["negative_random_count"])
         openSurvey("negative_random_count")
         let page = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Negative random page")).firstMatch
-        AssertTrue(page.waitForExistence(timeout: 10), "BS16: no survey page after open")
+        AssertTrue(page.appears(timeout: 10), "BS16: no survey page after open")
     }
 
     // BS25: duplicate question ids make ResearchKit throw when the survey opens (old or API-made surveys)
     func testDuplicateQuestionIdsStillOpenSurvey_BS25() {
         launchSeeded(surveys: ["duplicate_ids"])
         openSurvey("duplicate_ids")
-        AssertTrue(app.staticTexts["First page with a duplicated id"].waitForExistence(timeout: 10),
+        AssertTrue(app.staticTexts["First page with a duplicated id"].appears(timeout: 10),
                    "BS25: no first page after open")
     }
 
@@ -101,8 +101,8 @@ final class SurveyUITests: SeededSurveyTestCase {
     func testFirstPageButtonReadsGetStarted_currentBehavior_BS20() {
         launchSeeded(surveys: ["basic"])
         openSurvey("basic")
-        AssertTrue(app.staticTexts["Welcome to the UI basic survey."].waitForExistence(timeout: 10), "first page not shown")
-        AssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 5),
+        AssertTrue(app.staticTexts["Welcome to the UI basic survey."].appears(timeout: 10), "first page not shown")
+        AssertTrue(app.buttons["Get Started"].appears(timeout: 5),
                    "BS20: first page button label changed; screen:\n\(app.debugDescription)")
         AssertFalse(app.buttons["Continue"].exists)
     }
@@ -111,7 +111,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     // accessibility tree (exists == true pins that, flip when fixed)
     func testDisabledCallClinicianButtonIsNotTappable_BS21() {
         launchSeeded(surveys: ["basic"])
-        AssertTrue(surveyCell("basic").waitForExistence(timeout: 20), "main screen did not load")
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Clinician")).firstMatch
         AssertTrue(button.exists, "BS21 current behavior: hidden button still in the accessibility tree")
         AssertFalse(isTappable(button), "BS21: disabled call button is tappable")
@@ -124,14 +124,14 @@ final class SurveyUITests: SeededSurveyTestCase {
         launchSeeded(surveys: ["required_questions"])
         openSurvey("required_questions")
         for (question, choice) in [("Required question one", "Apple"), ("Required question two", "Cherry")] {
-            AssertTrue(app.staticTexts[question].waitForExistence(timeout: 10), "\(question) not shown")
+            AssertTrue(app.staticTexts[question].appears(timeout: 10), "\(question) not shown")
             AssertFalse(isTappable(forwardButton(app)), "\(question): Next shown before an answer")
             app.staticTexts[choice].tap()
-            AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+            AssertTrue(forwardButton(app).appears(timeout: 5) && isTappable(forwardButton(app)),
                        "\(question): no Next after answering; screen:\n\(app.debugDescription)")
             tapForward()
         }
-        AssertTrue(app.staticTexts["End of required survey."].waitForExistence(timeout: 10), "GH75: Next did not advance")
+        AssertTrue(app.staticTexts["End of required survey."].appears(timeout: 10), "GH75: Next did not advance")
     }
 
     /// GH53 (issue #53 steps): Back from an unanswered required question to an answered one must show a working
@@ -141,17 +141,17 @@ final class SurveyUITests: SeededSurveyTestCase {
     func testRequiredQuestionNextButtonAfterBackNavigation_GH53() {
         launchSeeded(surveys: ["required_questions"])
         openSurvey("required_questions")
-        AssertTrue(app.staticTexts["Required question one"].waitForExistence(timeout: 10), "question one not shown")
+        AssertTrue(app.staticTexts["Required question one"].appears(timeout: 10), "question one not shown")
         app.staticTexts["Apple"].tap()
         tapForward()
-        AssertTrue(app.staticTexts["Required question two"].waitForExistence(timeout: 10), "question two not shown")
+        AssertTrue(app.staticTexts["Required question two"].appears(timeout: 10), "question two not shown")
         AssertFalse(isTappable(forwardButton(app)), "question two: Next shown before an answer")
         tapSurveyBack(leaving: "Required question two")
-        AssertTrue(app.staticTexts["Required question one"].waitForExistence(timeout: 10), "Back did not reach question one")
-        AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+        AssertTrue(app.staticTexts["Required question one"].appears(timeout: 10), "Back did not reach question one")
+        AssertTrue(forwardButton(app).appears(timeout: 5) && isTappable(forwardButton(app)),
                    "GH53: no Next on answered question one after Back; screen:\n\(app.debugDescription)")
         tapForward()
-        AssertTrue(app.staticTexts["Required question two"].waitForExistence(timeout: 10),
+        AssertTrue(app.staticTexts["Required question two"].appears(timeout: 10),
                    "GH53: Next after Back did not advance to question two")
     }
 
@@ -161,11 +161,11 @@ final class SurveyUITests: SeededSurveyTestCase {
         launchSeeded(surveys: ["required_back_paths"])
         openSurvey("required_back_paths")
         func on(_ text: String) {
-            AssertTrue(app.staticTexts[text].waitForExistence(timeout: 10), "\(text) not shown")
+            AssertTrue(app.staticTexts[text].appears(timeout: 10), "\(text) not shown")
         }
         func next(_ shown: Bool, _ where_: String, line: UInt = #line) {
             if shown {
-                AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+                AssertTrue(forwardButton(app).appears(timeout: 5) && isTappable(forwardButton(app)),
                            "GH53 \(where_): no Next", line: line)
             } else {
                 AssertFalse(isTappable(forwardButton(app)), "GH53 \(where_): Next shown unanswered", line: line)
@@ -203,19 +203,19 @@ final class SurveyUITests: SeededSurveyTestCase {
         continueAfterFailure = true
         launchSeeded(surveys: ["required_back_paths"])
         openSurvey("required_back_paths")
-        AssertTrue(app.staticTexts["Required back radio one"].waitForExistence(timeout: 10), "rb-1 not shown")
+        AssertTrue(app.staticTexts["Required back radio one"].appears(timeout: 10), "rb-1 not shown")
         app.staticTexts["Alpha"].tap()
-        AssertTrue(forwardButton(app).waitForExistence(timeout: 5), "rb-1: no Next")
+        AssertTrue(forwardButton(app).appears(timeout: 5), "rb-1: no Next")
         let nextPoint = forwardButton(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         app.staticTexts["Beta"].doubleTap()
         nextPoint.tap()
-        AssertTrue(app.staticTexts["Required back slider two"].waitForExistence(timeout: 10), "GH75: fast Next did not advance")
+        AssertTrue(app.staticTexts["Required back slider two"].appears(timeout: 10), "GH75: fast Next did not advance")
         tapSurveyBack(leaving: "Required back slider two")
-        AssertTrue(app.staticTexts["Required back radio one"].waitForExistence(timeout: 10), "rb-1 not shown after Back")
-        AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)), "GH53: no Next after Back")
+        AssertTrue(app.staticTexts["Required back radio one"].appears(timeout: 10), "rb-1 not shown after Back")
+        AssertTrue(forwardButton(app).appears(timeout: 5) && isTappable(forwardButton(app)), "GH53: no Next after Back")
         app.staticTexts["Alpha"].doubleTap()
         nextPoint.tap()
-        AssertTrue(app.staticTexts["Required back slider two"].waitForExistence(timeout: 10), "GH75: Next dead after fast re-answer")
+        AssertTrue(app.staticTexts["Required back slider two"].appears(timeout: 10), "GH75: Next dead after fast re-answer")
     }
 
     /// GH53 checkbox: select, deselect (back to unanswered) and Back/forward over an unanswered required checkbox
@@ -387,7 +387,7 @@ final class SurveyUITests: SeededSurveyTestCase {
         tapForward()
         on("Required timed slider two"); next(false, "rm-2 before leaving")
         let cancel = app.buttons["Cancel"]
-        AssertTrue(cancel.waitForExistence(timeout: 5), "no Cancel button")
+        AssertTrue(cancel.appears(timeout: 5), "no Cancel button")
         cancel.tap()
         AssertTrue(cancel.waitUntilGone(timeout: 10), "survey did not close")
         openSurvey("required_back_timed")
@@ -422,7 +422,7 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required timed slider two")
         setSlider(app.sliders.firstMatch, value: 2); next(true, "rm-2 answered before leaving")
         let cancel = app.buttons["Cancel"]
-        AssertTrue(cancel.waitForExistence(timeout: 5), "no Cancel button")
+        AssertTrue(cancel.appears(timeout: 5), "no Cancel button")
         cancel.tap()
         AssertTrue(cancel.waitUntilGone(timeout: 10), "survey did not close")
         openSurvey("required_back_timed")
@@ -452,7 +452,7 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required back slider two"); next(false, "rb-2 after cancelled swipe, unanswered")
         setSlider(app.sliders.firstMatch, value: 3); next(true, "rb-2 answered")
         tapForward()
-        AssertTrue(app.staticTexts["Required back radio three"].waitForExistence(timeout: 6),
+        AssertTrue(app.staticTexts["Required back radio three"].appears(timeout: 6),
                    "GH53/BS29: Next did not advance after a cancelled back swipe")
     }
 
@@ -468,7 +468,7 @@ final class SurveyUITests: SeededSurveyTestCase {
         on("Required question two"); next(false, "rq-2 after cancelled swipe, unanswered")
         app.staticTexts["Cherry"].tap(); next(true, "rq-2 answered")
         tapForward()
-        AssertTrue(app.staticTexts["End of required survey."].waitForExistence(timeout: 6),
+        AssertTrue(app.staticTexts["End of required survey."].appears(timeout: 6),
                    "GH53/BS29: Next did not advance after a cancelled back swipe")
     }
 
@@ -544,16 +544,16 @@ final class SurveyUITests: SeededSurveyTestCase {
     func testCancelOnLastQuestionKeepsSurveyListed_GH73() {
         launchSeeded(surveys: ["cancel_last_question"], activeSurveyKeys: ["cancel_last_question"])
         openSurvey("cancel_last_question")
-        AssertTrue(app.staticTexts["Intro page of the cancel survey."].waitForExistence(timeout: 10), "intro not shown")
+        AssertTrue(app.staticTexts["Intro page of the cancel survey."].appears(timeout: 10), "intro not shown")
         tapForward()
-        AssertTrue(app.staticTexts["Last question before submit"].waitForExistence(timeout: 10), "last question not shown")
+        AssertTrue(app.staticTexts["Last question before submit"].appears(timeout: 10), "last question not shown")
         answer(["type": "choice", "values": ["Left"]])
         let cancel = app.buttons["Cancel"]
-        AssertTrue(cancel.waitForExistence(timeout: 5), "no Cancel button")
+        AssertTrue(cancel.appears(timeout: 5), "no Cancel button")
         cancel.tap()
         AssertTrue(cancel.waitUntilGone(timeout: 10), "survey did not close")
         AssertFalse(app.staticTexts[UIText.submitted].exists, "GH73: finished card shown after cancel")
-        AssertTrue(surveyCell("cancel_last_question").waitForExistence(timeout: 10), "GH73: survey left the list after cancel")
+        AssertTrue(surveyCell("cancel_last_question").appears(timeout: 10), "GH73: survey left the list after cancel")
     }
 
     // MARK: - survey list after submit
@@ -577,12 +577,12 @@ final class SurveyUITests: SeededSurveyTestCase {
     // MARK: - GH53 helpers
 
     private func on(_ text: String, line: UInt = #line) {
-        AssertTrue(app.staticTexts[text].waitForExistence(timeout: 10), "\(text) not shown; screen:\n\(app.debugDescription)", line: line)
+        AssertTrue(app.staticTexts[text].appears(timeout: 10), "\(text) not shown; screen:\n\(app.debugDescription)", line: line)
     }
 
     private func next(_ shown: Bool, _ place: String, line: UInt = #line) {
         if shown {
-            AssertTrue(forwardButton(app).waitForExistence(timeout: 5) && isTappable(forwardButton(app)),
+            AssertTrue(forwardButton(app).appears(timeout: 5) && isTappable(forwardButton(app)),
                        "GH53 \(place): no Next", line: line)
         } else {
             AssertFalse(isTappable(forwardButton(app)), "GH53 \(place): Next shown unanswered", line: line)
@@ -607,7 +607,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     /// ResearchKit puts a Done toolbar above the keyboard (also on the number pad)
     private func hideKeyboard() {
         let done = app.toolbars["Toolbar"].buttons["Done"]
-        if done.waitForExistence(timeout: 2) {
+        if done.appears(timeout: 2) {
             done.tap()
         }
     }
