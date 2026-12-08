@@ -45,6 +45,7 @@ If there is an event that results in a change to a survey's _content_ when that 
   - The button may have moved in the sort order, it should probably move to the top.
   - Tapping on the button should open the new version of the survey.
 
+
 ### SR4. Other Failure Modes:
 Survey answers are saved only when the participant safely stops the survey.
 - If the app is lost while a survey is open (pushed out of memory, crashes, or intentional
@@ -54,6 +55,28 @@ Survey answers are saved only when the participant safely stops the survey.
   - It was tried on iOS: the extra database reads and writes made the app crash constantly, so it
     was rolled back and database access was minimized across the app (see HLC2).
 - See HLC2.
+
+
+### SR5. Duplicate survey events
+- If a survey event arrives whose notification ids have all already been applied to that survey...
+  - We are trying to solve the problem of taking a duplicate of a survey, for example if the
+    participant is offline and receives multiple and they are out of order, or if the participant
+    takes a survey off a timer and then receives a push notification for the same survey event.
+  - These features are being improved and built, they are imperfect, create issues to track
+    problems in the existing designs or proposals and include solutions in those issues.
+- The app should do nothing for that survey:
+  - no saved state is cleared.
+  - no tracking is changed.
+  - Survey notifications without notification ids cannot be recognized as duplicates and are treated as new.
+    - The server should be updated/fixed to always include the ids.
+    - Manual push notifications should be fixed to include ids.
+- The app in version 2.5.13 does not conform to this rule.
+
+
+### SR6. New survey event and ID comes in while that survey is available but has not been started
+- The result is that the participant has "missed" the survey with the old id, so the next time
+  they take a survey it will be with the new id.
+- If a survey notification that was skipped is later received again, it will be ignored again.
 
 
 ## Extreme Failure Rules
