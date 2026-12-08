@@ -79,6 +79,10 @@ class SeededSurveyTestCase: XCTestCase {
         app.launchEnvironment["BEIWE_KEEP_SCREEN_ON"] = "1"
         // debug builds turn UIView animations off with this, so the runner waits less for the app to idle
         app.launchEnvironment["BEIWE_UITEST_NO_ANIMATIONS"] = "1"
+        // dev-only strip + QR: forwarded from the runner env (uij/un8) only when set, default suites are unchanged
+        for key in ["BEIWE_TEST_INDICATOR", "BEIWE_TEST_JOB"] {
+            if let value = ProcessInfo.processInfo.environment[key] { app.launchEnvironment[key] = value }
+        }
         // the runner pre-grants location; this catches anything else (fires on the next interaction)
         addUIInterruptionMonitor(withDescription: "system alert") { alert in
             for label in ["Allow While Using App", "Allow Once", "Allow", "OK"] where alert.buttons[label].exists {
