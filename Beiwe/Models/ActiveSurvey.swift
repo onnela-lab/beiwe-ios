@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import ObjectMapper
 
@@ -55,7 +56,7 @@ class ActiveSurvey: Mappable {
         }
         
         // set up the step ordering (shuffle if the steps are shuffled)
-        var steps = [Int](0 ..< survey.questions.count)
+        var steps = [Int](0 ..< survey.uniqueQuestions.count)
         if survey.randomize {
             _ = shuffle(&steps) // (shuffle returns the list for chaining but is in-place)
         }
@@ -88,13 +89,15 @@ func randomQuestionSelection(questionIds: [String], memory: [String], count: Int
 func questionOrderOnOpen(activeSurvey: ActiveSurvey, survey: Survey, study: Study?,
                          shuffle: (Int) -> [Int] = { Array(0 ..< $0).shuffled() }) -> [Int] {
     return SurveyLock.with {
-        if let order = activeSurvey.stepOrder {
+        let questions = survey.uniqueQuestions
+        // a stored order from before the dedup (BS25) can point past the shorter list: draw again
+        if let order = activeSurvey.stepOrder, QuestionIdLogic.isStepOrderValid(order, questionCount: questions.count) {
             return order
         }
-        var order = Array(0 ..< survey.questions.count)
+        var order = Array(0 ..< questions.count)
         if survey.randomize && survey.randomizeWithMemory {
             let memory = survey.surveyId.flatMap { study?.surveyQuestionMemory[$0] } ?? []
-            let draw = randomQuestionSelection(questionIds: survey.questions.map { $0.questionId }, memory: memory,
+            let draw = randomQuestionSelection(questionIds: questions.map { $0.questionId }, memory: memory,
                                                count: survey.numberOfRandomQuestions, shuffle: shuffle)
             order = draw.indices
             if let surveyId = survey.surveyId {
@@ -112,8 +115,8 @@ func displayedQuestionCount(survey: Survey, stepOrder: [Int]) -> Int {
         let n = survey.numberOfRandomQuestions ?? 0
         return n > 0 ? min(stepOrder.count, n) : stepOrder.count
     }
-    guard survey.randomize else { return survey.questions.count }
+    guard survey.randomize else { return survey.uniqueQuestions.count }
     // 0 means all, like Android's shuffleJSONArray; Survey's mapping turns negative into nil (BS16)
     let n = survey.numberOfRandomQuestions ?? 0
-    return n == 0 ? survey.questions.count : min(survey.questions.count, n)
+    return n == 0 ? survey.uniqueQuestions.count : min(survey.uniqueQuestions.count, n)
 }

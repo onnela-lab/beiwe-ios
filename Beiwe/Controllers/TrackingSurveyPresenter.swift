@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import ObjectMapper
 import ResearchKit
@@ -71,7 +72,8 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         self.stepOrder = stepOrder
         
         // make a question id lookup dict of question types, we need it for question logic
-        let questions: [GenericSurveyQuestion] = survey.questions
+        // duplicate ids cut (BS25), same list the step order indexes into
+        let questions: [GenericSurveyQuestion] = survey.uniqueQuestions
         for question in questions {
             self.questionIdToQuestion[question.questionId] = question
         }
@@ -80,6 +82,15 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         let numQuestions = displayedQuestionCount(survey: survey, stepOrder: stepOrder)
         
         super.init() /// cannot call self.method until we init....
+        
+        // one line per dropped copy; the survey still opens (ORKOrderedTask throws on duplicate step ids)
+        for droppedId in survey.droppedQuestionIds {
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "survey_duplicate_question_id",
+                msg: "dropped later question with duplicate or reserved id: \(droppedId)",
+                d1: "survey_id: \(surveyId)"
+            )
+        }
         
         // setup the questions
         self.setupQuestionSteps(questions, numQuestions)
@@ -116,7 +127,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         }
         
         // set up the finish-survey step
-        let finishStep = ORKInstructionStep(identifier: "finished")
+        let finishStep = ORKInstructionStep(identifier: QuestionIdLogic.finishStepId)
         finishStep.title = NSLocalizedString("survey_completed", comment: "")
         finishStep.text = StudyManager.sharedInstance.currentStudy?.studySettings?.submitSurveySuccessText
         questionSteps.append(finishStep)
@@ -400,7 +411,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
               let patientId = StudyManager.sharedInstance.currentStudy?.patientId else {
             return
         }
-        guard survey.questions.count > 0 else {
+        guard survey.uniqueQuestions.count > 0 else {
             return
         }
         
@@ -424,7 +435,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         
         // store the questions line by line
         for i in 0 ..< numQuestions {
-            let question: GenericSurveyQuestion = survey.questions[self.stepOrder[i]]
+            let question: GenericSurveyQuestion = survey.uniqueQuestions[self.stepOrder[i]]
             var data: [String] = [question.questionId]
             let (questionType, optionsString, answersString) = self.getQuestionResponse(question)
             data.append(questionType)
@@ -500,7 +511,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         // the isEnabled and isHidden properties for the continue and skip buttons are both os version blocked
         // (16 and 15, respectively) .... and isenabled doesn't do anything?
         
-        if identifier != "finished", let question = questionIdToQuestion[identifier] {
+        if identifier != QuestionIdLogic.finishStepId, let question = questionIdToQuestion[identifier] {
             // print("handleRequiredQuestion... question id \(identifier)")
             // InformationText questions cannot be required and do not have skip buttons.
             if question.required && question.questionType != SurveyQuestionType.InformationText {
@@ -679,7 +690,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
             self.handleRequiredQuestion(stepViewController, identifier)
             
             switch identifier {
-            case "finished":
+            case QuestionIdLogic.finishStepId:
                 // executed when the card with the finished survey button is _loaded_ - not when the done button is pressed
                 // ... but this code does not actually clear the survey, even though it submits it.
                 self.addTimingsEvent("submitted", question: nil)

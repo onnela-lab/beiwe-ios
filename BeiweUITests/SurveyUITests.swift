@@ -89,12 +89,16 @@ final class SurveyUITests: SeededSurveyTestCase {
         AssertTrue(page.appears(timeout: 10), "BS16: no survey page after open")
     }
 
-    // BS25: duplicate question ids make ResearchKit throw when the survey opens (old or API-made surveys)
+    // BS25: duplicate question ids made ResearchKit throw when the survey opened (old or API-made surveys); the
+    // first copy is kept and the later copy is dropped, so Next goes straight to the last page
     func testDuplicateQuestionIdsStillOpenSurvey_BS25() {
         launchSeeded(surveys: ["duplicate_ids"])
         openSurvey("duplicate_ids")
         AssertTrue(app.staticTexts["First page with a duplicated id"].appears(timeout: 10),
                    "BS25: no first page after open")
+        tapForward()
+        AssertTrue(app.staticTexts["End of duplicate id survey."].appears(timeout: 10),
+                   "BS25: duplicate copy not dropped; screen:\n\(app.debugDescription)")
     }
 
     // BS20: stepViewControllerWillAppear tries to rename the first page button to "Continue" but it still reads
