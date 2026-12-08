@@ -60,6 +60,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         self.lastAppStart = Date()
+        Ephemerals.lastAppStart = AppDelegateLogic.startTimeText(self.lastAppStart, timeZone: TimeZone.current)
         
         self.startKeepScreenOn()
         // UI tests set this so transitions do not add to XCUITest's wait-for-idle and event times (same gate as
@@ -221,8 +222,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     /// Run this function once at app boot and it will rerun itself every minute,
     /// updating some stored values that are in turn reported to the server.
     func deviceInfoUpdateLoop() {
-        Ephemerals.lastAppStart = self.currentTimestamp
-        
         // This takes an amount of time to run / must be run ~asynchronously
         UNUserNotificationCenter.current().getNotificationSettings(completionHandler: { settings in
             Ephemerals.notification_permission = switch settings.authorizationStatus {
