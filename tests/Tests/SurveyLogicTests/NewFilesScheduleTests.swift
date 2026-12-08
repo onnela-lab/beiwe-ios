@@ -26,4 +26,24 @@ class NewFilesScheduleTests: XCTestCase {
         AssertEqual(TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: Date(timeIntervalSince1970: 0), intervalSeconds: 60),
                     Date(timeIntervalSince1970: 1_700_000_060))
     }
+
+    // BD28: clock moved back, a schedule far beyond one interval must rotate now instead of waiting out the jump
+    func testScheduleFarBeyondOneIntervalIsDue() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let next = TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: Date(timeIntervalSince1970: 1_000 + 901), intervalSeconds: 900)
+        AssertEqual(next, Date(timeIntervalSince1970: 1_900))
+    }
+
+    // BD28 boundary: a normal run stores exactly now + interval, that must keep waiting (clock sane, unchanged)
+    func testScheduleExactlyOneIntervalAheadIsNotDue() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        AssertNil(TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: Date(timeIntervalSince1970: 1_900), intervalSeconds: 900))
+    }
+
+    // BD28: a year-ahead schedule (clock set forward, then corrected) is the CR8 case
+    func testScheduleAYearAheadIsDue() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let next = TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: Date(timeIntervalSince1970: 1_700_000_000 + 365 * 86_400), intervalSeconds: 900)
+        AssertEqual(next, Date(timeIntervalSince1970: 1_700_000_900))
+    }
 }
