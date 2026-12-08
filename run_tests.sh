@@ -6,17 +6,17 @@
 
 # Clear stale generated copies (ignored, untracked) from before logic moved to BeiweCore; they
 # can shadow or conflict with BeiweCore symbols. Tracked files (Mocks, ModelStubs) are kept.
-D=tests/Sources/SurveyQuestionDisplayLogic
+D=tests/Sources/AppSourceCopies
 for f in "$D"/*.swift; do
     [ -e "$f" ] && ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 && rm -f "$f"
 done
 rm -f "$D"/Models/*.swift
 
-{ echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift
-mkdir -p tests/Sources/SurveyQuestionDisplayLogic/Models
-cp Beiwe/Models/*.swift tests/Sources/SurveyQuestionDisplayLogic/Models/
-{ echo "import Foundation"; echo "import ObjectMapper"; sed -n "/^\\/\\/ BEGIN modelTransforms/,/^\\/\\/ END modelTransforms/p" Beiwe/Util/MiscHelpers.swift; } > tests/Sources/SurveyQuestionDisplayLogic/Models/ModelTransforms.swift
-{ echo "import Foundation"; cat Beiwe/Models/GenericSurveyQuestion.swift; } > tests/Sources/SurveyQuestionDisplayLogic/Models/GenericSurveyQuestion.swift  # needs Foundation under SwiftPM
+{ echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/AppSourceCopies/activeSurveyReplacement.swift
+mkdir -p tests/Sources/AppSourceCopies/Models
+cp Beiwe/Models/*.swift tests/Sources/AppSourceCopies/Models/
+{ echo "import Foundation"; echo "import ObjectMapper"; sed -n "/^\\/\\/ BEGIN modelTransforms/,/^\\/\\/ END modelTransforms/p" Beiwe/Util/MiscHelpers.swift; } > tests/Sources/AppSourceCopies/Models/ModelTransforms.swift
+{ echo "import Foundation"; cat Beiwe/Models/GenericSurveyQuestion.swift; } > tests/Sources/AppSourceCopies/Models/GenericSurveyQuestion.swift  # needs Foundation under SwiftPM
 
 mkdir -p tests/Sources/AppEncryption tests/Sources/SwiftyRSA/Pod
 cp Beiwe/Util/Crypto.swift Beiwe/Util/Encryption.swift tests/Sources/AppEncryption/

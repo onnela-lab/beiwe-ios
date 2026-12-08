@@ -1,6 +1,6 @@
 import XCTest
 import BeiweCore
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 /// source: BeiweCore/Sources/BeiweCore/LeftBehindFiles.swift (the app calls the same code)
 class LeftBehindFilesTests: XCTestCase {

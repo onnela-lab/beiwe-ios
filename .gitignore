@@ -4,13 +4,13 @@ UserInterfaceState.xcuserstate
 xcuserdata/
 #Podfile.lock
 Pods/
-tests/Sources/SurveyQuestionDisplayLogic/Models/
-tests/Sources/SurveyQuestionDisplayLogic/ModelTransforms.swift
-tests/Sources/SurveyQuestionDisplayLogic/isoStringToTimeInterval.swift
-tests/Sources/SurveyQuestionDisplayLogic/leftBehindFiles.swift
-tests/Sources/SurveyQuestionDisplayLogic/fileCountCache.swift
-tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift
-tests/Sources/SurveyQuestionDisplayLogic/gpsFuzz.swift
+tests/Sources/AppSourceCopies/Models/
+tests/Sources/AppSourceCopies/ModelTransforms.swift
+tests/Sources/AppSourceCopies/isoStringToTimeInterval.swift
+tests/Sources/AppSourceCopies/leftBehindFiles.swift
+tests/Sources/AppSourceCopies/fileCountCache.swift
+tests/Sources/AppSourceCopies/activeSurveyReplacement.swift
+tests/Sources/AppSourceCopies/gpsFuzz.swift
 Private/*
 
 # Firebase Cloud Messaging credentials & configuration file

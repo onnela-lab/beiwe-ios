@@ -1,6 +1,6 @@
 import XCTest
 import BeiweCore
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 // MARK: helpers
 

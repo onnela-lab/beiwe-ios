@@ -1,6 +1,6 @@
 import XCTest
 import BeiweCore
-import SurveyQuestionDisplayLogic
+import AppSourceCopies
 
 
 typealias Result = ORKResult

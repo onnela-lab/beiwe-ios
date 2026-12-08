@@ -1,6 +1,6 @@
 import XCTest
 import ObjectMapper
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 // MARK: helpers
 

@@ -1,6 +1,6 @@
 import XCTest
 import ObjectMapper
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 /// BS4: a completed trigger-on-first-download survey must stay hidden when the downloaded definition changes.
 class ActiveSurveyReplacementTests: XCTestCase {

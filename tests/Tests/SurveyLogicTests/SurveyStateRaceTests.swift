@@ -1,6 +1,6 @@
 import XCTest
 import ObjectMapper
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 /// BS12: survey state on Study is touched from main, network callbacks and the heartbeat queue.
 /// Run under Thread Sanitizer with `./run_tests.sh --tsan`.

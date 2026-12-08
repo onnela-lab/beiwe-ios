@@ -1,6 +1,6 @@
 import XCTest
 import BeiweCore
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 /// source: BeiweCore/Sources/BeiweCore/IsoStringToTimeInterval.swift (the app calls the same code)
 /// The default time zone is set to New York to mimic a New York phone.

@@ -1,6 +1,6 @@
 import XCTest
 import ObjectMapper
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 private func loadSurveys() -> [Survey] {
     Mapper<Survey>().mapArray(JSONObject: loadFixture("survey_download_payload"))!

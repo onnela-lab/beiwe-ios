@@ -13,9 +13,9 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "SurveyQuestionDisplayLogic",
+            name: "AppSourceCopies",
             dependencies: ["ObjectMapper", "BeiweCore"],
-            path: "Sources/SurveyQuestionDisplayLogic"
+            path: "Sources/AppSourceCopies"
         ),
         // Pods/SwiftyRSA/Source copied into Pod/ by run_tests.sh, plus MacOSSecKeyLegacy.swift
         .target(
@@ -30,7 +30,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SurveyLogicTests",
-            dependencies: ["SurveyQuestionDisplayLogic", "AppEncryption", "BeiweCore"],
+            dependencies: ["AppSourceCopies", "AppEncryption", "BeiweCore"],
             path: "Tests",
             resources: [.copy("SurveyLogicTests/Fixtures")]
         ),

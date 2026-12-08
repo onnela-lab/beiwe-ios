@@ -1,6 +1,6 @@
 import XCTest
 import BeiweCore
-@testable import SurveyQuestionDisplayLogic
+@testable import AppSourceCopies
 
 // source: BeiweCore/Sources/BeiweCore/GpsFuzz.swift (the app calls the same code). BD2: offsets must exist whenever fuzzing is on.
 
