@@ -58,14 +58,24 @@ public enum TimerManagerLogic {
     /// Due is strictly after the scheduled time, so a tick exactly on it waits one more tick.
     /// The next time counts from `now`, not from the old schedule, so late ticks shift the schedule (same drift as the service toggle, BD12).
     public static func nextNewFilesTimeIfDue(now: Date, scheduledAt: Date, intervalSeconds: Int) -> Date? {
-        // BD28: a schedule further than one interval ahead means the clock moved back, rotate now
+        return nextPeriodicTimeIfDue(now: now, scheduledAt: scheduledAt, intervalSeconds: Double(intervalSeconds))
+    }
+
+    /// When the survey availability refresh (updateActiveSurveys) runs again. Returns the next refresh time if one is due now, nil if not.
+    /// Same rule as the file rotation (BD29): due strictly after the scheduled time, or when the schedule is further than one interval ahead.
+    public static func nextSurveyAvailabilityTimeIfDue(now: Date, scheduledAt: Date, intervalSeconds: Double) -> Date? {
+        return nextPeriodicTimeIfDue(now: now, scheduledAt: scheduledAt, intervalSeconds: intervalSeconds)
+    }
+
+    /// Shared by BD28 and BD29: a schedule further than one interval ahead means the clock moved back, run now.
+    private static func nextPeriodicTimeIfDue(now: Date, scheduledAt: Date, intervalSeconds: Double) -> Date? {
         let farFuture = isFarFuture(
-            now: now.timeIntervalSince1970, next: scheduledAt.timeIntervalSince1970, intervalSeconds: Double(intervalSeconds)
+            now: now.timeIntervalSince1970, next: scheduledAt.timeIntervalSince1970, intervalSeconds: intervalSeconds
         )
         guard now > scheduledAt || farFuture else {
             return nil
         }
-        return Date(timeIntervalSince1970: now.timeIntervalSince1970 + Double(intervalSeconds))
+        return Date(timeIntervalSince1970: now.timeIntervalSince1970 + intervalSeconds)
     }
 
     /// Next on/off step of one data service. The new toggle time counts from `now`, not from the old toggle time, so the

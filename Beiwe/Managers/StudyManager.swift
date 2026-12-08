@@ -587,9 +587,7 @@ class StudyManager {
         let seconds_since_prior = Date().timeIntervalSince1970 - Ephemerals.lastHeartbeat
         // print("heartbeat - seconds since prior heartbeat: \(seconds_since_prior)")
         
-        // we allow 1 second of earliness to account for the case of us being at 299.999 seconds
-        // which would otherwise result in 1 2*HEARTBEAT_INTERVAL periodicity.
-        if seconds_since_prior < (Constants.HEARTBEAT_INTERVAL - 1) { return }
+        if !HeartbeatLogic.heartbeatDue(secondsSincePrior: seconds_since_prior, intervalSeconds: Constants.HEARTBEAT_INTERVAL) { return }
         
         // update the timer and send
         Ephemerals.lastHeartbeat = Date().timeIntervalSince1970

@@ -22,6 +22,13 @@ public enum AppDelegateLogic {
         return PasswordCheckResult(passwordToStore: nil, passwordMatches: entered == stored)
     }
 
+    /// Whether the participant is logged out on return to the foreground: the login expired when
+    /// `enteredBackground + seconds` is strictly before `now`. A `now` earlier than `enteredBackground` means the clock was
+    /// set back while backgrounded (BD35): that counts as expired, so a clock change cannot bypass the lock.
+    public static func autoLogoutDue(enteredBackground: Date, now: Date, seconds: Double) -> Bool {
+        return now < enteredBackground || enteredBackground.addingTimeInterval(seconds) < now
+    }
+
     /// Converts an ISO-style time string to a TimeInterval (seconds since 1970).
     /// Used in one place where the was a DST gap that could cause a crash.
     /// Forces utc on instances where there is no timezone indicator.

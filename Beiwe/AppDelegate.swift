@@ -344,9 +344,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
             let settings = study.studySettings
         {
             if self.isLoggedIn {
-                let loginExpires = timeEnteredBackground.addingTimeInterval(Double(settings.secondsBeforeAutoLogout))
-                // old incomprehensible code for identifying if the logout timer has passed. It works, just leave it
-                if loginExpires.compare(Date()) == ComparisonResult.orderedAscending {
+                if AppDelegateLogic.autoLogoutDue(
+                    enteredBackground: timeEnteredBackground, now: Date(), seconds: Double(settings.secondsBeforeAutoLogout)
+                ) {
                     self.isLoggedIn = false
                     self.transitionToLoadedAppState()
                 }
