@@ -109,7 +109,7 @@ class TimerManager {
     }
     
     func checkDataCollectionServicesToggleLogic(_ now: Date) {
-        if now > self.nextDataServicesCheck {
+        if TimerManagerLogic.dataServicesCheckDue(now: now, nextCheck: self.nextDataServicesCheck, tickSeconds: DATA_COLLECTION_TIMER_INVERVAL) {
             self.nextDataServicesCheck = self.runDataCollectionServicesToggleLogic(now)
         }
     }
