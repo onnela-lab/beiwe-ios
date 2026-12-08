@@ -448,7 +448,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     /// GH53/BS29 swipe-back, cancelled on an unanswered required slider: after answering, Next shows and advances.
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testRequiredSliderCancelledSwipeBackThenAnswerNextWorks_GH53() {
-        launchSeeded(surveys: ["required_back_paths"])
+        launchSeeded(surveys: ["required_back_paths"], animations: true)
         openSurvey("required_back_paths")
         on("Required back radio one")
         app.staticTexts["Alpha"].tap(); tapForward()
@@ -464,7 +464,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     /// GH53/BS29 swipe-back, cancelled on an unanswered required radio: same as the slider case, radio answer.
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testRequiredRadioCancelledSwipeBackThenAnswerNextWorks_GH53() {
-        launchSeeded(surveys: ["required_questions"])
+        launchSeeded(surveys: ["required_questions"], animations: true)
         openSurvey("required_questions")
         on("Required question one")
         app.staticTexts["Apple"].tap(); tapForward()
@@ -481,7 +481,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testRequiredCancelledSwipeBackOnAnsweredQuestionKeepsNext_GH53() {
         continueAfterFailure = true
-        launchSeeded(surveys: ["required_back_paths"])
+        launchSeeded(surveys: ["required_back_paths"], animations: true)
         openSurvey("required_back_paths")
         on("Required back radio one")
         app.staticTexts["Alpha"].tap(); tapForward()
@@ -501,7 +501,7 @@ final class SurveyUITests: SeededSurveyTestCase {
     /// GH53 control: the same cancelled swipe on an optional slider; answering then Next advances.
     /// No unit test: `TrackingSurveyPresenter` is UIKit/ResearchKit bound and not factored for tests.
     func testOptionalSliderCancelledSwipeBackThenAnswerAdvances_GH53() {
-        launchSeeded(surveys: ["optional_back_slider"])
+        launchSeeded(surveys: ["optional_back_slider"], animations: true)
         openSurvey("optional_back_slider")
         on("Optional slider radio one")
         app.staticTexts["Alpha"].tap(); tapForward()
