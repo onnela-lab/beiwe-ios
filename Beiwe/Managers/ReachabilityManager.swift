@@ -8,24 +8,34 @@ let reachability_headers = [
     "event",
 ]
 
-/// Uses NWPathMonitor to provide a network-available status monitor - kinda.
+extension Notification.Name {
+    /// Posted when the network changes to a usable state (wifi or cellular) from another state, not at launch.
+    static let networkBecameAvailable = Notification.Name("org.beiwe.networkBecameAvailable")
+}
+
+/// Uses NWPathMonitor to provide the current network state (wifi / cellular / unreachable).
 ///
-/// Integrates with (the most recently instantiated) ReachabilityManager to provide a hook
-/// for recording that data stream.
+/// Integrates with the most recently attached ReachabilityManager to record that data stream.
+/// Path updates, attach and detach all run on BACKGROUND_DEVICE_INFO_FAST_QUEUE (one serial queue), so the row logic
+/// needs no lock; only the published state is read from other threads.
 class NetworkAccessMonitor {
     static let monitor = NWPathMonitor()
-    static var reachabilityManager: ReachabilityManager?
-    
-    // this is always returned as true by NWPathMonitor? attribute is currently unused.
-    static var network_active = true
-    
-    // network_cellular is intended to be used across the app whenever there in operation
-    // that needs to know when the device is on a cellular data connection.
-    static var network_cellular = false // true when wifi is off
 
-    // tracking for writes
-    static var first_run = true
-    static var prior_cellular_status = false
+    // only touched on BACKGROUND_DEVICE_INFO_FAST_QUEUE
+    private static var reachabilityManager: ReachabilityManager?
+    /// what this launch last wrote to the stream, nil = nothing yet
+    private static var lastRecorded: NetworkState?
+
+    // nil until the first path update: no row and no upload from a guess
+    private static let stateLock = NSLock()
+    private static var seenState: NetworkState?
+
+    /// the state for the upload gate and the heartbeat; unreachable until the first path update
+    static var state: NetworkState {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return seenState ?? .unreachable
+    }
 
     /// our static init function (I believe this has to be called from on the main thread.)
     static func start_monitor() {
@@ -37,30 +47,48 @@ class NetworkAccessMonitor {
         self.monitor.start(queue: BACKGROUND_DEVICE_INFO_FAST_QUEUE)
     }
     
-    // the callback for the NWPathMonitor
+    // the callback for the NWPathMonitor, runs on BACKGROUND_DEVICE_INFO_FAST_QUEUE
     static func pathUpdateHandler(_ update: NWPath) {
-        // update status, write to reachability
-        NetworkAccessMonitor.network_active = update.status == .satisfied ? true : false
-        NetworkAccessMonitor.network_cellular = update.isExpensive ? true : false
-        NetworkAccessMonitor.conditional_record_reachability()
-        NetworkAccessMonitor.prior_cellular_status = NetworkAccessMonitor.network_cellular
-    }
-    
-    static func conditional_record_reachability() {
-        // write the current status if it just changed or on first run.
-        if let state = ReachabilityManagerLogic.reachabilityStateToRecord(isFirstRun: first_run, isCellular: network_cellular, priorIsCellular: prior_cellular_status) {
-            if let reachabilityManager = reachabilityManager {
-                // we used to have the abilite to identify no network connectivity, "unreachable"
-                // but that is gone now because it is incredibly difficult unless you make a network
-                // connection to test it.
-                let data: [String] = [
-                    String(Int64(Date().timeIntervalSince1970 * 1000)),
-                    state,
-                ]
-                reachabilityManager.dataStorage.store(data)
-            }
-            first_run = false
+        let new = ReachabilityManagerLogic.networkState(isSatisfied: update.status == .satisfied, isExpensive: update.isExpensive)
+        stateLock.lock()
+        let old = seenState
+        seenState = new
+        stateLock.unlock()
+        record_if_changed()
+        if ReachabilityManagerLogic.networkCameUp(from: old, to: new) {
+            // observers must not block this queue
+            NotificationCenter.default.post(name: .networkBecameAvailable, object: nil)
         }
+    }
+
+    /// A manager starts collecting (fresh registration, resume after a pause): write the state it missed, if any.
+    static func attach(_ manager: ReachabilityManager) {
+        BACKGROUND_DEVICE_INFO_FAST_QUEUE.async {
+            reachabilityManager = manager
+            record_if_changed()
+        }
+    }
+
+    /// `forgetLastRecorded`: the stream ended (study over), so the next one starts with a row again.
+    static func detach(forgetLastRecorded: Bool = false) {
+        BACKGROUND_DEVICE_INFO_FAST_QUEUE.async {
+            reachabilityManager = nil
+            if forgetLastRecorded { lastRecorded = nil }
+        }
+    }
+
+    // write the current state if it differs from the last row written; lastRecorded moves only when a row was stored
+    private static func record_if_changed() {
+        guard let reachabilityManager = reachabilityManager else { return }
+        stateLock.lock()
+        let current = seenState
+        stateLock.unlock()
+        guard let row = ReachabilityManagerLogic.reachabilityStateToRecord(state: current, lastRecorded: lastRecorded) else { return }
+        reachabilityManager.dataStorage.store([
+            String(Int64(Date().timeIntervalSince1970 * 1000)),
+            row,
+        ])
+        lastRecorded = current
     }
 }
 
@@ -78,21 +106,21 @@ class ReachabilityManager: DataServiceProtocol {
     /// protocol function
     func initCollecting() -> Bool {
         // reachability doesn't use timers, just turn it on.
-        NetworkAccessMonitor.reachabilityManager = self
+        NetworkAccessMonitor.attach(self)
         return true
     }
 
     /// protocol function
     func startCollecting() {
         // print("Turning \(self.storeType) collection on")
-        NetworkAccessMonitor.reachabilityManager = self
+        NetworkAccessMonitor.attach(self)
         AppEventManager.sharedInstance.logAppEvent(event: "reachability_on", msg: "Reachability collection on")
     }
 
     /// protocol function
     func pauseCollecting() {
         // print("Pausing \(self.storeType) collection")
-        NetworkAccessMonitor.reachabilityManager = nil
+        NetworkAccessMonitor.detach()
         AppEventManager.sharedInstance.logAppEvent(event: "reachability_off", msg: "Reachability collection off")
     }
 
@@ -100,6 +128,7 @@ class ReachabilityManager: DataServiceProtocol {
     func finishCollecting() {
         // print("Finishing \(self.storeType) collection")
         self.pauseCollecting()
+        NetworkAccessMonitor.detach(forgetLastRecorded: true)
         self.dataStorage.reset()
     }
     

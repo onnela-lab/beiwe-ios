@@ -15,9 +15,13 @@ public enum UploadAttemptOutcome: Equatable {
 
 public struct PersistentActionsDue {
     public let checkForSurveys: Bool
-    /// Due and allowed: the next-upload time still moves when an upload is due but blocked by cellular.
+    /// Due by time only, whatever the network says.
     public let uploadIsDue: Bool
+    /// Due and the network allows it: the pass starts.
     public let uploadNow: Bool
+    /// The next-upload time and the save move only with a started pass; a pass skipped for the network stays due,
+    /// so the next timer tick and a network change retry it.
+    public let advanceUploadSchedule: Bool
     public let updateDeviceSettings: Bool
 }
 
@@ -66,15 +70,27 @@ public enum StudyManagerLogic {
         nextUploadCheck: Int64?,
         nextDeviceSettingsCheck: Int64?,
         uploadOverCellular: Bool,
-        onCellular: Bool
+        networkState: NetworkState
     ) -> PersistentActionsDue {
         let uploadIsDue = now > (nextUploadCheck ?? 0)
+        let uploadNow = uploadIsDue && uploadNetworkAllowed(state: networkState, uploadOverCellular: uploadOverCellular)
         return PersistentActionsDue(
             checkForSurveys: now > (nextSurveyCheck ?? 0),
             uploadIsDue: uploadIsDue,
-            uploadNow: uploadIsDue && (uploadOverCellular || !onCellular),
+            uploadNow: uploadNow,
+            advanceUploadSchedule: uploadNow,
             updateDeviceSettings: now > (nextDeviceSettingsCheck ?? 0)
         )
+    }
+
+    /// Study setting `allow_upload_over_cellular_data` decides for cellular (a hotspot over Wi-Fi counts as cellular);
+    /// real Wi-Fi always uploads; offline never does. Used by the timed pass and the chained pass after an upload.
+    public static func uploadNetworkAllowed(state: NetworkState, uploadOverCellular: Bool) -> Bool {
+        switch state {
+        case .wifi: return true
+        case .cellular: return uploadOverCellular
+        case .unreachable: return false
+        }
     }
 
     /// Persisted "next check" time: whole epoch seconds, `now` truncated, then the interval added.
