@@ -1,4 +1,5 @@
 import AVFoundation
+import BeiweCore
 import PKHUD
 import UIKit
 
@@ -69,43 +70,44 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         }
     }
 
-    func cleanupAndDismiss() {
-        if let filename = filename {
-            do {
-                try FileManager.default.removeItem(at: filename)
-            } catch { }
-            self.filename = nil
-        }
+    /// Leaving the screen: stop audio first so the file is finalized, then keep-or-remove the take, then pop.
+    /// Only saveButtonPressed marks the survey done; every other exit leaves it listed (GH87).
+    func cleanupAndDismiss(exit: AudioRecordingLogic.Exit = .fail) {
+        let seconds = max(self.recorder?.currentTime ?? 0, self.currentLength)
         self.recorder?.delegate = nil
         self.player?.delegate = nil
         self.recorder?.stop()
         self.player?.stop()
         self.player = nil
         self.recorder = nil
+        self.keepOrRemoveTake(exit: exit, seconds: seconds)
         StudyManager.sharedInstance.surveysUpdatedEvent.emit(0)
         self.navigationController?.popViewController(animated: true)
     }
 
-    @objc func cancelButton() {
-        if self.state != .initial {
-            let alertController = UIAlertController(title: NSLocalizedString("audio_survey_abandon_recording_alert", comment: ""), message: "", preferredStyle: .actionSheet)
-
-            let leaveAction = UIAlertAction(title: NSLocalizedString("audio_survey_abandon_recording_alert_confirm_button", comment: ""), style: .destructive) { action in
-                DispatchQueue.main.async {
-                    self.cleanupAndDismiss()
-                }
-            }
-            alertController.addAction(leaveAction)
-            let cancelAction = UIAlertAction(title: NSLocalizedString("cancel_button_text", comment: ""), style: .default) { action in
-            }
-            alertController.addAction(cancelAction)
-
-            self.present(alertController, animated: true) {
-            }
-
-        } else {
-            self.cleanupAndDismiss()
+    /// Applies AudioRecordingLogic's decision to the current take, then deletes the unencrypted tmp file (never left
+    /// readable). Callers stopped the recorder and player first. Drops `filename`.
+    func keepOrRemoveTake(exit: AudioRecordingLogic.Exit, seconds: Double) {
+        guard let url = self.filename else { return }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+        let outcome = AudioRecordingLogic.outcome(exit: exit, fileSizeBytes: size, seconds: seconds)
+        if outcome == .keepPartial, let uploadName = self.saveEncryptedAudio(partial: true) {
+            AppEventManager.sharedInstance.logAppEvent(
+                event: AudioRecordingLogic.partialEventName, msg: exit.rawValue, d1: uploadName, d2: String(seconds))
         }
+        try? FileManager.default.removeItem(at: url)
+        self.filename = nil
+    }
+
+    @objc func cancelButton() {
+        let exit: AudioRecordingLogic.Exit
+        switch self.state {
+        case .initial: exit = .cancelInitial
+        case .recording: exit = .cancelRecording
+        case .recorded: exit = .cancelRecorded
+        case .playing: exit = .cancelPlaying
+        }
+        self.cleanupAndDismiss(exit: exit)
     }
 
     func fail() {
@@ -228,7 +230,9 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         }
     }
 
-    func saveEncryptedAudio() {
+    /// Encrypts the tmp take into the upload dir; returns the upload file name (nil only for a partial with an unreadable file).
+    @discardableResult
+    func saveEncryptedAudio(partial: Bool = false) -> String? {
         let study = StudyManager.sharedInstance.currentStudy!  // There's a study. excellent use of optionals here, really. 🙄
         
         // deal with file, name the file.
@@ -236,6 +240,10 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         do {
             fileHandle = try FileHandle(forReadingFrom: self.filename!)
         } catch {
+            if partial {
+                log.error("Could not open partial audio file: \(error)")
+                return nil
+            }
             fatalError("Could not open file for reading?? \(error)")
         }
         let surveyId = self.activeSurvey.survey?.surveyId
@@ -247,6 +255,7 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         self.writeEncryptedData(fileHandle, encFile: encFile)
         encFile.close()
         fileHandle.closeFile()
+        return encFile.eventualFilename.lastPathComponent
     }
     
     func writeEncryptedData(_ handle: FileHandle, encFile: EncryptedStorage) {
@@ -274,13 +283,13 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
             HUD.flash(.success, delay: 0.5)
             StudyManager.sharedInstance.currentStudy?.submittedAudioSurveys =
                 (StudyManager.sharedInstance.currentStudy?.submittedAudioSurveys ?? 0) + 1
-            self.cleanupAndDismiss()
+            self.cleanupAndDismiss(exit: .saved)
         } catch {
             // IDE should say that this is unreachable.
             AppEventManager.sharedInstance.logAppEvent(event: "audio_save_fail", msg: "Save audio failed", d1: String(describing: error))
             // HUD.flash is not visible to screen readers - not reachable code, don't care
             HUD.flash(.labeledError(title: NSLocalizedString("audio_survey_error_saving_title", comment: ""), subtitle: NSLocalizedString("audio_survey_error_saving_text", comment: "")), delay: 2.0) { finished in
-                self.cleanupAndDismiss()
+                self.cleanupAndDismiss(exit: .saved)
             }
         }
     }
@@ -340,7 +349,9 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
     }
 
     @IBAction func reRecordButtonPressed(_ sender: AnyObject) {
-        self.recorder?.deleteRecording()
+        // only shown in .recorded/.playing: recorder is nil and the earlier take is a finished file, kept as a partial
+        self.player?.stop()
+        self.keepOrRemoveTake(exit: .reRecord, seconds: self.currentLength)
         self.reset()
     }
 
@@ -371,11 +382,13 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
                 self.player = try AVAudioPlayer(contentsOf: self.filename!)
                 self.player?.delegate = self
             } catch {
+                self.keepOrRemoveTake(exit: .playerInitFailure, seconds: self.currentLength)
                 self.reset()
             }
             self.updateRecordButton()
         } else {
-            self.recorder?.deleteRecording()
+            // flag true with length 0: stopped before the first timer tick, nothing to keep
+            self.keepOrRemoveTake(exit: flag ? .zeroLength : .recorderFailure, seconds: self.currentLength)
             self.reset()
         }
     }
@@ -383,7 +396,12 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
     func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
         log.error("Error received in audio recorded: \(String(describing: error))")
         self.enableIdleTimer()
-        self.recorder?.deleteRecording()
+        self.resetTimer()
+        // currentTime reads 0 after stop(), take it first
+        let seconds = max(self.recorder?.currentTime ?? 0, self.currentLength)
+        self.recorder?.delegate = nil
+        self.recorder?.stop()
+        self.keepOrRemoveTake(exit: .encodeError, seconds: seconds)
         self.reset()
     }
 
@@ -403,6 +421,26 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
          // Pass the selected object to the new view controller.
      }
      */
+}
+
+/// Crash leftovers (GH87): an unfinished recording in the temp dir is deleted at the next launch. Temp dir only, so a
+/// partial already moved to uploaddata/ is never touched.
+enum AudioRecordingCleanup {
+    static func removeOrphans(launchedAt: Date) {
+        BACKGROUND_DEVICE_INFO_QUEUE.async {
+            let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
+            var removed = 0
+            for name in AudioRecordingLogic.orphanRecordingNames(inListing: names) {
+                let url = tmp.appendingPathComponent(name)
+                // belt and braces: anything made by this process is not a leftover
+                let made = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+                if let made = made, made >= launchedAt { continue }
+                if (try? FileManager.default.removeItem(at: url)) != nil { removed += 1 }
+            }
+            if removed > 0 { log.info("Removed \(removed) unfinished audio recording(s) left by a crash.") }
+        }
+    }
 }
 
 // Helper function inserted by Swift 4.2 migrator.
