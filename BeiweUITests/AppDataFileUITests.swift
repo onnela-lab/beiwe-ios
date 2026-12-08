@@ -35,6 +35,36 @@ private func audioNames(_ folder: AppFiles.Folder) -> Set<String> {
     Set(AppFiles.names(folder).filter { $0.hasSuffix(".mp4") || $0.hasSuffix(".wav") })
 }
 
+/// Polls until the stream has `count` files in the folder (the partial is written when the screen closes).
+private func waitForStreamFiles(_ folder: AppFiles.Folder, stream: String, sinceMs: Int64, count: Int,
+                                timeout: TimeInterval = 10) -> [String] {
+    var names: [String] = []
+    _ = waitUntil(timeout: timeout) {
+        names = AppFiles.streamFiles(folder, stream: stream, sinceMs: sinceMs)
+        return names.count >= count
+    }
+    return names
+}
+
+private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition() {
+        if Date() >= deadline { return false }
+        usleep(250_000)
+    }
+    return true
+}
+
+/// The audio upload file is binary (RSA key line, IV, AES body), so AppFiles.decryptedLines cannot read it;
+/// size past the header (about 0.4 KB) is the readable check. A 2 s recording is far larger.
+private let minEncryptedAudioBytes = 1024
+
+private func fileSize(_ folder: AppFiles.Folder, _ name: String) -> Int {
+    guard let dir = AppFiles.url(folder) else { return 0 }
+    let attrs = try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(name).path)
+    return (attrs?[.size] as? NSNumber)?.intValue ?? 0
+}
+
 /// Decrypted lines of the stream's newest file since `sinceMs` (upload folder first, then currentdata), waiting up to
 /// 10 s for it to appear; nil if none.
 private func streamLines(_ stream: String, sinceMs: Int64) -> [String]? {
@@ -158,26 +188,111 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         AssertEqual(upload.count, 1, "recording not in uploaddata; currentdata \(current)")
     }
 
-    // GH87 (no decision yet): pins that an abandoned recording is deleted rather than kept or uploaded
-    func testAbandonedAudioRecordingIsDeleted_currentBehavior_GH87() {
+    // GH87 (fixed): Cancel after a take is kept and uploaded as a partial; only Save completes the survey
+    func testCancelledAudioRecordingIsUploadedAndSurveyStaysListed_GH87() {
         let start = AppFiles.nowMs()
         launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
         openSurvey("audio_one_time")
         let before = audioNames(.tmp)
         recordAudio(app, seconds: 2)
-        let recorded = audioNames(.tmp).subtracting(before)
-        AssertEqual(recorded.count, 1, "want one new recording in tmp/; tmp: \(AppFiles.names(.tmp))")
+        AssertEqual(audioNames(.tmp).subtracting(before).count, 1,
+                    "want one new recording in tmp/; tmp: \(AppFiles.names(.tmp))")
 
         app.navigationBars.buttons["Cancel"].tap()
-        let abandon = app.buttons["Abandon"]
-        AssertTrue(abandon.appears(timeout: 5), "no Abandon choice; screen:\n\(app.debugDescription)")
-        abandon.tap()
-        AssertTrue(surveyCell("audio_one_time").appears(timeout: 10), "audio screen did not close")
+        assertClosedWithoutAskingAndKept(start: start, tmpBefore: before)
+    }
 
-        AssertTrue(audioNames(.tmp).isDisjoint(with: recorded), "temp recording kept: \(recorded)")
+    // GH87 (fixed): Cancel while the microphone is still running keeps what was recorded so far
+    func testCancelWhileRecordingUploadsPartialRecording_GH87() {
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
+        openSurvey("audio_one_time")
+        let before = audioNames(.tmp)
+        AssertTrue(app.buttons["Record"].appears(timeout: 10), "no Record button")
+        app.buttons["Record"].tap()
+        AssertTrue(app.buttons["Stop"].appears(timeout: 10), "recording did not start")
+        sleep(2)
+
+        app.navigationBars.buttons["Cancel"].tap()
+        assertClosedWithoutAskingAndKept(start: start, tmpBefore: before)
+    }
+
+    // GH87 (fixed): a take thrown away with re-record is kept as its own partial file, the saved take is
+    // the second file, and only that Save removes the survey
+    func testReRecordKeepsEarlierTakeAsPartialFileAndSaveUploadsSecond_GH87() {
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
+        openSurvey("audio_one_time")
+        let before = audioNames(.tmp)
+        recordAudio(app, seconds: 2)
+
+        let reRecord = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "re-record")).firstMatch
+        AssertTrue(reRecord.appears(timeout: 5), "no re-record button; screen:\n\(app.debugDescription)")
+        reRecord.tap()
+        let stream = "voiceRecording_\(surveyId("audio_one_time"))"
+        let first = waitForStreamFiles(.upload, stream: stream, sinceMs: start, count: 1)
+        AssertEqual(first.count, 1, "re-record kept no partial; uploaddata \(AppFiles.names(.upload))")
+        AssertFalse(surveyCell("audio_one_time").exists, "survey list shown during re-record")
+
+        recordAudio(app, seconds: 2)
+        app.buttons["Save"].tap()
+        AssertTrue(surveyCell("audio_one_time").waitUntilGone(timeout: 15), "audio survey still listed after Save")
+        let both = waitForStreamFiles(.upload, stream: stream, sinceMs: start, count: 2)
+        AssertEqual(both.count, 2, "want the partial and the saved file; uploaddata \(AppFiles.names(.upload))")
+        AssertEqual(AppFiles.streamFiles(.current, stream: stream, sinceMs: start), [], "recording left in currentdata")
+        for name in both {
+            AssertTrue(fileSize(.upload, name) > minEncryptedAudioBytes, "\(name) is \(fileSize(.upload, name)) bytes")
+        }
+        AssertTrue(audioNames(.tmp).subtracting(before).isEmpty, "temp recording left: \(AppFiles.names(.tmp))")
+    }
+
+    // GH87 (fixed): the unfinished recording a crash leaves in tmp/ is deleted at the next launch, and nothing
+    // of it is uploaded
+    func testRecordingLeftByCrashIsDeletedAtNextLaunch_GH87() {
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
+        openSurvey("audio_one_time")
+        let before = audioNames(.tmp)
+        AssertTrue(app.buttons["Record"].appears(timeout: 10), "no Record button")
+        app.buttons["Record"].tap()
+        AssertTrue(app.buttons["Stop"].appears(timeout: 10), "recording did not start")
+        sleep(2)
+        let orphans = audioNames(.tmp).subtracting(before)
+        AssertEqual(orphans.count, 1, "want one new recording in tmp/; tmp: \(AppFiles.names(.tmp))")
+
+        app.terminate()  // no Stop, no Cancel: what a crash leaves
+        AssertFalse(audioNames(.tmp).isDisjoint(with: orphans), "the kill already removed \(orphans)")
+        launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
+        AssertTrue(surveyCell("audio_one_time").appears(timeout: 20), "main screen did not load")
+
+        // cleanup runs on a background queue shortly after launch
+        let gone = waitUntil(timeout: 15) { audioNames(.tmp).isDisjoint(with: orphans) }
+        AssertTrue(gone, "crash leftover not deleted: \(orphans) still in tmp \(AppFiles.names(.tmp))")
         let stream = "voiceRecording_\(surveyId("audio_one_time"))"
         let kept = AppFiles.streamFiles(.current, stream: stream, sinceMs: start)
             + AppFiles.streamFiles(.upload, stream: stream, sinceMs: start)
-        AssertEqual(kept, [], "abandoned recording reached a data folder")
+        AssertEqual(kept, [], "crash leftover reached a data folder")
+    }
+
+    /// Shared end of the Cancel tests: no question, audio screen closed, survey still listed, exactly one
+    /// readable partial in uploaddata/, nothing new in tmp/.
+    private func assertClosedWithoutAskingAndKept(start: Int64, tmpBefore: Set<String>,
+                                                  file: StaticString = #filePath, line: UInt = #line) {
+        AssertTrue(surveyCell("audio_one_time").appears(timeout: 10),
+                   "audio screen did not close (or a question is up); screen:\n\(app.debugDescription)",
+                   file: file, line: line)
+        AssertFalse(app.buttons["Abandon"].exists, "Abandon choice shown", file: file, line: line)
+        AssertEqual(app.alerts.count + app.sheets.count, 0, "a question is showing", file: file, line: line)
+
+        let stream = "voiceRecording_\(surveyId("audio_one_time"))"
+        let upload = waitForStreamFiles(.upload, stream: stream, sinceMs: start, count: 1)
+        let current = AppFiles.streamFiles(.current, stream: stream, sinceMs: start)
+        AssertEqual(current.count + upload.count, 1, "want one recording; currentdata \(current), uploaddata \(upload)",
+                    file: file, line: line)
+        AssertEqual(upload.count, 1, "partial not in uploaddata; currentdata \(current)", file: file, line: line)
+        AssertTrue(fileSize(.upload, upload.first ?? "") > minEncryptedAudioBytes,
+                   "\(upload) is \(fileSize(.upload, upload.first ?? "")) bytes", file: file, line: line)
+        AssertTrue(audioNames(.tmp).subtracting(tmpBefore).isEmpty, "temp recording left: \(AppFiles.names(.tmp))",
+                   file: file, line: line)
     }
 }
