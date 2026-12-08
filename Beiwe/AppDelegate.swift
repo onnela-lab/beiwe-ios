@@ -70,6 +70,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         
         // runs operations that are part of ui setup, AppEventLog? - well that's a bug.
         self.initialSetup()
+        // an unfinished recording in tmp can only come from a dead process (GH87); no AppEventManager here, see below
+        AudioRecordingCleanup.removeOrphans(launchedAt: self.lastAppStart)
         #if UITEST_SEEDING
         self.seedUITestStudyIfRequested()
         #endif
