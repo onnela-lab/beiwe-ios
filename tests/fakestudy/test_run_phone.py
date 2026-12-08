@@ -56,6 +56,12 @@ class RunPhoneTests(unittest.TestCase):
             n = run_phone.pull("U", Path(d) / "pulled", "fake0001")
             self.assertEqual(n, 1)  # same name listed in both folders, flat copy keeps one
             self.assertEqual([p.name for p in (Path(d) / "pulled").iterdir()], ["fake0001_gps_1796144555905.csv"])
+    def test_offline_errors_counts_rows_across_log_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a_ios_log_1.csv").write_text("x,upload ERROR: The Internet connection appears to be offline.\n")
+            (Path(d) / "a_ios_log_2.csv").write_text("a\nb The Internet connection appears to be offline.\n")
+            (Path(d) / "a_gps_1.csv").write_text("The Internet connection appears to be offline.\n")
+            self.assertEqual(run_phone.offline_errors(Path(d)), 2)
 
 
 if __name__ == "__main__":

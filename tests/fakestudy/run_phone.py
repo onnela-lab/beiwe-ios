@@ -42,9 +42,7 @@ def udid_for(device: str) -> str:
 
 def afc(udid: str, commands: str, timeout: int = 120) -> str:
     """afcclient exits 0 on errors and spins at stdin EOF: commands on stdin, timeout around it, caller reads the text."""
-    r = subprocess.run(["timeout", str(timeout), "afcclient", "-u", udid, "--container", BUNDLE_ID],
-                       input=commands + "quit\n", text=True, capture_output=True)
-    return r.stdout + r.stderr
+    return place_seed.run_afc(udid, commands + "quit\n", timeout)
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -80,6 +78,15 @@ def reachability_rows(dec: Path, limit: int = 6) -> list:
     for f in sorted(dec.glob("*reachability*.csv")):
         rows += f.read_text(errors="replace").splitlines()[1:]
     return rows[:limit]
+
+
+def offline_errors(dec: Path) -> int:
+    """NSURLError -1009 rows in the ios_log files. A "wifi" reachability row alone proves nothing: the app writes
+    "wifi" whenever the path is not expensive, so a phone with no network at all writes it too (mFS5)."""
+    n = 0
+    for f in dec.glob("*ios_log*.csv"):
+        n += f.read_text(errors="replace").count("The Internet connection appears to be offline")
+    return n
 
 
 def decrypt(key: Path, pulled: Path, dec: Path):
@@ -150,6 +157,8 @@ def main(argv=None) -> int:
             print(f"run_phone: early pull {n} files; first reachability rows:", flush=True)
             for row in reachability_rows(early / "decrypted"):
                 print(f"  {row}", flush=True)
+            print(f"run_phone: 'offline' errors in the log so far: {offline_errors(early / 'decrypted')} "
+                  "(>0 with a 'wifi' row = Wi-Fi off, no cellular)", flush=True)
     end_ms = int(time.time() * 1000)
     (out / "window.txt").write_text(f"{start_ms} {end_ms}\n")
 

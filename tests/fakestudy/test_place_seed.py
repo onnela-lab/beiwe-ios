@@ -60,6 +60,14 @@ class PlaceSeedTests(unittest.TestCase):
                 place_seed.main(["--target", "sim", "--settings", "baseline", "--out", d])
             obj = json.loads((Path(d) / place_seed.SEED_NAME).read_text())
             self.assertFalse(obj["study"]["studySettings"]["device_settings"]["accelerometer"])
+    def test_run_afc_needs_no_timeout_binary_and_keeps_output_of_a_killed_run(self):
+        import subprocess
+        exc = subprocess.TimeoutExpired("afcclient", 1, output=b"afc:/ > a.csv\n", stderr=None)
+        with mock.patch.object(place_seed.subprocess, "run", side_effect=exc) as run:
+            out = place_seed.run_afc("U1", "ls\nquit\n", timeout=1)
+        self.assertEqual(out, "afc:/ > a.csv\n")
+        self.assertEqual(run.call_args[0][0][0], "afcclient")  # no "timeout" binary: macOS has none
+        self.assertEqual(run.call_args[1]["timeout"], 1)
 
 
 if __name__ == "__main__":

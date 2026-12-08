@@ -59,3 +59,12 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - then checks the seed was consumed (seed file gone, `.consumed` present), relaunches 25 s with no seed and requires: database file birth time unchanged (a reseed recreates the database), data file count not lower, no `fakestudy seed: seeded from` line in the simulator unified log for that window (`OUT/launch2.log`; `simctl --stderr` stays empty for NSLog)
   - check by hand: `xcrun simctl spawn UDID log show --last 15m --predicate 'eventMessage contains "fakestudy seed"'`
   - prints `run_sim: seed file check ok|FAIL`; exit code is non-zero on a FAIL
+
+## phone run (no debugger)
+
+- Command (phone claimed first, `MCD_TASK=<id>` set; Debug2 app of this tree installed with `dn8 --no-launch`):
+  - `python3 -I tests/fakestudy/run_phone.py --set baseline --minutes 15 --out OUT [--device ipad-nano-8]`
+- Steps: write `OUT/study.json` + `settings.json`, list old data (other patient ids stay untouched), place the seed with afcclient, launch with `idevicedebug --detach -e BEIWE_KEEP_SCREEN_ON=1` (detach = no debugger, BGTasks can run), after 75 s pull + decrypt + print the first reachability rows, wait, stop the app, check the seed is consumed, pull, decrypt, verify (window launch..stop)
+- Outputs: `OUT/verify-report.md` (verifier table + per-stream rows), `OUT/early/`, `OUT/pulled/`, `OUT/decrypted/`
+- A `wifi` reachability row does NOT prove Wi-Fi is on: the app writes `wifi` whenever the network path is not expensive, so a phone with no network at all writes it too. Read the log for `The Internet connection appears to be offline` rows (the runner prints their count): with those, the phone is offline
+- afcclient timeouts come from Python (macOS has no `timeout` binary; the shell helper is invisible to subprocess)

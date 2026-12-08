@@ -65,11 +65,21 @@ def phone_shell_line(udid: str, local: Path) -> str:
     return f"printf {shlex.quote(afc_commands(local))} | {cmd}"
 
 
+def run_afc(udid: str, commands: str, timeout: int = 60) -> str:
+    """macOS has no `timeout` binary (the shell helper is a function, invisible to subprocess): the kill comes from
+    subprocess. A timed-out afcclient still returns what it printed."""
+    try:
+        r = subprocess.run(phone_command(udid)[2:], input=commands, text=True, capture_output=True, timeout=timeout)
+        return r.stdout + r.stderr
+    except subprocess.TimeoutExpired as e:
+        return "".join(x.decode(errors="replace") if isinstance(x, bytes) else (x or "") for x in (e.stdout, e.stderr))
+
+
 def run_phone(udid: str, local: Path) -> int:
-    """Not exercised before mFS5 (no device in mFS4). afcclient exit codes mean nothing: read the listing."""
-    r = subprocess.run(phone_command(udid), input=afc_commands(local), text=True, capture_output=True)
-    sys.stdout.write(r.stdout + r.stderr)
-    if SEED_NAME not in r.stdout:
+    """afcclient exit codes mean nothing: read the listing."""
+    out = run_afc(udid, afc_commands(local))
+    sys.stdout.write(out)
+    if SEED_NAME not in out:
         print(f"place_seed: {SEED_NAME} not in the Documents listing; seed not placed", file=sys.stderr)
         return 1
     return 0
