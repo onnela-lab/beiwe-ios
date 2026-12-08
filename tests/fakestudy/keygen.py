@@ -25,6 +25,24 @@ def keys_dir() -> str:
     return os.path.join(os.path.dirname(common), "build", "fakestudy", "keys")
 
 
+def keys_dir_problem(d: str):
+    """Why this dir must not hold the private key, or None. A dir inside a git tree has to be ignored and hold
+    no tracked file; outside any git tree is fine."""
+    base = d
+    while not os.path.isdir(base):
+        base = os.path.dirname(base)
+    git = ["git", "-C", base]
+    if subprocess.run([*git, "rev-parse", "--show-toplevel"], capture_output=True).returncode:
+        return None
+    tracked = subprocess.run([*git, "ls-files", "--", d], capture_output=True, text=True).stdout.strip()
+    if tracked:
+        return f"{d} holds tracked files ({tracked.splitlines()[0]})"
+    if subprocess.run([*git, "check-ignore", "-q", "--", os.path.join(d, "private.pem")],
+                      capture_output=True).returncode:
+        return f"{d} is inside a git tree and not ignored by it"
+    return None
+
+
 def openssl(*args: str) -> bytes:
     return subprocess.run(["openssl", *args], capture_output=True, check=True).stdout
 
@@ -37,6 +55,10 @@ def bare_spki(public_pem: str) -> str:
 def main() -> int:
     force = "--force" in sys.argv[1:]
     d = keys_dir()
+    problem = keys_dir_problem(d)
+    if problem:
+        print(f"keygen: refusing: {problem}; the private key must stay untracked and ignored", file=sys.stderr)
+        return 2
     priv, pub, bare = (os.path.join(d, n) for n in ("private.pem", "public.pem", "client_public_key.txt"))
     if os.path.exists(priv) and not force:
         print(f"keys exist in {d}; not overwriting. To regenerate: python3 -I tests/fakestudy/keygen.py --force")

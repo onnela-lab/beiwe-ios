@@ -17,18 +17,37 @@ class RunPhoneTests(unittest.TestCase):
         for flag in run_phone.studyjson.SENSOR_FLAGS:
             self.assertTrue(merged[flag], flag)
 
-    def test_udid_read_from_registry_file(self):
+    def test_udid_read_from_devices_file(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "devices.json"
-            p.write_text(json.dumps({"devices": {"ipad-nano-8": {"udid": "TESTUDID"}}}))
-            with mock.patch.dict(os.environ, {"MCD_DEVICES_LOCAL": str(p)}):
-                self.assertEqual(run_phone.udid_for("ipad-nano-8"), "TESTUDID")
+            p.write_text(json.dumps({"devices": {"device-a": {"udid": "TESTUDID"}}}))
+            with mock.patch.dict(os.environ, {"FAKESTUDY_DEVICES_FILE": str(p)}):
+                self.assertEqual(run_phone.udid_for("device-a"), "TESTUDID")
                 with self.assertRaises(SystemExit):
-                    run_phone.udid_for("bad-phone")
+                    run_phone.udid_for("device-b")
 
-    def test_only_allowed_devices(self):
-        with self.assertRaises(SystemExit):
-            run_phone.main(["--out", "/tmp/x", "--device", "iphone15-main"])
+    def test_udid_needs_the_devices_file_env(self):
+        env = {k: v for k, v in os.environ.items() if k != "FAKESTUDY_DEVICES_FILE"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(SystemExit):
+                run_phone.udid_for("device-a")
+
+    def test_unknown_device_stops_before_any_phone_work(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "devices.json"
+            p.write_text(json.dumps({"devices": {"device-a": {"udid": "TESTUDID"}}}))
+            key = Path(d) / "private.pem"
+            key.write_text("x")
+            with mock.patch.dict(os.environ, {"FAKESTUDY_DEVICES_FILE": str(p)}), \
+                    mock.patch.object(run_phone, "afc", side_effect=AssertionError("phone touched")):
+                with self.assertRaises(SystemExit):
+                    run_phone.main(["--out", str(Path(d) / "o"), "--key", str(key), "--device", "device-b"])
+
+    def test_no_device_named_stops(self):
+        env = {k: v for k, v in os.environ.items() if k != "FAKESTUDY_DEVICE"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(SystemExit):
+                run_phone.main(["--out", str(Path(d) / "o")])
 
     def test_reachability_rows_skip_header(self):
         with tempfile.TemporaryDirectory() as d:

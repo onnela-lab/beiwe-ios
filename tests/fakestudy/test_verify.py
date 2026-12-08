@@ -72,7 +72,7 @@ def ios_log_rows():
     for t, e in sorted(ev):
         msg = "Collecting"
         if e == "upload error":
-            msg = 'bad, "host"\nsecond line, more'
+            msg = 'upload ERROR: Optional(Error Domain=NSURLErrorDomain Code=-1003 "host"\nsecond line, more) for file f'
         rows.append(f"{t},{S},used megabytes: 5,0.5,{e},{msg},,,,{n}")
         n += 1
     return rows
@@ -250,6 +250,14 @@ class Bd10(VerifyBase):
         rep = self.run_verify()
         self.assertEqual(find(rep, "ios_log", "upload errors")[0][2], verify.BD10)
         self.assertFalse(rep.failed, rep.markdown())
+
+    def test_upload_error_with_unknown_text_still_fails(self):
+        self.edit("ios_log", lambda ls: [ln.replace("upload ERROR: Optional(Error Domain=NSURLErrorDomain", "garbage") for ln in ls])
+        self.assertFails(self.run_verify(), "ios_log", "columns")
+
+    def test_merged_continuation_lines_are_counted(self):
+        detail = find(self.run_verify(), "ios_log", "upload errors")[0][3]
+        self.assertIn("1 continuation lines merged", detail)
 
     def test_survey_download_error_free_text_is_known(self):
         self.edit("ios_log", lambda ls: [ln.replace(",set_timer,Collecting,", ",survey_download,download surveys - error: a, b,", 1)

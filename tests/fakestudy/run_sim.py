@@ -3,9 +3,9 @@
 
     python3 -I tests/fakestudy/run_sim.py --set baseline --minutes 3 --out OUT [--sim UDID] [--app Beiwe2.app]
 
-Needs the Debug2 simulator build (xb) and the private key from keygen.py. Exit code = verify.py's.
+Needs the Debug2 simulator build (Beiwe2 scheme) and the private key from keygen.py. Exit code: verify's, else decrypt's, else the seed-file check's.
 Sensors the simulator has no hardware for are forced off (SIM_LACKS) so the verifier does not FAIL "flag on, no files".
-Run it only while holding the `sim` lock (lk); it resets the app container.
+Run it only when nothing else uses the simulator; it resets the app container.
 """
 import argparse
 import json
@@ -39,7 +39,7 @@ def simctl(*args, check=True):
     return sh("xcrun", "simctl", *args, check=check)
 
 
-def main_checkout() -> Path:
+def keys_dir() -> Path:
     """Keys live in the main checkout's build/fakestudy/keys (untracked); this tree may be a worktree."""
     if os.environ.get("FAKESTUDY_KEYS"):
         return Path(os.environ["FAKESTUDY_KEYS"])
@@ -61,8 +61,21 @@ def find_app() -> Path:
         if app.exists() and (best is None or app.stat().st_mtime > best.stat().st_mtime):
             best = app
     if best is None:
-        sys.exit("run_sim: no Debug2 simulator build of this tree in DerivedData; run xb first")
+        sys.exit("run_sim: no Debug2 simulator build of this tree in DerivedData; build the Beiwe2 scheme (Debug2) first")
     return best
+
+
+def run_verify(dec: Path, out: Path, start_ms: int, end_ms: int, decrypt_rc: int = 0):
+    """verify.py on the decrypted folder; decrypt_rc != 0 makes it add a FAIL row (shared with run_phone)."""
+    return subprocess.run([sys.executable, "-I", str(HERE / "verify.py"), "--dir", str(dec), "--settings",
+                           str(out / "settings.json"), "--window", str(start_ms), str(end_ms),
+                           "--report", str(out / "verify-report.md"), "--decrypt-rc", str(decrypt_rc)],
+                          text=True, capture_output=True)
+
+
+def combine_exit(*codes: int) -> int:
+    """First non-zero code, else 0: any failed step fails the run."""
+    return next((c for c in codes if c), 0)
 
 
 def pick_sim(udid):
@@ -170,7 +183,7 @@ def main(argv=None) -> int:
 
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    key = Path(a.key) if a.key else main_checkout() / "private.pem"
+    key = Path(a.key) if a.key else keys_dir() / "private.pem"
     if not key.exists():
         sys.exit(f"run_sim: no private key at {key}; run keygen.py")
     sim = pick_sim(a.sim)
@@ -235,10 +248,8 @@ def main(argv=None) -> int:
                         "--out", str(dec)], text=True, capture_output=True)
     sys.stdout.write(r.stdout[-2000:] + r.stderr[-2000:])
     if r.returncode:
-        print("run_sim: decrypt reported bad files (verify still runs)", flush=True)
-    v = subprocess.run([sys.executable, "-I", str(HERE / "verify.py"), "--dir", str(dec), "--settings",
-                        str(out / "settings.json"), "--window", str(start_ms), str(end_ms),
-                        "--report", str(out / "verify-report.md")], text=True, capture_output=True)
+        print("run_sim: decrypt reported bad files (verify still runs, the run fails)", flush=True)
+    v = run_verify(dec, out, start_ms, end_ms, r.returncode)
     with open(out / "verify-report.md", "a") as fh:
         fh.write(stream_stats(dec, start_ms, end_ms))
     sys.stdout.write(v.stdout[-6000:] + v.stderr[-2000:])
@@ -248,8 +259,8 @@ def main(argv=None) -> int:
         for p in problems:
             print(f"run_sim: SEED FILE FAIL: {p}", flush=True)
         print(f"run_sim: seed file check {'FAIL' if problems else 'ok'}", flush=True)
-        return v.returncode or (1 if problems else 0)
-    return v.returncode
+        return combine_exit(v.returncode, r.returncode, 1 if problems else 0)
+    return combine_exit(v.returncode, r.returncode)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASE_SETTINGS = ROOT / "BeiweUITests" / "Fixtures" / "study_settings.json"
 PUBLIC_KEY_FIXTURE = HERE / "fixtures" / "fakestudy_public_key.txt"
-HOST = "https://fakestudy.invalid"  # never resolves: uploads fail, files stay on the phone (mA114 q1 b)
+HOST = "https://fakestudy.invalid"  # never resolves: uploads fail, files stay on the phone
 BUNDLE_ID = "harvard.lab.onnela.beiwe.ios"
 
 # Used only while the fixture file is missing: the UI-test-only key from study_settings.json (its private half is

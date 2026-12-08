@@ -13,6 +13,16 @@ public struct PasswordCheckResult: Equatable {
 }
 
 public enum AppDelegateLogic {
+    /// Debug2 seed file: only a server host under the reserved `.invalid` TLD (never resolves) may be seeded, so a
+    /// typo or a copied real study can never make the dev build upload sensor data to a real server.
+    /// Compares the parsed host, so `https://real.example/x.invalid` and `https://a.invalid@real.example` are refused.
+    public static func isFakeStudyHost(customApiUrl: String?) -> Bool {
+        guard let urlString = customApiUrl, let host = URL(string: urlString)?.host?.lowercased() else {
+            return false
+        }
+        return host.hasSuffix(".invalid")
+    }
+
     /// Login check. An empty stored password means the keychain lost it (probably a build credential change), so the entered one is adopted
     /// and accepted instead of locking the participant out of their study.
     public static func checkEnteredPassword(entered: String, stored: String) -> PasswordCheckResult {

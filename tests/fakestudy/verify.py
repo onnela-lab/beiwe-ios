@@ -1,4 +1,4 @@
-"""Verify a folder of decrypted phone data files against the study settings (design: mFS0 report section 8).
+"""Verify a folder of decrypted phone data files against the study settings.
 
     python3 -I tests/fakestudy/verify.py --dir DECRYPTED --settings settings.json --window START_MS END_MS [--report out.md]
 
@@ -23,7 +23,7 @@ EARLIEST_TIMESTAMP_S = 1406851200  # backend EARLIEST_POSSIBLE_DATA_TIMESTAMP
 LATEST_DAYS = 90
 ALLOWED_EXTENSIONS = {"csv", "json", "mp4", "wav", "txt", "jpg"}  # mobile_endpoints.py ALLOWED_EXTENSIONS
 
-# Tolerances (mFS0 report section 8; values marked "mine" are not in the report).
+# Tolerances (values marked "mine" are my own choices, not from the design notes).
 DUTY_UP_S = 10.0  # report: +10 s (the 10 s timer tick)
 DUTY_DOWN_S = 2.0  # mine: a toggle never fires early, 2 s for clock jitter
 RATE_TOL = 0.20  # mine: measured rate within 20 % of configured Hz
@@ -48,8 +48,11 @@ POWER_EVENTS = {"Charging", "Full", "Unplugged", "PowerUnknown", "Locked", "Unlo
 PROXIMITY_EVENTS = {"NearUser", "NotNearUser"}
 REACHABILITY_EVENTS = {"cellular", "wifi"}
 # Free-text msg with commas / newlines (bugs-R1a.md BD10). survey_download error rows (StudyManager.swift:639-644) carry
-# the same unescaped Alamofire error text; seen on the .invalid host in the mFS2 sim run.
-BD10_EVENTS = {"upload error": "", "survey_download": "download surveys - error"}
+# the same unescaped Alamofire error text; seen on the .invalid host in a simulator run. Only the known message
+# starts are accepted (StudyManagerLogic.uploadAttemptOutcome, StudyManager.swift): other text stays a FAIL.
+# Delete this rule when BD10 is fixed.
+BD10_EVENTS = {"upload error": "upload ERROR: Optional(Error Domain=NSURLErrorDomain",
+               "survey_download": "download surveys - error"}
 
 NAME_RE = re.compile(r"^(?P<patient>[^_]+)_(?P<type>ios_log|[A-Za-z0-9]+)(?:_(?P<sid>[^_]+))?_(?P<ms>\d+)\.(?P<ext>[A-Za-z0-9]+)$")
 
@@ -79,6 +82,7 @@ class DataFile:
         self.path, self.patient, self.stype, self.sid, self.name_ms = path, patient, stype, sid, ms
         self.header = ""
         self.rows = []  # logical rows: str (ios_log rows may hold newlines)
+        self.merged = 0  # continuation lines joined into the row before them
 
 
 def parse_files(directory: Path, report: Report):
@@ -121,6 +125,7 @@ def read_rows(f: DataFile, text: str):
     for ln in lines[1:]:
         if f.stype == "ios_log" and f.rows and not re.match(r"^\d{13},", ln):
             f.rows[-1] += "\n" + ln  # free text with a newline continues the previous row
+            f.merged += 1
             continue
         f.rows.append(ln)
 
@@ -376,9 +381,11 @@ def check_gps(report, fs, settings):
         report.add("gps", "fuzz", FAIL if away else PASS, f"{away} rows away from seed with fuzzing off" if away else "rows at the seed point (fuzz off)")
 
 
-def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
+def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS, decrypt_rc=0):
     now_s = time.time() if now_s is None else now_s
     report = Report()
+    if decrypt_rc:  # a wholly undecryptable file leaves no output file, so the folder alone cannot show the loss
+        report.add("(files)", "decrypt", FAIL, f"decrypt.py exit {decrypt_rc}: some files could not be decrypted")
     ds = settings["device_settings"]
     patient_id = settings.get("patient_id")
     start, end = window
@@ -448,8 +455,10 @@ def verify(directory, settings, window, now_s=None, slack_ms=WINDOW_SLACK_MS):
             check_gps(report, fs, settings)
     if by["ios_log"]:
         n = sum(1 for f in by["ios_log"] for r in f.rows if is_bd10(f, r))
+        merged = sum(f.merged for f in by["ios_log"])  # any non-timestamp line is joined, so show how many
         report.add("ios_log", "upload errors", BD10 if n else NOCHECK,
-                   f"{n} 'upload error' rows (expected with the .invalid host; BD10 free text)" if n else "no upload error rows")
+                   f"{n} 'upload error' rows (expected with the .invalid host; BD10 free text); "
+                   f"{merged} continuation lines merged into rows" if n else "no upload error rows")
     return report
 
 
@@ -460,9 +469,10 @@ def main(argv=None):
     ap.add_argument("--window", required=True, nargs=2, type=int, metavar=("START_MS", "END_MS"))
     ap.add_argument("--report")
     ap.add_argument("--slack-ms", type=int, default=WINDOW_SLACK_MS)
+    ap.add_argument("--decrypt-rc", type=int, default=0, help="exit code of decrypt.py; non-zero = FAIL row")
     a = ap.parse_args(argv)
     settings = json.loads(Path(a.settings).read_text())
-    rep = verify(a.dir, settings, tuple(a.window), slack_ms=a.slack_ms)
+    rep = verify(a.dir, settings, tuple(a.window), slack_ms=a.slack_ms, decrypt_rc=a.decrypt_rc)
     md = rep.markdown(f"fake-study verify: {settings.get('set', '?')}")
     if a.report:
         Path(a.report).write_text(md)

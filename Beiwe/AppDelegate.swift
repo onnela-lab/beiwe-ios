@@ -60,7 +60,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     ) -> Bool {
         self.lastAppStart = Date()
         
-        // Test launches (dn8) pass BEIWE_KEEP_SCREEN_ON so the device does not lock mid-run. No DEBUG compilation
+        // Test launches pass BEIWE_KEEP_SCREEN_ON so the device does not lock mid-run. No DEBUG compilation
         // condition is set for Debug2, so gate on -Onone (debug assertions), which Release2 never is.
         if _isDebugAssertConfiguration(), ProcessInfo.processInfo.environment["BEIWE_KEEP_SCREEN_ON"] == "1" {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -953,7 +953,7 @@ extension AppDelegate: MessagingDelegate {
 let UITEST_STUDY_JSON_KEY = "BEIWE_UITEST_STUDY_JSON"
 let UITEST_PASSWORD_KEY = "BEIWE_UITEST_PASSWORD"
 
-// Seed file (mFS4): fake-study runs without a debugger (BGTasks only run unattached). Tooling puts
+// Seed file: fake-study runs without a debugger (BGTasks only run unattached). Tooling puts
 // {"study": <Study JSON>, "password": "..."} in Documents; consumed once so a relaunch keeps the run's data.
 let FAKESTUDY_SEED_FILE = "beiwe_fakestudy_seed.json"
 let FAKESTUDY_SEED_CONSUMED_FILE = "beiwe_fakestudy_seed.consumed.json"
@@ -1008,15 +1008,24 @@ extension AppDelegate {
             NSLog("fakestudy seed: \(FAKESTUDY_SEED_FILE) is not {\"study\": <Study JSON>}; not seeding")
             return
         }
-        installSeedStudy(study, password: (obj["password"] as? String) ?? "uitest")
-        if let done = AppDelegate.documentsFile(FAKESTUDY_SEED_CONSUMED_FILE) {
-            try? FileManager.default.removeItem(at: done)
-            do {
-                try FileManager.default.moveItem(at: url, to: done)
-            } catch {
-                NSLog("fakestudy seed: could not rename the seed file, a relaunch will reseed: \(error)")
-            }
+        // Only the file path is restricted; the env path is set by whoever launches the app.
+        guard AppDelegateLogic.isFakeStudyHost(customApiUrl: study.customApiUrl) else {
+            NSLog("fakestudy seed: customApiUrl host does not end in .invalid; not seeding")
+            return
         }
+        // Consume first, install second: if the move fails nothing was installed, so a relaunch cannot
+        // reseed and wipe the database of a run in progress.
+        guard let done = AppDelegate.documentsFile(FAKESTUDY_SEED_CONSUMED_FILE) else {
+            return
+        }
+        try? FileManager.default.removeItem(at: done)
+        do {
+            try FileManager.default.moveItem(at: url, to: done)
+        } catch {
+            NSLog("fakestudy seed: could not rename the seed file; not seeding: \(error)")
+            return
+        }
+        installSeedStudy(study, password: (obj["password"] as? String) ?? "uitest")
         NSLog("fakestudy seed: seeded from \(FAKESTUDY_SEED_FILE)")
     }
 }

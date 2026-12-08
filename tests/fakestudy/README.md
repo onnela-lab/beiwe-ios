@@ -1,15 +1,16 @@
 # tests/fakestudy
 
-Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from the repo root.
+Fake-study tooling. Stdlib + `openssl` only; run from the repo root.
 
-- Tests: `python3 -I -m unittest discover -s tests/fakestudy -p 'test_decrypt.py'`
+- Tests (all, no device needed): `python3 -I -m unittest discover -s tests/fakestudy -p 'test_*.py'; echo rc=$?`; one file: `-p 'test_decrypt.py'`
 - Keys (once): `python3 -I tests/fakestudy/keygen.py`
   - writes `private.pem`, `public.pem`, `client_public_key.txt` to `<main checkout>/build/fakestudy/keys/` (env `FAKESTUDY_KEYS` overrides)
   - never overwrites; regenerate with `--force` (then commit the new `fixtures/fakestudy_public_key.txt`)
+  - refuses (exit 2) a keys dir that is inside a git tree and not ignored, or holds tracked files
   - only `fixtures/fakestudy_public_key.txt` (public half) is committed; the private key stays untracked
 - Decrypt a pulled folder: `python3 -I tests/fakestudy/decrypt.py --key build/fakestudy/keys/private.pem --in PULLED --out DECRYPTED`
   - same file names out; `<name>.notes.json` only when the backend would have silently forgiven something (or the file failed)
-  - exit 1 if any file has an undecryptable line or key line
+  - exit 1 if any file has an undecryptable line or key line; the runners pass that code to `verify.py --decrypt-rc` (FAIL row `decrypt`) and fail the run
 - Library: `from decrypt import decrypt_bytes, decrypt_file` -> `DecryptResult(lines, notes, data, bad_lines)`; wrong key raises `decrypt.KeyError_`
 
 ## verify and studyjson
@@ -21,14 +22,16 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - host is `https://fakestudy.invalid`; key from `fixtures/fakestudy_public_key.txt`
 - Verify a decrypted folder: `python3 -I tests/fakestudy/verify.py --dir DECRYPTED --settings OUT/settings.json --window START_MS END_MS [--report out.md] [--slack-ms 2000]`
   - markdown table: PASS / FAIL / not-checked (reason) / known-BD10; exit 0 only when nothing FAILs
+  - `--decrypt-rc N` (N from `decrypt.py`): non-zero adds a FAIL row `decrypt`
+  - known-BD10 only for the known message starts (`upload ERROR: Optional(Error Domain=NSURLErrorDomain`, `download surveys - error`); other text in those rows FAILs; the count of merged continuation lines is printed
   - START_MS/END_MS = host clock ms when the run began and ended
 - `reference_headers.py` holds the backend iOS headers; `test_reference_headers.py` compares them with the Swift sources (text parse).
 
 ## simulator run
 
-- Command (hold the `sim` lock; the script resets the app container; two simulators booted = pass `--sim`):
-  - `python3 -I llm/sh/splock.py run --lock sim --label fakestudy -- python3 -I tests/fakestudy/run_sim.py --set baseline --minutes 15 --sim UDID --out OUT`
-  - needs the Debug2 simulator build of this tree (`xb`; the script finds it in DerivedData via the workspace path, or `--app PATH`) and `<main checkout>/build/fakestudy/keys/private.pem`
+- Command (no other run may use the simulator meanwhile; the script resets the app container; two simulators booted = pass `--sim`):
+  - `python3 -I tests/fakestudy/run_sim.py --set baseline --minutes 15 --sim UDID --out OUT`
+  - needs the Debug2 simulator build of this tree (the `Beiwe2` scheme, `xcodebuild` as in CLAUDE.md; the script finds it in DerivedData via the workspace path, or `--app PATH`) and `<main checkout>/build/fakestudy/keys/private.pem`
   - `--set` any `studyjson.py --list` name; `--off gps,power_state` forces more flags off
 - Steps: write `OUT/study.json` + `settings.json`, uninstall, install, grant location-always, launch with `SIMCTL_CHILD_BEIWE_UITEST_*`, start `simctl location start` (a 4 m/s line north) when GPS is on, wait, terminate, copy `currentdata/` + `uploaddata/` to `OUT/pulled/`, decrypt to `OUT/decrypted/`, verify with the window launch..stop (`OUT/window.txt`, ms)
 - Outputs: `OUT/verify-report.md` (verifier table + rows per stream); exit code = verify's; one progress line per 30 s (the run guard kills 60 s of silence)
@@ -48,11 +51,11 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
   - env var wins when both are present; Sentry is skipped while a seed or consumed file exists
 - Place it: `python3 -I tests/fakestudy/place_seed.py --target sim|phone [--udid U] --settings baseline [--out DIR] [--off gps,...]`
   - `sim`: app must be installed; writes into `simctl get_app_container <udid|booted> harvard.lab.onnela.beiwe.ios data`/Documents; the sim-lacking sensors are forced off as in `run_sim.py`
-  - `phone` (not run in mFS4, untested on a device): prints the command; `--run` executes it
+  - `phone`: prints the command; `--run` executes it (verified on a phone: 81 pass, 0 fail)
     - `printf 'put SEED Documents/beiwe_fakestudy_seed.json\nls Documents\nquit\n' | timeout 60 afcclient -u UDID --container harvard.lab.onnela.beiwe.ios`
     - `--container` is the app container root, so the target path starts with `Documents/`
-    - afcclient quirks (mFS0 plan): exits 0 on errors and spins at stdin EOF; so commands go on stdin, `timeout` wraps it, and `--run` checks that the seed name shows in the listing
-    - allowed devices only (hook): ipad-nano-8, bad-phone, claimed first; never iphone15-main
+    - afcclient quirks: exits 0 on errors and spins at stdin EOF; so commands go on stdin, `timeout` wraps it, and `--run` checks that the seed name shows in the listing
+    - use a registered test device only, never a personal phone
   - all sensors stay on for `phone` (the phone has the hardware)
 - Simulator run: `run_sim.py --seed-mode file ...` (default `env` = unchanged)
   - installs, places the file, launches with no study env, runs, pulls, decrypts, verifies as before
@@ -62,8 +65,10 @@ Fake-study tooling (see `llm/fake-study.md`). Stdlib + `openssl` only; run from 
 
 ## phone run (no debugger)
 
-- Command (phone claimed first, `MCD_TASK=<id>` set; Debug2 app of this tree installed with `dn8 --no-launch`):
-  - `python3 -I tests/fakestudy/run_phone.py --set baseline --minutes 15 --out OUT [--device ipad-nano-8]`
+- Command (a registered test device; Debug2 app of this tree installed on it):
+  - `FAKESTUDY_DEVICES_FILE=devices.json python3 -I tests/fakestudy/run_phone.py --set baseline --minutes 15 --out OUT [--device NAME]`
+  - `--device` defaults to env `FAKESTUDY_DEVICE`; `devices.json` = `{"devices": {"NAME": {"udid": "..."}}}`, kept outside the repo; no default path
+  - exit code: verify's, else decrypt's
 - Steps: write `OUT/study.json` + `settings.json`, list old data (other patient ids stay untouched), place the seed with afcclient, launch with `idevicedebug --detach -e BEIWE_KEEP_SCREEN_ON=1` (detach = no debugger, BGTasks can run), after 75 s pull + decrypt + print the first reachability rows, wait, stop the app, check the seed is consumed, pull, decrypt, verify (window launch..stop)
 - Outputs: `OUT/verify-report.md` (verifier table + per-stream rows), `OUT/early/`, `OUT/pulled/`, `OUT/decrypted/`
 - A `wifi` reachability row does NOT prove Wi-Fi is on: the app writes `wifi` whenever the network path is not expensive, so a phone with no network at all writes it too. Read the log for `The Internet connection appears to be offline` rows (the runner prints their count): with those, the phone is offline

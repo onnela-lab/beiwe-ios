@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put the fake-study seed file in the Debug2 app's Documents folder (mFS4): no debugger, so BGTasks run.
+"""Put the fake-study seed file in the Debug2 app's Documents folder: no debugger, so BGTasks run.
 
     python3 -I tests/fakestudy/place_seed.py --target sim   --settings baseline [--udid SIM] [--out DIR]
     python3 -I tests/fakestudy/place_seed.py --target phone --settings baseline --udid PHONE_UDID [--out DIR] [--run]
@@ -7,7 +7,7 @@
 The app (Debug2 only) reads Documents/beiwe_fakestudy_seed.json at launch, seeds once, renames it to
 beiwe_fakestudy_seed.consumed.json. File = {"study": <Study JSON>, "password": "..."}.
 sim: the app must be installed; copies into its data container. phone: prints the afcclient command and
-runs nothing unless --run (mFS5; afcclient exits 0 on errors and spins at stdin EOF, so the run feeds
+runs nothing unless --run (afcclient exits 0 on errors and spins at stdin EOF, so the run feeds
 commands on stdin, wraps timeout and checks the file listing).
 """
 import argparse
@@ -52,7 +52,7 @@ def place_sim(text: str, udid: str = "booted", docs: Path = None) -> Path:
 
 def afc_commands(local: Path) -> str:
     """Documents is a folder inside the --container root; commands arrive on stdin.
-    mFS5: a phone whose app never made Documents has no such folder (put would fail), so mkdir first."""
+    A phone whose app never made Documents has no such folder (put would fail), so mkdir first."""
     return f"mkdir Documents\nput {local} Documents/{SEED_NAME}\nls Documents\nquit\n"
 
 

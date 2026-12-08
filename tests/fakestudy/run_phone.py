@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Fake study end to end on a real phone, no debugger attached (mFS5): seed file, launch, wait, pull, decrypt, verify.
+"""Fake study end to end on a real phone, no debugger attached: seed file, launch, wait, pull, decrypt, verify.
 
-    python3 -I tests/fakestudy/run_phone.py --set baseline --minutes 15 --out OUT [--device ipad-nano-8]
+    python3 -I tests/fakestudy/run_phone.py --set baseline --minutes 15 --out OUT [--device NAME]
 
-Needs: the Debug2 app of this tree installed (`dn8 --no-launch`), the phone claimed (`claim ipad-nano-8 TASK`,
-run this with MCD_TASK=TASK), the developer disk image mounted, the private key from keygen.py.
-The UDID is read at run time from the per-computer registry (~/.mcd/devices.local.json) and never printed or written.
+Needs: the Debug2 app of this tree installed on a registered test device, the developer disk image mounted, the
+private key from keygen.py. Exit code: verify's, else decrypt's.
+The device name comes from --device or env FAKESTUDY_DEVICE. Its UDID is read at run time from the JSON file named
+by env FAKESTUDY_DEVICES_FILE ({"devices": {NAME: {"udid": "..."}}}), never printed or written.
 Launch: `idevicedebug --detach` (iOS 16 has no devicectl launch); detach leaves no debugger, so BGTasks can run.
-Wi-Fi must be off (Eli switches it); the first reachability rows are printed ~75 s in so a "wifi" row is seen early.
+Wi-Fi must be off; the first reachability rows are printed ~75 s in so a "wifi" row is seen early.
 """
 import argparse
 import json
@@ -33,9 +34,12 @@ BEIWE_ENV = ["-e", "BEIWE_KEEP_SCREEN_ON=1"]  # debug builds keep the screen on;
 
 
 def udid_for(device: str) -> str:
-    path = os.environ.get("MCD_DEVICES_LOCAL") or os.path.expanduser("~/.mcd/devices.local.json")
+    path = os.environ.get("FAKESTUDY_DEVICES_FILE")
+    if not path:
+        sys.exit("run_phone: set env FAKESTUDY_DEVICES_FILE to a JSON file with the device UDIDs")
     try:
-        return json.load(open(path))["devices"][device]["udid"]
+        with open(path) as fh:
+            return json.load(fh)["devices"][device]["udid"]
     except (OSError, ValueError, KeyError):
         sys.exit(f"run_phone: no udid for {device} in {path}")
 
@@ -82,7 +86,7 @@ def reachability_rows(dec: Path, limit: int = 6) -> list:
 
 def offline_errors(dec: Path) -> int:
     """NSURLError -1009 rows in the ios_log files. A "wifi" reachability row alone proves nothing: the app writes
-    "wifi" whenever the path is not expensive, so a phone with no network at all writes it too (mFS5)."""
+    "wifi" whenever the path is not expensive, so a phone with no network at all writes it too."""
     n = 0
     for f in dec.glob("*ios_log*.csv"):
         n += f.read_text(errors="replace").count("The Internet connection appears to be offline")
@@ -99,15 +103,18 @@ def main(argv=None) -> int:
     ap.add_argument("--set", default="baseline", dest="set_name")
     ap.add_argument("--minutes", type=float, default=15)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--device", default="ipad-nano-8", choices=["ipad-nano-8", "bad-phone"])
+    ap.add_argument("--device", default=os.environ.get("FAKESTUDY_DEVICE"),
+                    help="device name in the devices file (default: env FAKESTUDY_DEVICE)")
     ap.add_argument("--patient-id", default="fake0001")
     ap.add_argument("--off", default="", help="sensor flags to force off, comma separated")
     ap.add_argument("--key", help="private key (default: <main checkout>/build/fakestudy/keys/private.pem)")
     a = ap.parse_args(argv)
+    if not a.device:
+        sys.exit("run_phone: no device; pass --device NAME or set env FAKESTUDY_DEVICE")
 
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    key = Path(a.key) if a.key else run_sim.main_checkout() / "private.pem"
+    key = Path(a.key) if a.key else run_sim.keys_dir() / "private.pem"
     if not key.exists():
         sys.exit(f"run_phone: no private key at {key}; run keygen.py")
     udid = udid_for(a.device)
@@ -153,8 +160,8 @@ def main(argv=None) -> int:
             early_done = True
             early = out / "early"
             n = pull(udid, early / "pulled", a.patient_id)
-            decrypt(key, early / "pulled", early / "decrypted")
-            print(f"run_phone: early pull {n} files; first reachability rows:", flush=True)
+            ed = decrypt(key, early / "pulled", early / "decrypted")
+            print(f"run_phone: early pull {n} files, decrypt exit {ed.returncode}; first reachability rows:", flush=True)
             for row in reachability_rows(early / "decrypted"):
                 print(f"  {row}", flush=True)
             print(f"run_phone: 'offline' errors in the log so far: {offline_errors(early / 'decrypted')} "
@@ -175,14 +182,13 @@ def main(argv=None) -> int:
     shutil.rmtree(dec, ignore_errors=True)
     d = decrypt(key, pulled, dec)
     sys.stdout.write(d.stdout[-2000:] + d.stderr[-2000:])
-    v = subprocess.run([sys.executable, "-I", str(HERE / "verify.py"), "--dir", str(dec), "--settings",
-                        str(out / "settings.json"), "--window", str(start_ms), str(end_ms),
-                        "--report", str(out / "verify-report.md")], text=True, capture_output=True)
+    v = run_sim.run_verify(dec, out, start_ms, end_ms, d.returncode)
     with open(out / "verify-report.md", "a") as fh:
         fh.write(run_sim.stream_stats(dec, start_ms, end_ms))
     sys.stdout.write(v.stdout[-6000:] + v.stderr[-2000:])
-    print(f"run_phone: verify exit {v.returncode}, report {out / 'verify-report.md'}", flush=True)
-    return v.returncode
+    print(f"run_phone: decrypt exit {d.returncode}, verify exit {v.returncode}, report {out / 'verify-report.md'}",
+          flush=True)
+    return run_sim.combine_exit(v.returncode, d.returncode)
 
 
 if __name__ == "__main__":
