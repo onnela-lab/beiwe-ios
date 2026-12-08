@@ -469,6 +469,9 @@ class StudyManager {
             nextSurveyCheck: currentStudy.nextSurveyCheck,
             nextUploadCheck: currentStudy.nextUploadCheck,
             nextDeviceSettingsCheck: currentStudy.nextDeviceSettingsCheck,
+            surveyIntervalSeconds: Int64(studySettings.checkForNewSurveysFreqSeconds),
+            uploadIntervalSeconds: Int64(studySettings.uploadDataFileFrequencySeconds),
+            deviceSettingsIntervalSeconds: DEVICE_SETTINGS_INTERVAL,
             uploadOverCellular: studySettings.uploadOverCellular,
             onCellular: NetworkAccessMonitor.network_cellular
         )

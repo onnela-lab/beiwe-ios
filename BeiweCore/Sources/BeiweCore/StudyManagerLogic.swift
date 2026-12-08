@@ -60,20 +60,28 @@ public enum StudyManagerLogic {
 
     /// Which network actions to run on this timer tick. The check times are persisted (they survive app termination), so a
     /// missing value reads as 0 and runs at once. Times are whole seconds since 1970.
+    /// A stored time more than one interval ahead is also due (clock was moved back, or the interval was shortened).
     public static func persistentActionsDue(
         now: Int64,
         nextSurveyCheck: Int64?,
         nextUploadCheck: Int64?,
         nextDeviceSettingsCheck: Int64?,
+        surveyIntervalSeconds: Int64,
+        uploadIntervalSeconds: Int64,
+        deviceSettingsIntervalSeconds: Int64,
         uploadOverCellular: Bool,
         onCellular: Bool
     ) -> PersistentActionsDue {
-        let uploadIsDue = now > (nextUploadCheck ?? 0)
+        func isDue(_ next: Int64?, _ interval: Int64) -> Bool {
+            let next = next ?? 0
+            return now > next || TimeGuardLogic.nextTimeIsFarFuture(now: now, next: next, interval: interval)
+        }
+        let uploadIsDue = isDue(nextUploadCheck, uploadIntervalSeconds)
         return PersistentActionsDue(
-            checkForSurveys: now > (nextSurveyCheck ?? 0),
+            checkForSurveys: isDue(nextSurveyCheck, surveyIntervalSeconds),
             uploadIsDue: uploadIsDue,
             uploadNow: uploadIsDue && (uploadOverCellular || !onCellular),
-            updateDeviceSettings: now > (nextDeviceSettingsCheck ?? 0)
+            updateDeviceSettings: isDue(nextDeviceSettingsCheck, deviceSettingsIntervalSeconds)
         )
     }
 
