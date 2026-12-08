@@ -17,6 +17,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         self.appDelegate.window = window
         self.appDelegate.sceneDidCreateWindow(window)
+        TestIndicator.attach(to: windowScene)  // dev-only, no-op unless BEIWE_TEST_INDICATOR=1 in a debug build
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {

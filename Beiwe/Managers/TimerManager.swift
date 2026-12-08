@@ -175,6 +175,7 @@ class TimerManager {
         // }
         
         let now = Date() // from before the network tasks execute
+        TestIndicator.noteTick(now)  // dev-only test indicator stamp
         
         if !self.areServicesRunning {  // return early if services are not running (yet)
             setTheNextServicesTimer(now)

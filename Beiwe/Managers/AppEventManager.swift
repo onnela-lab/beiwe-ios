@@ -69,6 +69,7 @@ class AppEventManager: DataServiceProtocol {
         guard let dataStorage = self.dataStorage else {
             return
         }
+        TestIndicator.noteEvent(event)  // dev-only test indicator
         
         let date = Date()
         // uncomment to print the app log
