@@ -77,10 +77,11 @@ final class SurveyUITests: SeededSurveyTestCase {
     // BS15 contrast: numeric free response compares as Double; a BS15 fix must leave this unchanged
     func testNumericDecimalCompareIsNotTruncated() { runScenario("bs15_numeric_decimal_not_truncated") }
 
-    // MARK: - open bugs: current behavior (A2); the two crash tests fail until fixed (uij --expect-fail lists them;
+    // MARK: - open bugs: current behavior (A2); the BS25 crash test fails until fixed (uij --expect-fail lists it;
     // XCTExpectFailure cannot absorb an app crash, it is reported outside the block)
 
-    // BS16: a negative "number of random questions" (the backend does not validate it) crashes the survey screen
+    // BS16 (fixed): a negative "number of random questions" (the backend does not validate it) once crashed the
+    // survey screen; the mapping now reads it as unset
     func testNegativeRandomCountStillOpensSurvey_BS16() {
         launchSeeded(surveys: ["negative_random_count"])
         openSurvey("negative_random_count")

@@ -221,7 +221,7 @@
     ]
   },
   "negative_random_count": {
-    "_comment": "BS16: number_of_random_questions -1 (backend does not validate) crashes the survey screen today.",
+    "_comment": "BS16 (fixed): number_of_random_questions -1 (backend does not validate) is read as unset, so the survey shows all questions.",
     "_id": "uitest000000000000000022",
     "name": "UI Negative Random",
     "survey_type": "tracking_survey",

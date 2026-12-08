@@ -1,5 +1,6 @@
 import Foundation
 import ObjectMapper
+import BeiweCore
 
 enum SurveyTypes: String {
     case AudioSurvey = "audio_survey"
@@ -32,6 +33,7 @@ struct Survey: Mappable, Equatable {
         self.triggerOnFirstDownload <- map["settings.trigger_on_first_download"]
         self.randomize <- map["settings.randomize"]
         self.numberOfRandomQuestions <- map["settings.number_of_random_questions"]
+        self.numberOfRandomQuestions = SurveyLogic.normalizedRandomCount(self.numberOfRandomQuestions)  // BS16
         self.randomizeWithMemory <- map["settings.randomize_with_memory"]
         self.audioSurveyType <- map["settings.audio_survey_type"]
         self.audioSampleRate <- map["settings.sample_rate"]
