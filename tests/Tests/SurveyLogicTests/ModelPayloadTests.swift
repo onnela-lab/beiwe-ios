@@ -68,11 +68,11 @@ class SurveyPayloadTests: UnbufferedTestCase {
         XCTAssertFalse(a.randomize)
     }
 
-    // pins BS16: negative number_of_random_questions isn't validated, flip when fixed
-    func testNegativeRandomQuestionCount_currentBehavior_BS16() {
+    // BS16: the backend sends -3 here; the mapping must turn it into unset so the survey screen cannot crash
+    func testNegativeRandomQuestionCountMapsToUnset() {
         let s = loadSurveys()[2]
         XCTAssertTrue(s.randomize)
-        XCTAssertEqual(s.numberOfRandomQuestions, -3)
+        XCTAssertNil(s.numberOfRandomQuestions)
         XCTAssertTrue(s.alwaysAvailable)
     }
 }

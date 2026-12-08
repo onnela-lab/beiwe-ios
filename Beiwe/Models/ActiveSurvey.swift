@@ -113,7 +113,7 @@ func displayedQuestionCount(survey: Survey, stepOrder: [Int]) -> Int {
         return n > 0 ? min(stepOrder.count, n) : stepOrder.count
     }
     guard survey.randomize else { return survey.questions.count }
-    // 0 means all, like Android's shuffleJSONArray; negative left as is (BS16)
+    // 0 means all, like Android's shuffleJSONArray; Survey's mapping turns negative into nil (BS16)
     let n = survey.numberOfRandomQuestions ?? 0
     return n == 0 ? survey.questions.count : min(survey.questions.count, n)
 }
