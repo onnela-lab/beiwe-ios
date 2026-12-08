@@ -31,6 +31,22 @@ enum PhoneStateCollector {
 
     // writeQueue only
     private static var directoryReady = false
+    private static var profileRead = false
+    private static var profile: PhoneStateProfileSummary?
+
+    // PS36 stream scan: results and cache under `scanLock`, held for plain assignments only
+    private static let scanQueue = GLOBAL_UTILITY_QUEUE
+    private static let scanInterval: TimeInterval = 60
+    private static let scanLock = NSLock()
+    private static var scanInFlight = false
+    private static var lastScanStart: Date?
+    private static var cachedStreams: [String: [String: Any]]?
+    private struct CountEntry {
+        var size: Int64
+        var modifiedMs: Int64
+        var rows: Int?
+    }
+    private static var countCache: [String: CountEntry] = [:]
 
     // MARK: hooks (no-ops when disabled)
 
@@ -108,8 +124,11 @@ enum PhoneStateCollector {
 
         inputs.sensorsAvailable = sensorsAvailable(app)
 
+        readStage2(into: &inputs, app: app)
+
         let study = StudyManager.sharedInstance.currentStudy
         inputs.studyLoaded = study != nil
+        inputs.lastWillTerminateText = study?.lastApplicationWillTerminate
         let foregroundPush = study?.lastForegroundPushNotificationReceived
         let backgroundPush = study?.lastBackgroundPushNotificationReceived
 
@@ -123,6 +142,8 @@ enum PhoneStateCollector {
             inputs.currentDataCount = current.count
             inputs.uploadDataCount = upload.count
             inputs.devStateFiles = list(directoryURL(), now: now).files
+            inputs.streams = streamsFromCache(now: now)
+            readProfile(into: &inputs)
             write(inputs)
             if isTick {
                 lock.lock()
@@ -130,6 +151,115 @@ enum PhoneStateCollector {
                 lock.unlock()
             }
         }
+    }
+
+    // MARK: stage 2 reads
+
+    /// Main thread. The builder maps the app's placeholder texts to null.
+    private static func readStage2(into inputs: inout PhoneStateInputs, app: UIApplication) {
+        inputs.iconBadge = app.applicationIconBadgeNumber
+        inputs.osVersion = UIDevice.current.systemVersion
+        inputs.thermalStateRaw = ProcessInfo.processInfo.thermalState.rawValue
+        // the scene's screen, not the deprecated UIScreen.main
+        inputs.screenBrightnessRaw = app.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first.map { Double($0.screen.brightness) }
+        inputs.debuggerAttached = debuggerAttached()
+        inputs.lastStartText = Ephemerals.lastAppStart
+        inputs.lastMemoryWarningText = Ephemerals.lastApplicationDidReceiveMemoryWarning
+        inputs.lastSuccessfulLoginText = Ephemerals.lastSuccessfulLogin
+    }
+
+    /// kinfo_proc P_TRACED: set while a debugger (Xcode, lldb, idevicedebug without --detach) is attached.
+    private static func debuggerAttached() -> Bool? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0) == 0 else { return nil }
+        return (info.kp_proc.p_flag & P_TRACED) != 0
+    }
+
+    /// Provisioning profile: count and key names only; ids and values never leave the summary. Read once.
+    private static func readProfile(into inputs: inout PhoneStateInputs) {
+        if !profileRead {
+            profileRead = true
+            if let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+               let blob = try? Data(contentsOf: URL(fileURLWithPath: path)),
+               let slice = PhoneStateLogic.extractPlistSlice(from: blob),
+               let plist = try? PropertyListSerialization.propertyList(from: slice, options: [], format: nil)
+                   as? [String: Any] {
+                profile = PhoneStateLogic.buildProfileSummary(plist: plist)
+            }
+        }
+        inputs.buildExpirationMs = profile?.expirationMs
+        inputs.buildCreationMs = profile?.creationMs
+        inputs.buildProvisionedDeviceCount = profile?.provisionedDeviceCount
+        inputs.buildEntitlementKeys = profile?.entitlementKeys
+    }
+
+    // MARK: stream scan (read only)
+
+    /// Returns the cached result (nil until the first scan ends) and starts a scan when the last one is 60 s old.
+    /// The 10 s tick never waits for it.
+    private static func streamsFromCache(now: Date) -> [String: [String: Any]]? {
+        scanLock.lock()
+        let cached = cachedStreams
+        let due = !scanInFlight && (lastScanStart.map { now.timeIntervalSince($0) >= scanInterval } ?? true)
+        if due {
+            scanInFlight = true
+            lastScanStart = now
+        }
+        scanLock.unlock()
+        if due {
+            scanQueue.async { scanStreams() }
+        }
+        return cached
+    }
+
+    /// Reads only: file sizes, times and newline counts; no row content is kept. Takes none of the writers' locks.
+    /// Row time is encrypted in the file, so last_row_ms is the file mtime (FileTimestamp C617.1 is declared).
+    private static func scanStreams() {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        scanLock.lock()
+        var cache = countCache
+        scanLock.unlock()
+        var seen: [String: CountEntry] = [:]
+        var files: [PhoneStateStreamFile] = []
+        for dir in [DataStorageManager.currentDataDirectory(), DataStorageManager.uploadDataDirectory()] {
+            let urls = (try? FileManager.default.contentsOfDirectory(
+                at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+            for url in urls where PhoneStateLogic.streamName(fromFileName: url.lastPathComponent) != nil {
+                guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
+                let size = Int64(values.fileSize ?? 0)
+                let modifiedMs = Int64((values.contentModificationDate ?? Date()).timeIntervalSince1970 * 1000)
+                let key = url.path
+                var entry = cache[key]
+                if entry == nil || entry?.size != size || entry?.modifiedMs != modifiedMs {
+                    entry = CountEntry(size: size, modifiedMs: modifiedMs, rows: countRows(url, size: size))
+                }
+                seen[key] = entry
+                files.append(PhoneStateStreamFile(
+                    name: url.lastPathComponent, rowCount: entry?.rows, lastMs: modifiedMs))
+            }
+        }
+        cache = seen
+        let result = PhoneStateLogic.aggregate(files: files)
+        scanLock.lock()
+        countCache = cache
+        cachedStreams = result
+        scanInFlight = false
+        scanLock.unlock()
+    }
+
+    /// Newline count in 64 KB chunks; nil over the size cap or unreadable (e.g. locked phone).
+    private static func countRows(_ url: URL, size: Int64) -> Int? {
+        guard PhoneStateLogic.shouldScan(sizeBytes: size),
+              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var newlines = 0
+        while let chunk = try? handle.read(upToCount: 65_536), !chunk.isEmpty {
+            newlines += chunk.reduce(0) { $1 == 10 ? $0 + 1 : $0 }
+        }
+        return PhoneStateLogic.rowCount(newlineCount: newlines)
     }
 
     // the app's one CMMotionManager (Apple advises a single instance)

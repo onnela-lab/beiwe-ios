@@ -62,8 +62,9 @@ class PhoneStateLogicTests: XCTestCase {
         AssertFalse(PhoneStateLogic.isEnabled(debugAssert: false, envValue: "0"))
     }
 
-    func testSchemaVersionIsOne() {
-        AssertEqual(PhoneStateLogic.schemaVersion, 1)
+    // bumped 1 -> 2 for the stage-2 keys (new keys only; stage-1 keys pinned below and in PhoneStateStage2Tests)
+    func testSchemaVersionIsTwo() {
+        AssertEqual(PhoneStateLogic.schemaVersion, 2)
     }
 
     // MARK: app state name
@@ -203,11 +204,12 @@ class PhoneStateLogicTests: XCTestCase {
 
     func testReportHeaderAndGroups() {
         let report = PhoneStateLogic.buildReport(fullInputs())
-        AssertEqual(report["schema_version"] as? Int, 1)
+        AssertEqual(report["schema_version"] as? Int, 2)
         AssertEqual(report["report_time_ms"] as? Int64, 1_700_000_000_123)
         AssertEqual(report["reason"] as? String, "timer")
         AssertEqual(Set(report.keys), ["schema_version", "report_time_ms", "reason", "app", "network", "permission",
-                                       "power", "device", "ui", "sensors", "files", "study", "push"])
+                                       "power", "device", "ui", "sensors", "files", "study", "push",
+                                       "screen", "build", "streams"])
     }
 
     func testReportAppGroup() {
@@ -266,7 +268,7 @@ class PhoneStateLogicTests: XCTestCase {
         XCTAssertTrue(isNull(section(report, "permission")["location"]))
         XCTAssertTrue(isNull(section(report, "power")["battery_level"]))
         XCTAssertTrue(isNull(section(report, "study")["loaded"]))
-        AssertEqual(report["schema_version"] as? Int, 1)
+        AssertEqual(report["schema_version"] as? Int, 2)
     }
 
     // MARK: privacy
