@@ -234,7 +234,7 @@
     ]
   },
   "duplicate_ids": {
-    "_comment": "BS25: duplicate question ids make ResearchKit throw when the survey opens (backend rejects them for new surveys).",
+    "_comment": "BS25: duplicate question ids made ResearchKit throw when the survey opened (backend rejects them for new surveys); the app keeps the first copy and drops the later one, so page two is never shown.",
     "_id": "uitest000000000000000023",
     "name": "UI Duplicate Ids",
     "survey_type": "tracking_survey",

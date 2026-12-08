@@ -1,3 +1,4 @@
+import BeiweCore
 import Foundation
 import ObjectMapper
 
@@ -22,6 +23,21 @@ struct Survey: Mappable, Equatable {
     var alwaysAvailable = false
 
     init?(map: Map) {}
+
+    /// BS25: the question list every consumer (step order, step building, answers file) must use. Duplicate ids
+    /// (first copy kept) and the reserved finish id are cut; `questions` itself stays as the server sent it.
+    var uniqueQuestions: [GenericSurveyQuestion] {
+        return questionDedup.keptIndexes.map { questions[$0] }
+    }
+
+    /// ids cut from `questions` by the dedup, one per dropped copy (for the log)
+    var droppedQuestionIds: [String] {
+        return questionDedup.droppedIds
+    }
+
+    private var questionDedup: (keptIndexes: [Int], droppedIds: [String]) {
+        return QuestionIdLogic.dedup(ids: questions.map { $0.questionId }, reserved: [QuestionIdLogic.finishStepId])
+    }
 
     // Mappable
     mutating func mapping(map: Map) {
