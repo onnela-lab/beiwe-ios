@@ -102,8 +102,13 @@ class SeededSurveyTestCase: XCTestCase {
     /// otherwise only gets from a push notification. deviceSettings override study_settings.json's device_settings;
     /// studyFields are extra Study keys (e.g. clinicianPhoneNumber, set at registration). notificationIds: survey key
     /// -> the notification id a push notification would have left on its ActiveSurvey (mostRecentNotificationUUIDs).
+    /// animations: true keeps UIView animations on. With them off, iOS 15/16 finishes a short interactive back
+    /// swipe instead of cancelling it (iOS 26 still cancels), so a cancelled-swipe test needs them on. uij/un8 inject
+    /// the flag "1" into the app environment, so animations: true sets "0" explicitly, not just leaves it unset.
     func launchSeeded(surveys keys: [String], activeSurveyKeys: [String] = [], deviceSettings: [String: Any] = [:],
-                      studyFields: [String: Any] = [:], notificationIds: [String: String] = [:]) {
+                      studyFields: [String: Any] = [:], notificationIds: [String: String] = [:],
+                      animations: Bool = false) {
+        if animations { app.launchEnvironment["BEIWE_UITEST_NO_ANIMATIONS"] = "0" }
         var active: [String: Any] = [:]
         for key in activeSurveyKeys {
             let s = Fixtures.survey(key)
