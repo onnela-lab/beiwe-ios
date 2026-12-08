@@ -32,6 +32,7 @@
 		8340ABF51CC7115400D0382F /* ChangePasswordRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8340ABF41CC7115400D0382F /* ChangePasswordRequest.swift */; };
 		8379B45C1CA4F02C00D4C605 /* Crypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8379B45B1CA4F02C00D4C605 /* Crypto.swift */; };
 		E1C0DE01000000000000A0F2 /* TestIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C0DE01000000000000A0F1 /* TestIndicator.swift */; };
+		E1C0DE02000000000000A0F2 /* PhoneStateCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C0DE02000000000000A0F1 /* PhoneStateCollector.swift */; };
 		E1C0DE01000000000000A002 /* Encryption.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C0DE01000000000000A001 /* Encryption.swift */; };
 		83914CAD1D00DA1100B01C82 /* ForgotPasswordHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83914CAC1D00DA1100B01C82 /* ForgotPasswordHeaderView.swift */; };
 		83914CAF1D00DA4600B01C82 /* ForgotPasswordHeaderView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 83914CAE1D00DA4600B01C82 /* ForgotPasswordHeaderView.xib */; };
@@ -154,6 +155,7 @@
 		8340ABF41CC7115400D0382F /* ChangePasswordRequest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChangePasswordRequest.swift; sourceTree = "<group>"; };
 		8379B45B1CA4F02C00D4C605 /* Crypto.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Crypto.swift; sourceTree = "<group>"; };
 		E1C0DE01000000000000A0F1 /* TestIndicator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TestIndicator.swift; sourceTree = "<group>"; };
+		E1C0DE02000000000000A0F1 /* PhoneStateCollector.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhoneStateCollector.swift; sourceTree = "<group>"; };
 		E1C0DE01000000000000A001 /* Encryption.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Encryption.swift; sourceTree = "<group>"; };
 		83914CAC1D00DA1100B01C82 /* ForgotPasswordHeaderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForgotPasswordHeaderView.swift; sourceTree = "<group>"; };
 		83914CAE1D00DA4600B01C82 /* ForgotPasswordHeaderView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = ForgotPasswordHeaderView.xib; sourceTree = "<group>"; };
@@ -407,6 +409,7 @@
 				8379B45B1CA4F02C00D4C605 /* Crypto.swift */,
 				E1C0DE01000000000000A001 /* Encryption.swift */,
 				E1C0DE01000000000000A0F1 /* TestIndicator.swift */,
+				E1C0DE02000000000000A0F1 /* PhoneStateCollector.swift */,
 				832FFC231CC863F400F2E1EF /* AppColors.swift */,
 			);
 			path = Util;
@@ -906,6 +909,7 @@
 				8379B45C1CA4F02C00D4C605 /* Crypto.swift in Sources */,
 				E1C0DE01000000000000A002 /* Encryption.swift in Sources */,
 				E1C0DE01000000000000A0F2 /* TestIndicator.swift in Sources */,
+				E1C0DE02000000000000A0F2 /* PhoneStateCollector.swift in Sources */,
 				83914CB11D01462800B01C82 /* XCGLogger+Crashlytics.swift in Sources */,
 				83AF20DC1CA3537200D3DF02 /* Constants.swift in Sources */,
 				83F6C96A1CA0F6D900B85914 /* PersistentAppUUID.swift in Sources */,
@@ -1086,7 +1090,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UITEST_SEEDING";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UITEST_SEEDING PHONE_STATE_REPORT";
 				TARGET_NAME_SUFFIX = Dbg2;
 			};
 			name = Debug2;
@@ -1368,6 +1372,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "./Beiwe/Beiwe-Bridging-Header.h";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PHONE_STATE_REPORT";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;

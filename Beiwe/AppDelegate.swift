@@ -213,6 +213,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // okay we currently are blanket removing notifications, not ideal.
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         self.transitionToLoadedAppState()
+        PhoneStateCollector.noteLaunch()  // dev-only phone-state report, after the database is up
     }
     
     /// Run this function once at app boot and it will rerun itself every minute,
@@ -425,6 +426,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         print("applicationDidBecomeActive")
         self.assertKeepScreenOn()
         Ephemerals.lastApplicationDidBecomeActive = self.currentTimestamp
+        PhoneStateCollector.noteEvent("became_active")
         AppEventManager.sharedInstance.logAppEvent(event: "foreground", msg: "Application entered foreground")
 
         // Send FCM Token everytime the app launches
@@ -443,24 +445,28 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         print("applicationDidEnterBackground")
         Ephemerals.lastApplicationDidEnterBackground = self.currentTimestamp
         self.timeEnteredBackground = Date()
+        PhoneStateCollector.noteEvent("entered_background")
         AppEventManager.sharedInstance.logAppEvent(event: "background", msg: "Application entered background")
     }
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
         print("applicationDidReceiveMemoryWarning")
         Ephemerals.lastApplicationDidReceiveMemoryWarning = self.currentTimestamp
+        PhoneStateCollector.noteEvent("memory_warning")
         AppEventManager.sharedInstance.logAppEvent(event: "memory_warn", msg: "Application received memory warning")
     }
 
     func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
         print("applicationProtectedDataDidBecomeAvailable")
         self.lockEvent.emit(false)
+        PhoneStateCollector.noteEvent("protected_data_available")
         AppEventManager.sharedInstance.logAppEvent(event: "unlocked", msg: "Phone/keystore unlocked")
     }
 
     func applicationProtectedDataWillBecomeUnavailable(_ application: UIApplication) {
         print("applicationProtectedDataWillBecomeUnavailable")
         self.lockEvent.emit(true)
+        PhoneStateCollector.noteEvent("protected_data_unavailable")
         AppEventManager.sharedInstance.logAppEvent(event: "locked", msg: "Phone/keystore locked")
     }
 
