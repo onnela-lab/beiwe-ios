@@ -4,6 +4,14 @@
 # We literally copy the source file into the test directory before running tests.
 # This was done to create tests for survey logic, which was found to have at least 4 bad bugs.
 
+# Clear stale generated copies (ignored, untracked) from before logic moved to BeiweCore; they
+# can shadow or conflict with BeiweCore symbols. Tracked files (Mocks, ModelStubs) are kept.
+D=tests/Sources/SurveyQuestionDisplayLogic
+for f in "$D"/*.swift; do
+    [ -e "$f" ] && ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 && rm -f "$f"
+done
+rm -f "$D"/Models/*.swift
+
 { echo "import Foundation"; sed -n '/^\/\/ BEGIN activeSurveyReplacement/,/^\/\/ END activeSurveyReplacement/p' Beiwe/Common.swift; } > tests/Sources/SurveyQuestionDisplayLogic/activeSurveyReplacement.swift
 mkdir -p tests/Sources/SurveyQuestionDisplayLogic/Models
 cp Beiwe/Models/*.swift tests/Sources/SurveyQuestionDisplayLogic/Models/
