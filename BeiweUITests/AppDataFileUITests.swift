@@ -186,6 +186,52 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         AssertTrue(["wifi", "cellular", "unreachable"].contains(parts.last ?? ""), "unknown state in \(data)")
     }
 
+    // BD17 (fixed): several files wait, the host refuses every upload: the pass writes ONE "upload error" ios_log
+    // row (count + first error), not one row per file. The first tick after launch runs the only pass (the seeded
+    // study has no nextUploadCheck, the frequency is 3600 s), so one row in total is expected.
+    func testFailingUploadPassWritesOneErrorRowWithCount_BD17() {
+        if AppFiles.url(.upload) == nil {  // first run on a fresh simulator: the app creates its container
+            launchSeeded(surveys: ["basic"])
+            AssertTrue(surveyCell("basic").appears(timeout: 20), "first launch: main screen did not load")
+            app.terminate()
+        }
+        guard let uploadDir = AppFiles.url(.upload) else { return XCTFail("no data container for \(AppFiles.bundleId)") }
+        try? FileManager.default.createDirectory(at: uploadDir, withIntermediateDirectories: true)
+        let seeded = 8
+        for i in 0 ..< seeded {  // any content: the upload fails before the server reads it
+            let name = "uitest01_bd17waiting\(i)_\(AppFiles.nowMs() + Int64(i)).csv"
+            XCTAssertTrue(FileManager.default.createFile(atPath: uploadDir.appendingPathComponent(name).path,
+                                                         contents: Data("x\n".utf8)), "could not seed \(name)")
+        }
+        let waiting = AppFiles.names(.upload).filter { $0.hasSuffix(".csv") }.count
+
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["basic"])
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
+
+        func errorRows() -> [[String]] {
+            var rows: [[String]] = []
+            for folder in [AppFiles.Folder.upload, .current] {
+                for name in AppFiles.streamFiles(folder, stream: "ios_log", sinceMs: start) {
+                    // ios_log columns: timestamp, launchId, memory, battery, event, msg, d1, ...
+                    rows += (AppFiles.decryptedLines(folder, name) ?? []).map { $0.components(separatedBy: ",") }
+                        .filter { $0.count > 5 && $0[4] == "upload error" }
+                }
+            }
+            return rows
+        }
+        AssertTrue(waitUntil(timeout: 60) { !errorRows().isEmpty },
+                   "no upload error row; waiting files \(waiting); current \(AppFiles.names(.current)); upload \(AppFiles.names(.upload))")
+        sleep(25)  // past two more main-loop ticks: a per-file writer would have added its rows by now
+        let rows = errorRows()
+        AssertEqual(rows.count, 1, "one row for the pass; rows:\n\(rows.map { $0.joined(separator: ",") }.joined(separator: "\n"))")
+        let msg = rows.first?[5] ?? ""
+        AssertTrue(msg.hasPrefix("upload errors: "), "row text without the count: \(msg)")
+        let count = Int(msg.dropFirst("upload errors: ".count).prefix { $0.isNumber }) ?? 0
+        AssertTrue(count >= 2 && count <= waiting, "count \(count) not in 2...\(waiting) (waiting files); row: \(msg)")
+        AssertTrue(msg.contains("failed; first: upload ERROR:"), "first error text missing: \(msg)")
+    }
+
     // BD4 (A27, fixed): a saved audio recording goes to the upload folder when it closes, not to currentdata/
     func testSavedAudioRecordingGoesToUploadFolder_BD4() {
         let start = AppFiles.nowMs()
