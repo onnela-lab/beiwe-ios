@@ -36,6 +36,9 @@ class Study: ReclineObject {
     var submittedAudioSurveys: Int = 0 // These are counters that state the total number of submitted surveys
     var submittedTrackingSurveys: Int = 0
     var surveyPushNotificationUUIDs: [String]?
+    /// BD23: survey id -> notification uuids already applied by `activate_surveys`. Kept forever; lives here and not on
+    /// ActiveSurvey so it survives submission. nil on installs from before the field = empty. Read and written under SurveyLock.
+    var appliedSurveyEventIds: [String: [String]]?
     
     // app state tracking - default value is "never_populated"
     var lastBackgroundPushNotificationReceived = Constants.DEFAULT_UNPOPULATED_APPINFO
@@ -89,6 +92,7 @@ class Study: ReclineObject {
         self.lastForegroundPushNotificationReceived <- map["lastForegroundPushNotificationReceived"]
         self.lastApplicationWillTerminate <- map["lastApplicationWillTerminate"]
         self.surveyPushNotificationUUIDs <- map["surveyPushNotificationUUIDs"]
+        self.appliedSurveyEventIds <- map["appliedSurveyEventIds"]
     }
 
     func surveyExists(surveyId: String?) -> Bool {

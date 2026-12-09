@@ -26,6 +26,27 @@ public struct PersistentActionsDue {
 }
 
 public enum StudyManagerLogic {
+    /// BD23/SR5: the survey ids of a push to activate. A survey whose notification uuids are ALL already applied is
+    /// skipped (a repeat does nothing, so a part-answered or submitted survey is left alone). A survey with no uuid
+    /// information (old push format, missing or empty entry) is always new (SR2-Q3 A). Order of `surveyIds` is kept.
+    public static func surveyIdsToActivate(surveyIds: [String], notificationUuids: [String: [String]]?, applied: [String: [String]]?) -> [String] {
+        return surveyIds.filter { surveyId in
+            guard let uuids = notificationUuids?[surveyId], !uuids.isEmpty else { return true }
+            let appliedForSurvey = Set(applied?[surveyId] ?? [])
+            return !uuids.allSatisfy { appliedForSurvey.contains($0) }
+        }
+    }
+
+    /// The applied record after `surveyId` was activated with `uuids`: unseen uuids appended, nothing ever removed (SR5-Q3 C).
+    public static func recordApplied(_ applied: [String: [String]]?, surveyId: String, uuids: [String]) -> [String: [String]] {
+        var record = applied ?? [:]
+        if uuids.isEmpty { return record }
+        var known = record[surveyId] ?? []
+        for uuid in uuids where !known.contains(uuid) { known.append(uuid) }
+        record[surveyId] = known
+        return record
+    }
+
     /// What the survey refresh does with an active survey; only the isComplete case acts.
     /// Always-available surveys are reset so they can be retaken (else they stay on the "done" page).
     /// Trigger-on-first-download surveys are never removed: staying in the list as complete is what stops them from being re-triggered,

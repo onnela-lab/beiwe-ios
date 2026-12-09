@@ -209,7 +209,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         
         // get any (delivered) notifications
         UNUserNotificationCenter.current().getDeliveredNotifications { (notifications: [UNNotification]) in
-            for notification in notifications {
+            for notification in self.oldestFirst(notifications) {
                 self.handleSurveyNotification(notification.request.content.userInfo)
             }
         }
@@ -332,7 +332,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         // here you can undo many of the changes made on entering the background.
         UNUserNotificationCenter.current().getDeliveredNotifications {
             (notifications: [UNNotification]) in
-            for notification in notifications {
+            for notification in self.oldestFirst(notifications) {
                 self.handleSurveyNotification(notification.request.content.userInfo)
             }
         }
@@ -572,6 +572,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         self.handleSurveyNotification(messageInfo)
     }
     
+    /// Delivered notifications arrive in no documented order; handle the backlog oldest sent_time first (BD23).
+    func oldestFirst(_ notifications: [UNNotification]) -> [UNNotification] {
+        return AppDelegateLogic.sortedBySentTime(notifications) { $0.request.content.userInfo["sent_time"] as? String }
+    }
+
     /// Code to run when receiving a push notification with surveys in it. Called from an AppDelegate extension.
     /// Checks for any new surveys on the server and pops any survey notifications indicated in the push notificattion
     func handleSurveyNotification(_ messageInfo: Dictionary<AnyHashable, Any>) {

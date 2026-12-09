@@ -48,6 +48,11 @@ public enum AppDelegateLogic {
         guard let timeString = timeString else {
             return 0
         }
+        return isoTimeIntervalOrNil(timeString: timeString) ?? 0
+    }
+
+    /// The parse behind `isoStringToTimeInterval`; nil when no format fits.
+    static func isoTimeIntervalOrNil(timeString: String) -> TimeInterval? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX") // reliable, calendar independent parsing
         // Formats with an explicit zone, with and without fractional seconds. XXXXX accepts Z, +HH:MM and +HHMM.
@@ -65,7 +70,27 @@ public enum AppDelegateLogic {
                 return date.timeIntervalSince1970
             }
         }
-        return 0
+        return nil
+    }
+
+    /// Delivered notifications come back in no documented order, so the backlog is handled oldest `sent_time` first.
+    /// A missing or unparsable time (not 0, which would sort first) goes after the dated ones; equal times and the
+    /// undated keep arrival order. One time per push (the earliest of its events), so this is push order, not per survey.
+    public static func sortedBySentTime<T>(_ items: [T], sentTime: (T) -> String?) -> [T] {
+        let keyed = items.enumerated().map { (index: $0.offset, item: $0.element, time: parsedTime(sentTime($0.element))) }
+        return keyed.sorted { a, b in
+            switch (a.time, b.time) {
+            case let (x?, y?): return x != y ? x < y : a.index < b.index
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return a.index < b.index
+            }
+        }.map { $0.item }
+    }
+
+    private static func parsedTime(_ timeString: String?) -> TimeInterval? {
+        guard let timeString = timeString, !timeString.isEmpty else { return nil }
+        return isoTimeIntervalOrNil(timeString: timeString)
     }
 
     /// The push payload's "survey_ids" value is a JSON list of strings. Throws on anything else; the app crashes on that on purpose,
