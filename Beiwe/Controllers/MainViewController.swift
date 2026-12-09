@@ -55,6 +55,14 @@ class MainViewController: UIViewController {
         if !(StudyManager.sharedInstance.currentStudy?.studySettings?.callClinicianButtonEnabled)! {
             self.haveAQuestionLabel.isHidden = true
             self.callClinicianButton.isHidden = true
+            // BS21: isHidden (and the accessibility flags) left both in the XCUI/VoiceOver tree: take them out
+            // of the view hierarchy (outlets are weak and never used again once disabled)
+            self.haveAQuestionLabel.isAccessibilityElement = false
+            self.haveAQuestionLabel.accessibilityElementsHidden = true
+            self.callClinicianButton.isAccessibilityElement = false
+            self.callClinicianButton.accessibilityElementsHidden = true
+            self.haveAQuestionLabel.removeFromSuperview()
+            self.callClinicianButton.removeFromSuperview()
         }
         
         // add the surveysUpdatedEvent to the listeners
