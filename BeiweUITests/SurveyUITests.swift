@@ -6,7 +6,7 @@ private func forwardButton(_ app: XCUIApplication) -> XCUIElement {
 
 /// a hidden view can stay in the accessibility tree, so "exists" alone does not mean on screen
 private func isTappable(_ element: XCUIElement) -> Bool {
-    element.exists && element.isHittable
+    hittableNow(element)
 }
 
 /// Survey UI flows on a seeded study (no registration). Mirrors tests/Tests/SurveyLogicTests as UI flows;

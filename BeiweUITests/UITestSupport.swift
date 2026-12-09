@@ -223,9 +223,17 @@ class SeededSurveyTestCase: XCTestCase {
     @discardableResult
     func tapWhenReady(_ button: XCUIElement, _ what: String, file: StaticString = #filePath,
                       line: UInt = #line) -> Bool {
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"),
-                                              object: button)
-        guard (button.exists && button.isHittable) || XCTWaiter().wait(for: [ready], timeout: 5) == .completed else {
+        // own poll instead of an NSPredicate wait: the predicate reads `hittable` too, with the same recorded failure
+        func ready() -> Bool {
+            if hittableNow(button) { return true }
+            let deadline = Date().addingTimeInterval(5)
+            while Date() < deadline {
+                usleep(500_000)
+                if hittableNow(button) { return true }
+            }
+            return false
+        }
+        guard ready() else {
             XCTFail("no hittable \(what) button (app state \(app.state.rawValue)); screen:\n\(app.debugDescription)",
                     file: file, line: line)
             return false
@@ -247,7 +255,7 @@ class SeededSurveyTestCase: XCTestCase {
     /// xcodebuild log; count it in repro loops, the target is 0). Runs only on the failure path, so the good path
     /// costs nothing extra. Returns whether it tapped.
     func retapLostTap(_ button: XCUIElement, _ what: String, stillOn text: String) -> Bool {
-        guard app.staticTexts[text].exists, button.exists, button.isHittable else { return false }
+        guard app.staticTexts[text].exists, hittableNow(button) else { return false }
         XCTContext.runActivity(named: "UITRACE-RETRY \(what) tap lost on '\(text)' (app state \(app.state.rawValue))") { _ in
             button.tap()
         }
@@ -266,8 +274,24 @@ class SeededSurveyTestCase: XCTestCase {
         var gone = app.staticTexts[text].waitUntilGone(timeout: 4)
         if !gone && retapLostTap(button, "Back", stillOn: text) {
             gone = app.staticTexts[text].waitUntilGone(timeout: 10)
+        } else if !gone && tapBackMenuItem() {
+            gone = app.staticTexts[text].waitUntilGone(timeout: 10)
         }
         XCTAssertTrue(gone, "Back did not leave '\(text)'", file: file, line: line)
+    }
+
+    /// n8 failure (mTS2): a slow Back tap became a long press, iOS shows its back-history menu (a "Back" item in
+    /// a collection view) over the nav bar; the real Back button is then covered, so retapLostTap finds it not
+    /// hittable and the rest of the test dies (a tap outside the menu did not close it). The menu's item is the
+    /// way back (the previous step), so tap it. Returns whether a menu was there and tapped; logs UITRACE-BACKMENU
+    /// (count it in repro loops, the target is 0).
+    func tapBackMenuItem() -> Bool {
+        let item = app.collectionViews.buttons[UIText.back]
+        guard hittableNow(item) else { return false }
+        XCTContext.runActivity(named: "UITRACE-BACKMENU long-press menu over Back (app state \(app.state.rawValue))") { _ in
+            item.tap()
+        }
+        return true
     }
 
     func answer(_ answer: [String: Any]) {
@@ -373,6 +397,24 @@ func setSlider(_ slider: XCUIElement, value: Int, file: StaticString = #filePath
         return
     }
     setSlider(slider, position: CGFloat(value - range[0]) / CGFloat(range[1] - range[0]), file: file, line: line)
+}
+
+/// `isHittable` on an element in the middle of a step change records the XCTest failure "Failed to determine
+/// hittability ... Activation point invalid" (mTS2: seen on n8 in tapWhenReady, isTappable and the predicate wait)
+/// instead of returning false. Gate on a real frame first, and swallow that one issue (non-strict: no failure
+/// if it never comes) so the caller sees "not hittable yet" and waits.
+func hittableNow(_ element: XCUIElement) -> Bool {
+    guard element.exists else { return false }
+    let frame = element.frame
+    guard !frame.isEmpty, !frame.isNull, !frame.isInfinite, frame.width > 0, frame.height > 0 else { return false }
+    var result = false
+    let options = XCTExpectedFailure.Options()
+    options.isStrict = false
+    options.issueMatcher = { $0.compactDescription.contains("determine hittability") }
+    XCTExpectFailure("hittability can be undetermined during a step change", options: options) {
+        result = element.isHittable
+    }
+    return result
 }
 
 extension XCUIElement {
