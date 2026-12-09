@@ -105,6 +105,8 @@
 		AC10000000000000000000C4 /* SurveyStateStressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C3 /* SurveyStateStressTests.swift */; };
 		AC10000000000000000000C6 /* CanaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C5 /* CanaryTests.swift */; };
 		AC10000000000000000000C8 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C7 /* Fixtures */; };
+		AC10000000000000000000D2 /* LocalSurveyServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000D1 /* LocalSurveyServer.swift */; };
+		AC10000000000000000000D4 /* SurveyPushNetworkStressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -253,6 +255,8 @@
 		AC10000000000000000000C3 /* SurveyStateStressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyStateStressTests.swift; sourceTree = "<group>"; };
 		AC10000000000000000000C5 /* CanaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanaryTests.swift; sourceTree = "<group>"; };
 		AC10000000000000000000C7 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
+		AC10000000000000000000D1 /* LocalSurveyServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSurveyServer.swift; sourceTree = "<group>"; };
+		AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyPushNetworkStressTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -531,6 +535,8 @@
 				AC10000000000000000000C1 /* StressSupport.swift */,
 				AC10000000000000000000C3 /* SurveyStateStressTests.swift */,
 				AC10000000000000000000C5 /* CanaryTests.swift */,
+				AC10000000000000000000D1 /* LocalSurveyServer.swift */,
+				AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */,
 				AC10000000000000000000C7 /* Fixtures */,
 			);
 			path = BeiweTests;
@@ -962,6 +968,8 @@
 				AC10000000000000000000C2 /* StressSupport.swift in Sources */,
 				AC10000000000000000000C4 /* SurveyStateStressTests.swift in Sources */,
 				AC10000000000000000000C6 /* CanaryTests.swift in Sources */,
+				AC10000000000000000000D2 /* LocalSurveyServer.swift in Sources */,
+				AC10000000000000000000D4 /* SurveyPushNetworkStressTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
