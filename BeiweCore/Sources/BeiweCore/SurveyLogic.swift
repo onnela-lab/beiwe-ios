@@ -7,4 +7,14 @@ public enum SurveyLogic {
         guard let n = n, n > 0 else { return nil }
         return n
     }
+
+    /// Answer cell of the "notification ids" timings row (BS28). `stored` is ActiveSurvey.mostRecentNotificationUUIDs, a
+    /// comma joined string. Ids are joined with ";" (explicit; the timings file would turn "," into ";" anyway, but the
+    /// delimiter must not depend on that). nil = no usable id, write no row.
+    public static func notificationIdsRowAnswer(stored: String?) -> String? {
+        let ids = (stored ?? "").split(separator: ",", omittingEmptySubsequences: true)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return ids.isEmpty ? nil : ids.joined(separator: ";")
+    }
 }
