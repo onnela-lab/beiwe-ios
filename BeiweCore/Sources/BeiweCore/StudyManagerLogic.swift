@@ -180,12 +180,23 @@ public enum StudyManagerLogic {
         )
     }
 
-    /// BDU1: the first study load in a process (a launch from a dead state) makes the upload due, so files that
-    /// wait do not sit out a stored time up to one frequency ahead. A past or missing time is kept, later loads in
-    /// the same process (`launchPassDone`) change nothing. The normal gate (network, cellular setting) and the
-    /// periodic schedule still apply to the pass this triggers.
-    public static func uploadCheckForLaunch(stored: Int64?, now: Int64, launchPassDone: Bool) -> Int64? {
-        guard !launchPassDone, let stored = stored else { return stored }
+    /// BDU2: a scene connects within this many seconds of didFinishLaunching only when the user opened the app (the
+    /// UI comes up at once); a background-launched process (BGTask, silent push, location) gets its scene later.
+    public static let launchForegroundWindowSeconds: Double = 5
+
+    public static func launchedInBackground(secondsSinceLaunch: Double) -> Bool {
+        return secondsSinceLaunch > launchForegroundWindowSeconds
+    }
+
+    /// BDU1/BDU2: the first study load in a process that was launched from a dead state into the foreground (the
+    /// user opened the app) makes the upload due, so files that wait do not sit out a stored time up to one
+    /// frequency ahead. A launch into the background state (BGTask, silent push, location: `launchedInBackground`)
+    /// keeps the stored time. A past or missing time is kept, later loads in the same process (`launchPassDone`)
+    /// change nothing. The normal gate (network, cellular setting) and the periodic schedule still apply to the
+    /// pass this triggers.
+    public static func uploadCheckForLaunch(stored: Int64?, now: Int64, launchPassDone: Bool,
+                                            launchedInBackground: Bool) -> Int64? {
+        guard !launchPassDone, !launchedInBackground, let stored = stored else { return stored }
         return min(stored, now - 1)
     }
 

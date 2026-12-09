@@ -196,19 +196,26 @@ class StudyManager {
             return // participant not registered.
         }
         self.currentStudy = studies[0]
-        self.makeUploadDueOnLaunch()
         StudyManager.real_study_loaded = true
         self.updateActiveSurveys()
     }
     
     private static var launchUploadCheckDone = false
 
-    /// BDU1: first load per process only; in memory, the first tick's pass saves the new schedule
-    private func makeUploadDueOnLaunch() {
+    /// BDU1/BDU2: called on main by the first scene connect of the process (AppDelegate.sceneDidCreateWindow), once
+    /// per process: the first call uses the flag up whatever it decides, so a later foreground entry or a
+    /// registration adds no pass. UIApplication.applicationState cannot tell the launch kinds apart (it is
+    /// .background at didFinishLaunching under the scene lifecycle, also for a user launch), so: a scene that
+    /// connects within `launchForegroundWindowSeconds` of the launch is a user launch; BGTask / silent push /
+    /// location launches have no scene until the user opens the app later. In memory, the first tick's pass saves
+    /// the new schedule.
+    func makeUploadDueOnForegroundLaunch(secondsSinceLaunch: TimeInterval) {
+        let done = StudyManager.launchUploadCheckDone
+        StudyManager.launchUploadCheckDone = true
         guard let study = self.currentStudy else { return }
         study.nextUploadCheck = StudyManagerLogic.uploadCheckForLaunch(
-            stored: study.nextUploadCheck, now: Int64(Date().timeIntervalSince1970), launchPassDone: StudyManager.launchUploadCheckDone)
-        StudyManager.launchUploadCheckDone = true
+            stored: study.nextUploadCheck, now: Int64(Date().timeIntervalSince1970), launchPassDone: done,
+            launchedInBackground: StudyManagerLogic.launchedInBackground(secondsSinceLaunch: secondsSinceLaunch))
     }
 
     /// pretty much an initializer for data services, for some reason gpsManager is the test if we are already initialized

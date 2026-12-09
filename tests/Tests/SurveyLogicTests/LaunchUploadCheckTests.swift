@@ -1,8 +1,9 @@
 import BeiweCore
 import XCTest
 
-private func launchCheck(stored: Int64?, now: Int64, done: Bool = false) -> Int64? {
-    return StudyManagerLogic.uploadCheckForLaunch(stored: stored, now: now, launchPassDone: done)
+private func launchCheck(stored: Int64?, now: Int64, done: Bool = false, background: Bool = false) -> Int64? {
+    return StudyManagerLogic.uploadCheckForLaunch(stored: stored, now: now, launchPassDone: done,
+                                                  launchedInBackground: background)
 }
 
 private func due(now: Int64, upload: Int64?, overCellular: Bool = true, state: NetworkState = .wifi) -> PersistentActionsDue {
@@ -10,8 +11,9 @@ private func due(now: Int64, upload: Int64?, overCellular: Bool = true, state: N
                                 nextDeviceSettingsCheck: now + 9999, uploadOverCellular: overCellular, networkState: state)
 }
 
-// BDU1: a launch from a dead state (killed, not in the background) uploads the files that wait, it does not
-// wait out the stored nextUploadCheck (up to upload_data_files_frequency_seconds, default 3600 s).
+// BDU1/BDU2: a launch from a dead state that comes up in the foreground (the user opens the app) uploads the
+// files that wait, it does not wait out the stored nextUploadCheck (up to upload_data_files_frequency_seconds,
+// default 3600 s). A dead-state launch in the background state (BGTask, silent push, location) keeps the stored time.
 class LaunchUploadCheckTests: XCTestCase {
     let now: Int64 = 1_800_000_000
 
@@ -37,6 +39,58 @@ class LaunchUploadCheckTests: XCTestCase {
         AssertEqual(launchCheck(stored: now + 3000, now: now, done: true), now + 3000)
         AssertEqual(launchCheck(stored: nil, now: now, done: true), nil)
         AssertFalse(due(now: now + 10, upload: launchCheck(stored: now + 3000, now: now + 10, done: true)).uploadNow)
+    }
+
+    // BDU2: a background-state launch (BGTask, silent push, location) keeps the stored time, future or not
+    func testBackgroundLaunchKeepsAFutureStoredTime() {
+        let stored = launchCheck(stored: now + 3000, now: now, background: true)
+        AssertEqual(stored, now + 3000)
+        AssertFalse(due(now: now + 2, upload: stored).uploadNow, "first tick after a background launch")
+    }
+
+    func testBackgroundLaunchKeepsNilAndPastTimes() {
+        AssertEqual(launchCheck(stored: nil, now: now, background: true), nil)
+        AssertEqual(launchCheck(stored: now - 500, now: now, background: true), now - 500)
+    }
+
+    func testForegroundLaunchMakesAFutureStoredTimeDue() {
+        let stored = launchCheck(stored: now + 3000, now: now, background: false)
+        AssertEqual(stored, now - 1)
+        AssertTrue(due(now: now + 2, upload: stored).uploadNow)
+    }
+
+    func testForegroundLaunchLeavesNilAndPastTimesAlone() {
+        AssertEqual(launchCheck(stored: nil, now: now, background: false), nil)
+        AssertEqual(launchCheck(stored: now - 500, now: now, background: false), now - 500)
+    }
+
+    // second load in the process changes nothing, whatever the state flag says
+    func testSecondLoadChangesNothingForBothLaunchKinds() {
+        AssertEqual(launchCheck(stored: now + 3000, now: now, done: true, background: false), now + 3000)
+        AssertEqual(launchCheck(stored: now + 3000, now: now, done: true, background: true), now + 3000)
+        AssertEqual(launchCheck(stored: nil, now: now, done: true, background: false), nil)
+    }
+
+    // a background first load sets the once-per-process flag: the model is "first load decides" (the app sets
+    // the flag after every first load), so the later foreground entry of the same process gets no pass
+    func testBackgroundFirstLoadThenForegroundEntryAddsNoPass() {
+        var done = false
+        var stored: Int64? = now + 3000
+        stored = StudyManagerLogic.uploadCheckForLaunch(stored: stored, now: now, launchPassDone: done,
+                                                        launchedInBackground: true)
+        done = true // what StudyManager.makeUploadDueOnLaunch does after any first load
+        AssertEqual(stored, now + 3000)
+        stored = StudyManagerLogic.uploadCheckForLaunch(stored: stored, now: now + 60, launchPassDone: done,
+                                                        launchedInBackground: false)
+        AssertEqual(stored, now + 3000)
+    }
+
+    // BDU2: launch kind from the seconds between didFinishLaunching and the first scene connect
+    func testLaunchKindFromSecondsToTheFirstScene() {
+        AssertFalse(StudyManagerLogic.launchedInBackground(secondsSinceLaunch: 0.05), "UI comes up at once")
+        AssertFalse(StudyManagerLogic.launchedInBackground(secondsSinceLaunch: StudyManagerLogic.launchForegroundWindowSeconds))
+        AssertTrue(StudyManagerLogic.launchedInBackground(secondsSinceLaunch: 5.01))
+        AssertTrue(StudyManagerLogic.launchedInBackground(secondsSinceLaunch: 3600), "user opens a BGTask-started process later")
     }
 
     // blocked network (BD31 unchanged): nothing runs, the schedule does not move, the next tick retries
