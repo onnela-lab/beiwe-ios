@@ -850,8 +850,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     // loads sentry key, prints an error if it doesn't work.
     func setupSentry() {
         #if UITEST_SEEDING
-        if ProcessInfo.processInfo.environment[UITEST_STUDY_JSON_KEY] != nil {
-            return // UI test runs would flood the dev DSN
+        if ProcessInfo.processInfo.environment[UITEST_STUDY_JSON_KEY] != nil || AppDelegate.fakeStudySeedFilePresent() {
+            return // UI test and fake-study runs would flood the dev DSN
         }
         #endif
         // print("setupSentry")
@@ -986,22 +986,80 @@ extension AppDelegate: MessagingDelegate {
 let UITEST_STUDY_JSON_KEY = "BEIWE_UITEST_STUDY_JSON"
 let UITEST_PASSWORD_KEY = "BEIWE_UITEST_PASSWORD"
 
+// Seed file: fake-study runs without a debugger (BGTasks only run unattached). Tooling puts
+// {"study": <Study JSON>, "password": "..."} in Documents; consumed once so a relaunch keeps the run's data.
+let FAKESTUDY_SEED_FILE = "beiwe_fakestudy_seed.json"
+let FAKESTUDY_SEED_CONSUMED_FILE = "beiwe_fakestudy_seed.consumed.json"
+
 extension AppDelegate {
-    /// BeiweUITests launch with a Study JSON (registration + survey payload shapes) so they skip registration.
-    /// Replaces the whole database every launch; normal routing then shows mainView.
-    func seedUITestStudyIfRequested() {
-        let env = ProcessInfo.processInfo.environment
-        guard let json = env[UITEST_STUDY_JSON_KEY] else {
-            return
+    private static func documentsFile(_ name: String) -> URL? {
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent(name)
+    }
+
+    /// True when a seed file (pending or already consumed) is present; setupSentry uses it to stay quiet.
+    static func fakeStudySeedFilePresent() -> Bool {
+        return [FAKESTUDY_SEED_FILE, FAKESTUDY_SEED_CONSUMED_FILE].contains {
+            documentsFile($0).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         }
-        guard let study = Mapper<Study>().map(JSONString: json) else {
-            fatalError("\(UITEST_STUDY_JSON_KEY) did not map to a Study")
-        }
+    }
+
+    /// Replaces the whole database with the study; normal routing then shows mainView.
+    private func installSeedStudy(_ study: Study, password: String) {
         Recline.shared.deleteDatabaseForUITests()
         Recline.shared.open()
         Recline.shared.save(study)
-        PersistentPasswordManager.sharedInstance.storePassword(env[UITEST_PASSWORD_KEY] ?? "uitest")
+        PersistentPasswordManager.sharedInstance.storePassword(password)
         self.isLoggedIn = true  // read by transitionToLoadedAppState
+    }
+
+    /// BeiweUITests launch with a Study JSON (registration + survey payload shapes) so they skip registration.
+    /// Env wins over the seed file. Env path replaces the database every launch.
+    func seedUITestStudyIfRequested() {
+        let env = ProcessInfo.processInfo.environment
+        if let json = env[UITEST_STUDY_JSON_KEY] {
+            guard let study = Mapper<Study>().map(JSONString: json) else {
+                fatalError("\(UITEST_STUDY_JSON_KEY) did not map to a Study")
+            }
+            installSeedStudy(study, password: env[UITEST_PASSWORD_KEY] ?? "uitest")
+            return
+        }
+        seedFromFileIfPresent()
+    }
+
+    /// Bad file: leave it in place, log, no crash (a typo must not brick the app).
+    private func seedFromFileIfPresent() {
+        guard let url = AppDelegate.documentsFile(FAKESTUDY_SEED_FILE),
+              FileManager.default.fileExists(atPath: url.path) else {
+            return
+        }
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let studyObj = obj["study"],
+              let studyData = try? JSONSerialization.data(withJSONObject: studyObj),
+              let studyJSON = String(data: studyData, encoding: .utf8),
+              let study = Mapper<Study>().map(JSONString: studyJSON) else {
+            NSLog("fakestudy seed: \(FAKESTUDY_SEED_FILE) is not {\"study\": <Study JSON>}; not seeding")
+            return
+        }
+        // Only the file path is restricted; the env path is set by whoever launches the app.
+        guard AppDelegateLogic.isFakeStudyHost(customApiUrl: study.customApiUrl) else {
+            NSLog("fakestudy seed: customApiUrl host does not end in .invalid; not seeding")
+            return
+        }
+        // Consume first, install second: if the move fails nothing was installed, so a relaunch cannot
+        // reseed and wipe the database of a run in progress.
+        guard let done = AppDelegate.documentsFile(FAKESTUDY_SEED_CONSUMED_FILE) else {
+            return
+        }
+        try? FileManager.default.removeItem(at: done)
+        do {
+            try FileManager.default.moveItem(at: url, to: done)
+        } catch {
+            NSLog("fakestudy seed: could not rename the seed file; not seeding: \(error)")
+            return
+        }
+        installSeedStudy(study, password: (obj["password"] as? String) ?? "uitest")
+        NSLog("fakestudy seed: seeded from \(FAKESTUDY_SEED_FILE)")
     }
 }
 #endif
