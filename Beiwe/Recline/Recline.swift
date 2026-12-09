@@ -130,13 +130,6 @@ class Recline {
                 rObj._id = docId
                 loadedObjects.append(rObj)
             }
-
-            if let jsonString = String(data: jsonData, encoding: .utf8),
-                let rObj = Mapper<T>().map(JSONString: jsonString)
-            {
-                rObj._id = docId
-                loadedObjects.append(rObj)
-            }
         }
 
         return loadedObjects
@@ -156,8 +149,12 @@ class Recline {
 
         if let object_id = obj._id {
             do {
-                let doc = try db.defaultCollection().document(id: object_id)
-                try db.defaultCollection().delete(document: doc!)
+                // already gone (purged before): skip, never touch another document
+                guard let doc = try db.defaultCollection().document(id: object_id) else {
+                    log.warning("purge: document \(object_id) not found, skipped")
+                    return
+                }
+                try db.defaultCollection().delete(document: doc)
             } catch {
                 fatalError("error purging document: \(error)")
             }
@@ -189,7 +186,7 @@ struct ReclineMetadata: Mappable {
 #if UITEST_SEEDING
 // Debug2 only. Here because CouchbaseLiteSwift's Scope clashes with Sentry's in AppDelegate.
 extension Recline {
-    /// Deletes the database file (not purgeStudies: queryAll returns every doc twice, so purge sees each twice).
+    /// Deletes the database file (tests start from an empty database without going through purgeStudies).
     func deleteDatabaseForUITests(_ dbName: String = "default") {
         OUTER_RECLINE_QUEUE.sync {
             do {

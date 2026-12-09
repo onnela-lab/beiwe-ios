@@ -203,6 +203,25 @@ final class UsageFlowUITests: SeededSurveyTestCase {
                    "\(who): main screen not back", file: file, line: line)
     }
 
+    // MARK: - BS1 consent discard
+
+    // BS1 / mBD22: Cancel > discard on the consent screen runs leaveStudy -> purgeStudies; it crashed on a nil
+    // document in Recline._purge (queryAll gave every study twice). Now: app stays up, registration shows
+    func testDiscardConsentLeavesStudyAndShowsRegistration_BS1() {
+        launchSeeded(surveys: [], studyFields: ["participantConsented": false])
+        // the app's strings relabel ResearchKit's nav bar Cancel as "Leave Study"
+        let cancel = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Leave Study", "Cancel"])).firstMatch
+        AssertTrue(cancel.appears(timeout: 20), "consent screen has no Cancel button; screen:\n\(app.debugDescription)")
+        cancel.tap()
+        // ResearchKit's sheet: "Discard Results" when saveable, else "End Task" (BUTTON_OPTION_*), maybe relabelled
+        let discard = app.sheets.buttons.matching(NSPredicate(format: "label != 'Cancel'")).firstMatch
+        AssertTrue(discard.appears(timeout: 10), "no discard button in the cancel sheet; screen:\n\(app.debugDescription)")
+        discard.tap()
+        AssertTrue(app.buttons["Register"].appears(timeout: 20),
+                   "registration screen not shown after discard (app crashed?); screen:\n\(app.debugDescription)")
+        AssertTrue(app.state == .runningForeground, "app not running after discard")
+    }
+
     // MARK: - F23 background and foreground
 
     // home button with a survey open, back again: same page, and the earlier answer still drives the logic
