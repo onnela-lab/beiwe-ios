@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import shlex
@@ -75,6 +76,33 @@ class RunPhoneTests(unittest.TestCase):
             n = run_phone.pull("U", Path(d) / "pulled", "fake0001")
             self.assertEqual(n, 1)  # same name listed in both folders, flat copy keeps one
             self.assertEqual([p.name for p in (Path(d) / "pulled").iterdir()], ["fake0001_gps_1796144555905.csv"])
+
+    def test_data_names_since_ms_drops_older_keeps_equal(self):
+        text = ("fake0001_gps_1796144555904.csv\nfake0001_gps_1796144555905.csv\nfake0001_gps_1796144555906.csv\n")
+        self.assertEqual(run_phone.data_names(text, "fake0001", since_ms=1796144555905),
+                         ["fake0001_gps_1796144555905.csv", "fake0001_gps_1796144555906.csv"])
+        self.assertEqual(len(run_phone.data_names(text, "fake0001")), 3)  # default None: unchanged
+        self.assertEqual(len(run_phone.data_names(text, "fake0001", since_ms=None)), 3)
+
+    def test_pull_since_ms_gets_only_new_files_and_says_how_many_were_skipped(self):
+        got = []
+
+        def fake_afc(udid, commands, timeout=120):
+            if commands.startswith("ls"):
+                return "fake0001_gps_1796144555000.csv\nfake0001_gps_1796144556000.csv\n"
+            for line in commands.splitlines():
+                _, src, dst = shlex.split(line)
+                got.append(Path(src).name)
+                Path(dst).write_text("x")
+            return ""
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(run_phone, "afc", fake_afc), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            n = run_phone.pull("U", Path(d) / "pulled", "fake0001", since_ms=1796144555500)
+            self.assertEqual(n, 1)
+        self.assertEqual(set(got), {"fake0001_gps_1796144556000.csv"})
+        self.assertIn("since 1796144555500: 1 old files skipped", out.getvalue())
+
     def test_offline_errors_counts_rows_across_log_files(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "a_ios_log_1.csv").write_text("x,upload ERROR: The Internet connection appears to be offline.\n")

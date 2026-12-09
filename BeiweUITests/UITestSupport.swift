@@ -278,7 +278,7 @@ class SeededSurveyTestCase: XCTestCase {
 }
 
 /// Sets a ResearchKit scale slider to the step nearest `position` (0...1) and checks the value it reports.
-/// iPad Nano 8 (iOS 16) lands one step short with adjust alone (1.0 on 1..5 gives 4; simulator exact), so a short
+/// An iOS 16 phone lands one step short with adjust alone (1.0 on 1..5 gives 4; simulator exact), so a short
 /// result is retried half a step further, and a short maximum is dragged past the end at a few heights (the
 /// element's frame covers the whole step, so the track's height is not known).
 func setSlider(_ slider: XCUIElement, position: CGFloat, file: StaticString = #filePath, line: UInt = #line) {

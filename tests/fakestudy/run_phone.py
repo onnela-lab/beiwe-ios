@@ -53,19 +53,29 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 DATA_NAME = re.compile(r"[A-Za-z0-9]+_[a-z_]+_\d{13}\.csv")
 
 
-def data_names(listing: str, patient_id: str) -> list:
+def data_names(listing: str, patient_id: str, since_ms: int = None) -> list:
     """Data file names of this study in an afcclient `ls` text (colour codes and glued prompts stripped).
-    The phone may hold old files of other patient ids (earlier UI-test runs); they are left alone, not pulled."""
-    return sorted({n for n in DATA_NAME.findall(ANSI.sub("", listing)) if n.startswith(patient_id + "_")})
+    The phone may hold old files of other patient ids (earlier UI-test runs); they are left alone, not pulled.
+    since_ms: keep only files whose creation time (13-digit ms at the end of the name) is >= it; old files of
+    earlier runs of the same patient id would take hours to decrypt (one openssl per line). None = no filter."""
+    names = {n for n in DATA_NAME.findall(ANSI.sub("", listing)) if n.startswith(patient_id + "_")}
+    if since_ms is not None:
+        names = {n for n in names if int(n.rsplit("_", 1)[1][:13]) >= since_ms}
+    return sorted(names)
 
 
-def pull(udid: str, dest: Path, patient_id: str) -> int:
-    """Copy this patient's files of currentdata + uploaddata flat into dest (decrypt.py wants one folder)."""
+def pull(udid: str, dest: Path, patient_id: str, since_ms: int = None) -> int:
+    """Copy this patient's files of currentdata + uploaddata flat into dest (decrypt.py wants one folder).
+    since_ms: see data_names; the number of skipped old files is printed."""
     shutil.rmtree(dest, ignore_errors=True)
     dest.mkdir(parents=True)
     for sub in PULL_SUBDIRS:
         base = f"{APP_SUPPORT}/{sub}"
-        names = data_names(afc(udid, f'ls "{base}"\n'), patient_id)
+        listing = afc(udid, f'ls "{base}"\n')
+        names = data_names(listing, patient_id, since_ms)
+        if since_ms is not None:
+            skipped = len(data_names(listing, patient_id)) - len(names)
+            print(f"run_phone: {sub}: since {since_ms}: {skipped} old files skipped", flush=True)
         if not names:
             continue
         sd = dest.parent / f"{dest.name}_{sub}"
@@ -159,7 +169,7 @@ def main(argv=None) -> int:
         if not early_done and el >= EARLY_CHECK_S:
             early_done = True
             early = out / "early"
-            n = pull(udid, early / "pulled", a.patient_id)
+            n = pull(udid, early / "pulled", a.patient_id, start_ms)
             ed = decrypt(key, early / "pulled", early / "decrypted")
             print(f"run_phone: early pull {n} files, decrypt exit {ed.returncode}; first reachability rows:", flush=True)
             for row in reachability_rows(early / "decrypted"):
@@ -176,7 +186,7 @@ def main(argv=None) -> int:
     print(f"run_phone: seed consumed={consumed}", flush=True)
 
     pulled = out / "pulled"
-    n = pull(udid, pulled, a.patient_id)
+    n = pull(udid, pulled, a.patient_id, start_ms)
     print(f"run_phone: pulled {n} files", flush=True)
     dec = out / "decrypted"
     shutil.rmtree(dec, ignore_errors=True)

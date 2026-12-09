@@ -71,5 +71,6 @@ Fake-study tooling. Stdlib + `openssl` only; run from the repo root.
   - exit code: verify's, else decrypt's
 - Steps: write `OUT/study.json` + `settings.json`, list old data (other patient ids stay untouched), place the seed with afcclient, launch with `idevicedebug --detach -e BEIWE_KEEP_SCREEN_ON=1` (detach = no debugger, BGTasks can run), after 75 s pull + decrypt + print the first reachability rows, wait, stop the app, check the seed is consumed, pull, decrypt, verify (window launch..stop)
 - Outputs: `OUT/verify-report.md` (verifier table + per-stream rows), `OUT/early/`, `OUT/pulled/`, `OUT/decrypted/`
+- Only files created since the launch (13-digit ms in the name >= launch time) are pulled and decrypted; older files of the same patient id stay on the phone and the runner prints how many were skipped
 - A `wifi` reachability row does NOT prove Wi-Fi is on: the app writes `wifi` whenever the network path is not expensive, so a phone with no network at all writes it too. Read the log for `The Internet connection appears to be offline` rows (the runner prints their count): with those, the phone is offline
 - afcclient timeouts come from Python (macOS has no `timeout` binary; the shell helper is invisible to subprocess)
