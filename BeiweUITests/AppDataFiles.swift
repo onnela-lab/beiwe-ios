@@ -57,6 +57,23 @@ enum AppFiles {
         }
     }
 
+    /// Plain bytes of an encrypted audio upload file: line 1 = RSA key line, then one unterminated
+    /// `base64url(iv):base64url(AES-128-CBC of the whole recording)`. nil if any step fails.
+    static func decryptedAudio(_ folder: Folder, _ name: String) -> Data? {
+        guard let dir = url(folder), let data = try? Data(contentsOf: dir.appendingPathComponent(name)) else { return nil }
+        return decryptAudio(fileData: data)
+    }
+
+    static func decryptAudio(fileData: Data) -> Data? {
+        guard let newline = fileData.firstIndex(of: 0x0A),
+              let keyLine = String(data: fileData[..<newline], encoding: .ascii),
+              let body = String(data: fileData[fileData.index(after: newline)...], encoding: .ascii),
+              let aesKey = rsaDecryptKey(keyLine) else { return nil }
+        let parts = body.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 2, let iv = base64URLDecode(parts[0]), let cipher = base64URLDecode(parts[1]) else { return nil }
+        return aesDecrypt(cipher, key: aesKey, iv: iv)
+    }
+
     static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 }
 
