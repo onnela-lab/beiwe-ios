@@ -100,8 +100,8 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         AssertEqual(app.state, .runningForeground, "app not running after the notification")
     }
 
-    // BS6 (open bug, conflict rule SR1): a new notification for the survey that is open must leave it as it is;
-    // today it replaces the ActiveSurvey, so finishing the open one leaves the survey listed
+    // BS6 (fixed, conflict rule SR1): a new notification for the survey that is open keeps it as it is (answers, the
+    // same ActiveSurvey), so finishing the open one removes the survey from the list
     func testNewSurveyNotificationWhileSurveyOpenKeepsIt_BS6() {
         grantNotificationPermission()
         launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
@@ -120,9 +120,48 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         tapForward()
         AssertTrue(app.staticTexts[UIText.submitted].appears(timeout: 10), "no submitted page")
         finishSurvey()
-        XCTExpectFailure("BS6: the notification replaced the ActiveSurvey; the finished one was the orphan") {
-            AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "finished one-time survey still listed")
-        }
+        AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "finished one-time survey still listed")
+    }
+
+    // SR6: listed, never opened, a push with a new uuid: still listed, opens at the first page
+    func testNewUuidForUnstartedSurveyKeepsItListedFresh_BS6() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        AssertTrue(surveyCell("resume").appears(timeout: 20), "seeded survey not listed")
+        deliverInBackground(newSurveyPayload("resume", uuid: "uitest-new-unstarted"))
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].appears(timeout: 10), "unstarted survey not on its first page")
+    }
+
+    // SR2: part-answered and left (saved, not open), a push with a new uuid clears the saved state: first page, no answer
+    func testNewUuidForSavedSurveyReopensAtFirstPage_SR2() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        openResumeToSecondPage()
+        let cancel = app.buttons["Cancel"]
+        AssertTrue(cancel.appears(timeout: 5), "no Cancel button")
+        cancel.tap()
+        AssertTrue(cancel.waitUntilGone(timeout: 10), "survey did not close")
+
+        deliverInBackground(newSurveyPayload("resume", uuid: "uitest-new-saved"))
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].appears(timeout: 10),
+                   "saved survey did not reopen at the first page; screen:\n\(app.debugDescription)")
+        AssertFalse(app.staticTexts["Resume: second page"].exists, "saved page survived the new push")
+    }
+
+    // CR2: submitted, then a push with a new uuid lists it again, fresh
+    func testNewUuidForSubmittedSurveyListsItAgain_CR2() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        openResumeToSecondPage()
+        finishResumeFromSecondPage()
+        AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "submitted survey still listed")
+
+        deliverInBackground(newSurveyPayload("resume", uuid: "uitest-new-after-submit"))
+        AssertTrue(surveyCell("resume").appears(timeout: 20), "new event did not list the submitted survey again")
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].appears(timeout: 10), "relisted survey not on its first page")
     }
 
     // BD23: the same push (same notification uuid) a second time must not replace the survey that is part-answered
