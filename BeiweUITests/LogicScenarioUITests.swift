@@ -2,7 +2,7 @@ import XCTest
 
 /// a hidden view can stay in the accessibility tree, so "exists" alone does not mean on screen
 private func isTappable(_ element: XCUIElement) -> Bool {
-    element.exists && element.isHittable
+    hittableNow(element)
 }
 
 /// the paths of one SV1 scenario id that the UI runs ("ui": true), sorted by name

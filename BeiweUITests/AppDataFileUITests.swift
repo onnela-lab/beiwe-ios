@@ -197,14 +197,16 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         }
         guard let uploadDir = AppFiles.url(.upload) else { return XCTFail("no data container for \(AppFiles.bundleId)") }
         try? FileManager.default.createDirectory(at: uploadDir, withIntermediateDirectories: true)
+        // stale csv from earlier tests (the app's own test container) would join the pass and blur the count
+        for name in AppFiles.names(.upload) where name.hasSuffix(".csv") {
+            try? FileManager.default.removeItem(at: uploadDir.appendingPathComponent(name))
+        }
         let seeded = 8
         for i in 0 ..< seeded {  // any content: the upload fails before the server reads it
             let name = "uitest01_bd17waiting\(i)_\(AppFiles.nowMs() + Int64(i)).csv"
             XCTAssertTrue(FileManager.default.createFile(atPath: uploadDir.appendingPathComponent(name).path,
                                                          contents: Data("x\n".utf8)), "could not seed \(name)")
         }
-        let waiting = AppFiles.names(.upload).filter { $0.hasSuffix(".csv") }.count
-
         let start = AppFiles.nowMs()
         launchSeeded(surveys: ["basic"])
         AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
@@ -221,14 +223,16 @@ final class AppDataFileUITests: SeededSurveyTestCase {
             return rows
         }
         AssertTrue(waitUntil(timeout: 60) { !errorRows().isEmpty },
-                   "no upload error row; waiting files \(waiting); current \(AppFiles.names(.current)); upload \(AppFiles.names(.upload))")
+                   "no upload error row; seeded \(seeded); current \(AppFiles.names(.current)); upload \(AppFiles.names(.upload))")
         sleep(25)  // past two more main-loop ticks: a per-file writer would have added its rows by now
         let rows = errorRows()
         AssertEqual(rows.count, 1, "one row for the pass; rows:\n\(rows.map { $0.joined(separator: ",") }.joined(separator: "\n"))")
         let msg = rows.first?[5] ?? ""
         AssertTrue(msg.hasPrefix("upload errors: "), "row text without the count: \(msg)")
         let count = Int(msg.dropFirst("upload errors: ".count).prefix { $0.isNumber }) ?? 0
-        AssertTrue(count >= 2 && count <= waiting, "count \(count) not in 2...\(waiting) (waiting files); row: \(msg)")
+        // launch also rotates currentdata files into uploaddata after the seeding: bound by what waits after the pass
+        let waiting = AppFiles.names(.upload).filter { $0.hasSuffix(".csv") }.count
+        AssertTrue(count >= 2 && count <= waiting, "count \(count) not in 2...\(waiting) (csv files waiting after the pass, \(seeded) seeded); row: \(msg)")
         AssertTrue(msg.contains("failed; first: upload ERROR:"), "first error text missing: \(msg)")
     }
 
