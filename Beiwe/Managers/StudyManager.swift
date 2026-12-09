@@ -47,7 +47,22 @@ class StudyManager {
     var sensorsStartedEver = false
     var heartbeatTimer: DispatchSourceTimer?
     let surveysUpdatedEvent: EmitterKit.Event<Int> = EmitterKit.Event<Int>() // I don't know what this is. sometimes we emit events, like when closing a survey
-    static var real_study_loaded = false
+    // read by AppDelegate.firebaseLoop (1 s poll, background queue) and setupSentryTags, written by
+    // loadDefaultStudy / stop(): the lock covers only the Bool get/set (a caller's sleep or call is outside it).
+    private static let realStudyLoadedLock = NSLock()
+    private static var _realStudyLoaded = false
+    static var real_study_loaded: Bool {
+        get {
+            realStudyLoadedLock.lock()
+            defer { realStudyLoadedLock.unlock() }
+            return _realStudyLoaded
+        }
+        set {
+            realStudyLoadedLock.lock()
+            defer { realStudyLoadedLock.unlock() }
+            _realStudyLoaded = newValue
+        }
+    }
     
     var isStudyLoaded: Bool { // returns true if self.currentStudy is populated
         return self.currentStudy != nil
