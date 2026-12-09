@@ -207,6 +207,7 @@
       }
     },
     "audio_survey_title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1140,6 +1141,7 @@
     },
     "pending_study_tasks_title" : {
       "comment" : "Task list view controller",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1446,6 +1448,7 @@
       }
     },
     "received_abbreviation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2629,6 +2632,7 @@
       }
     },
     "tracking_survey_title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
