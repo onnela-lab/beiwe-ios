@@ -170,7 +170,7 @@ class SeededSurveyTestCase: XCTestCase {
                 let remaining = randomized ? prompts.filter { !seen.contains($0.id) } : Array(prompts[(index + 1)...])
                 let candidates = remaining.map(\.text) + [UIText.submitted]
                 let next = app.staticTexts.matching(NSPredicate(format: "label IN %@", candidates)).firstMatch
-                guard next.appears(timeout: 10) else {
+                guard waitForNextStep(next, after: index >= 0 ? prompts[index].text : nil) else {
                     XCTFail("no next step after \(seen); screen:\n\(app.debugDescription)", file: file, line: line)
                     return seen
                 }
@@ -216,21 +216,58 @@ class SeededSurveyTestCase: XCTestCase {
         return seen
     }
 
+    /// The one tap helper for survey navigation (Next, Back, Skip, Done): waits until the button is hittable, then
+    /// taps. `exists` alone is not enough: during a step change, or after the app was re-activated, the button is
+    /// in the tree but a tap on it is lost ("failed to scroll to visible"). Fast path first (no wait when it is
+    /// already hittable): XCTWaiter polls about once a second and every XCUI query costs seconds on the iPad.
+    @discardableResult
+    func tapWhenReady(_ button: XCUIElement, _ what: String, file: StaticString = #filePath,
+                      line: UInt = #line) -> Bool {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"),
+                                              object: button)
+        guard (button.exists && button.isHittable) || XCTWaiter().wait(for: [ready], timeout: 5) == .completed else {
+            XCTFail("no hittable \(what) button (app state \(app.state.rawValue)); screen:\n\(app.debugDescription)",
+                    file: file, line: line)
+            return false
+        }
+        button.tap()
+        return true
+    }
+
+    /// Waits for the next step; if it does not come and the screen is still on the step just answered, the Next
+    /// tap was lost: tap once more (retapLostTap) and wait again.
+    func waitForNextStep(_ next: XCUIElement, after text: String?) -> Bool {
+        if next.appears(timeout: 10) { return true }
+        guard let text = text, retapLostTap(forwardNavButton, "forward", stillOn: text) else { return false }
+        return next.appears(timeout: 10)
+    }
+
+    /// Second tap for a tap the app never took (the screen is still on `text` after the first wait ran out):
+    /// animations are off, so "still there" means lost, not slow. Logs an activity line UITRACE-RETRY (shows in the
+    /// xcodebuild log; count it in repro loops, the target is 0). Runs only on the failure path, so the good path
+    /// costs nothing extra. Returns whether it tapped.
+    func retapLostTap(_ button: XCUIElement, _ what: String, stillOn text: String) -> Bool {
+        guard app.staticTexts[text].exists, button.exists, button.isHittable else { return false }
+        XCTContext.runActivity(named: "UITRACE-RETRY \(what) tap lost on '\(text)' (app state \(app.state.rawValue))") { _ in
+            button.tap()
+        }
+        return true
+    }
+
     func tapSkip(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons.matching(NSPredicate(format: "label == %@", UIText.skip)).firstMatch
-        XCTAssertTrue(button.appears(timeout: 5), "no Skip button; screen:\n\(app.debugDescription)",
-                      file: file, line: line)
-        button.tap()
+        tapWhenReady(button, UIText.skip, file: file, line: line)
     }
 
     /// waits for the left step's text to go, so a stale page is never taken for the one Back shows
     func tapSurveyBack(leaving text: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons.matching(NSPredicate(format: "label == %@", UIText.back)).firstMatch
-        XCTAssertTrue(button.appears(timeout: 5), "no Back button; screen:\n\(app.debugDescription)",
-                      file: file, line: line)
-        button.tap()
-        XCTAssertTrue(app.staticTexts[text].waitUntilGone(timeout: 10), "Back did not leave '\(text)'",
-                      file: file, line: line)
+        guard tapWhenReady(button, "Back", file: file, line: line) else { return }
+        var gone = app.staticTexts[text].waitUntilGone(timeout: 4)
+        if !gone && retapLostTap(button, "Back", stillOn: text) {
+            gone = app.staticTexts[text].waitUntilGone(timeout: 10)
+        }
+        XCTAssertTrue(gone, "Back did not leave '\(text)'", file: file, line: line)
     }
 
     func answer(_ answer: [String: Any]) {
@@ -259,18 +296,18 @@ class SeededSurveyTestCase: XCTestCase {
         }
     }
 
+    var forwardNavButton: XCUIElement {  // not forwardButton: SurveyUITests.swift has a global of that name
+        app.buttons.matching(NSPredicate(format: "label IN %@", UIText.forward)).firstMatch
+    }
+
     func tapForward(file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons.matching(NSPredicate(format: "label IN %@", UIText.forward)).firstMatch
-        XCTAssertTrue(button.appears(timeout: 5), "no forward button; screen:\n\(app.debugDescription)",
-                      file: file, line: line)
-        button.tap()
+        tapWhenReady(forwardNavButton, "forward", file: file, line: line)
     }
 
     /// Taps Done on the finished step and waits for the main screen to come back.
     func finishSurvey(file: StaticString = #filePath, line: UInt = #line) {
         let done = app.buttons[UIText.done]
-        XCTAssertTrue(done.appears(timeout: 10), "no Done button", file: file, line: line)
-        done.tap()
+        guard tapWhenReady(done, UIText.done, file: file, line: line) else { return }
         XCTAssertTrue(done.waitUntilGone(timeout: 10), "survey did not close", file: file, line: line)
     }
 
