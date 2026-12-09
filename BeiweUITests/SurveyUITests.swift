@@ -112,15 +112,17 @@ final class SurveyUITests: SeededSurveyTestCase {
         AssertFalse(app.buttons["Continue"].exists)
     }
 
-    // BS21: with call_clinician_button_enabled false the call button must never be tappable; it stays in the
-    // accessibility tree (exists == true pins that, flip when fixed)
-    func testDisabledCallClinicianButtonIsNotTappable_BS21() {
+    // BS21: with call_clinician_button_enabled false the call button and the "Have Questions?" label must be
+    // out of the accessibility tree (VoiceOver would announce a dead button); the enabled case is covered by
+    // UsageFlowUITests F7 / F22
+    func testDisabledCallClinicianButtonAndLabelAreNotInAccessibilityTree_BS21() {
         launchSeeded(surveys: ["basic"])
         AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
         let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Clinician")).firstMatch
-        AssertTrue(button.exists, "BS21 current behavior: hidden button still in the accessibility tree")
-        AssertFalse(isTappable(button), "BS21: disabled call button is tappable")
-        AssertFalse(isTappable(app.staticTexts["Have Questions?"]), "BS21: hidden label is on screen")
+        AssertFalse(button.exists,
+                    "BS21: disabled call button is still in the accessibility tree; screen:\n\(app.debugDescription)")
+        AssertFalse(app.staticTexts["Have Questions?"].exists,
+                    "BS21: hidden \"Have Questions?\" label is still in the accessibility tree")
     }
 
     // GH53, GH75, GH85: on a required question Next appears only once it is answered, and the stashed button
