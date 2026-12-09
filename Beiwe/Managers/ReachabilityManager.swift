@@ -37,6 +37,16 @@ class NetworkAccessMonitor {
         return seenState ?? .unreachable
     }
 
+    /// Tests only: force the published state (nil = no path update yet); returns the old one to restore.
+    @discardableResult
+    static func setStateForTests(_ new: NetworkState?) -> NetworkState? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        let old = seenState
+        seenState = new
+        return old
+    }
+
     /// our static init function (I believe this has to be called from on the main thread.)
     static func start_monitor() {
         NetworkAccessMonitor.monitor.pathUpdateHandler = { (update: NWPath) in

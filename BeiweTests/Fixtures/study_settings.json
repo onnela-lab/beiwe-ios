@@ -1,0 +1,25 @@
+{
+  "_comment": "Registration payload shape (StudySettings mapping). All sensors off, no Firebase (empty ios_plist), RSA public key of the UI-test-only pair (private half: uitest_only_rsa_private_key.json) so tests can decrypt data files.",
+  "client_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0guj0+we4HHXcVYfh2B1oDo+3VT3EjQvJ3ySV7rZL5l6Vi5G9H6gwmB3TW8RwPClFE3jvEaY4FVyDkNX7C2Az96dUc87HePOeysLB2RfCJVruXXKrUiQQqE7OPf23t8dRYSgxlloAmHZfJuZ+1begSe235mQA3qJWyZhm2goXt488slmJNljbGRW8OOM4RTbkI14PKBHgeNi2TAueHTnU0lKSZUswIodIN1/KICvBN5iLD1uFHtodssVdncv8ZI0cVUs7zeClat/4HPXcu8/3U2t3tnz1Qvk6o4AQsrK0UviBWXQcSGh2nVCwJN9YgNvH+KBLoscoewDrRhhBP+UaQIDAQAB",
+  "device_settings": {
+    "about_page_text": "UI test study.",
+    "accelerometer": false,
+    "gps": false,
+    "power_state": false,
+    "wifi": false,
+    "proximity": false,
+    "magnetometer": false,
+    "gyro": false,
+    "devicemotion": false,
+    "reachability": false,
+    "call_clinician_button_enabled": false,
+    "call_research_assistant_button_enabled": false,
+    "check_for_new_surveys_frequency_seconds": 86400,
+    "upload_data_files_frequency_seconds": 86400,
+    "create_new_data_files_frequency_seconds": 900,
+    "seconds_before_auto_logout": 86400,
+    "survey_submit_success_toast_text": "UI test survey done.",
+    "consent_sections": {}
+  },
+  "ios_plist": {}
+}
