@@ -29,7 +29,8 @@ class AppEventManager: DataServiceProtocol {
     // manager state
     var launchTimestamp: Date = Date()  // briefly wrong at application start? before AppDelegate.application() is called
     var launchOptions: String = ""  // these appear to be the App's launch options but it is never actually populated other than an empty string or "location". sure. whatever.
-    var eventCount = 0  // incremented whenever an event is logged
+    let eventCounter = EventCounter()  // atomic: events are logged from several threads
+    var eventCount: Int { eventCounter.current }
     var didLogLaunch: Bool = false
     
     // an identifier value that is unique to whenever AppDelegate started - only used locally?
@@ -69,6 +70,7 @@ class AppEventManager: DataServiceProtocol {
         guard let dataStorage = self.dataStorage else {
             return
         }
+        let count = eventCounter.next()  // row carries the pre-increment value, as before
         TestIndicator.noteEvent(event)  // dev-only test indicator
         
         let date = Date()
@@ -81,10 +83,8 @@ class AppEventManager: DataServiceProtocol {
             memoryUsage: self.getMemoryUsage(),
             batteryLevel: String(UIDevice.current.batteryLevel),
             event: event, msg: msg, d1: d1, d2: d2, d3: d3,
-            eventCount: self.eventCount
+            eventCount: count
         ))
-        
-        self.eventCount += 1  // update state
     }
 
     /// protocol function - iniitalize data, always returns true. Logs only on first call
