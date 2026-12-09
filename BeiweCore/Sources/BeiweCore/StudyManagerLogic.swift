@@ -16,6 +16,30 @@ public enum SurveyEventOutcome: Equatable {
     case ignore
 }
 
+/// BS6 part 2: what a downloaded survey definition does to the stored active survey.
+public enum ChangedSurveyAction: Equatable {
+    /// the stored snapshot equals the download
+    case leave
+    /// CR3: only timings, name or settings changed (or a finished trigger-only survey): store the new snapshot, keep answers and state
+    case updateSnapshot
+    /// SR3, CR3: the question list changed: swap in a fresh object (saved state cleared)
+    case replaceFresh
+}
+
+/// A message the participant must see once, after a survey was force-closed under them (SR3, CR4).
+public enum SurveyNotice: String, Equatable {
+    case contentChanged
+    case removed
+
+    /// Localizable.xcstrings key of the dialog text
+    public var messageKey: String {
+        switch self {
+        case .contentChanged: return "survey_content_changed_restart"
+        case .removed: return "survey_removed_by_study"
+        }
+    }
+}
+
 public enum UploadAttemptOutcome: Equatable {
     /// 2xx: the server has the file, so the caller deletes it. `bodyMessage` is logged as-is.
     case uploaded(bodyMessage: String)
@@ -55,6 +79,38 @@ public enum StudyManagerLogic {
         if !eventIds.isEmpty && eventIds.allSatisfy({ appliedIds.contains($0) }) { return .ignore }
         if existing && isOpen && !isSubmitted { return .keepAndRetag }
         return .replaceFresh
+    }
+
+    /// SR3-Q1 A: the content of a survey is its question list only (id, text, type, answer choices, min/max, text field
+    /// type, display logic, required; order counts). Timings, name, always-available, trigger and every setting are not
+    /// content. Generic so the caller passes its question models; `Q`'s `==` decides what a question change is.
+    public static func surveyContentChanged<Q: Equatable>(old: [Q], new: [Q]) -> Bool {
+        return old != new
+    }
+
+    /// CR3: what to do with the stored survey for a downloaded one. `isCompletedTrigger` (BS4): a finished trigger-only
+    /// survey is never reset by a download, only a push reloads it.
+    public static func changedSurveyAction(definitionChanged: Bool, contentChanged: Bool, isCompletedTrigger: Bool) -> ChangedSurveyAction {
+        guard definitionChanged else { return .leave }
+        if isCompletedTrigger { return .updateSnapshot }
+        return contentChanged ? .replaceFresh : .updateSnapshot
+    }
+
+    /// SR3: the open survey is force-closed when its object was replaced by a content change. A submitted survey has
+    /// nothing left to restart; a survey that is not open has nothing on screen (CR3).
+    public static func forceCloseNeeded(action: ChangedSurveyAction, isOpen: Bool, isSubmitted: Bool) -> Bool {
+        return action == .replaceFresh && isOpen && !isSubmitted
+    }
+
+    /// Dialog queue: one dialog per message, however many surveys caused it.
+    public static func enqueueNotice(_ queue: [SurveyNotice], _ notice: SurveyNotice) -> [SurveyNotice] {
+        return queue.contains(notice) ? queue : queue + [notice]
+    }
+
+    /// SR3-Q7: button order inside a section, newest change first, then by `key` (name, or id for unnamed surveys).
+    public static func surveyListedBefore(changedAt: Double, key: String, otherChangedAt: Double, otherKey: String) -> Bool {
+        if changedAt != otherChangedAt { return changedAt > otherChangedAt }
+        return key < otherKey
     }
 
     /// The applied record after `surveyId` was activated with `uuids`: unseen uuids appended, nothing ever removed (SR5-Q3 C).

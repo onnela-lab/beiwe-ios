@@ -44,6 +44,11 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(self.cancelButton))
         
         StudyManager.sharedInstance.openSurveyId = self.activeSurvey.survey?.surveyId // BS6, cleared in cleanupAndDismiss
+        StudyManager.sharedInstance.openSurveyCloser = { [weak self] old, notice in
+            guard let self = self, self.activeSurvey === old else { return false }
+            self.forceClose(notice)
+            return true
+        }
         self.reset()
         self.recordingSession = AVAudioSession.sharedInstance()
 
@@ -83,8 +88,25 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         self.recorder = nil
         self.keepOrRemoveTake(exit: exit, seconds: seconds)
         StudyManager.sharedInstance.openSurveyId = nil
+        StudyManager.sharedInstance.openSurveyCloser = nil
         StudyManager.sharedInstance.surveysUpdatedEvent.emit(0)
         self.navigationController?.popViewController(animated: true)
+    }
+
+    /// SR3-Q5, CR4: the survey changed under the participant. Main thread. Stops the recorder and discards the take
+    /// (cancelInitial = nothing kept, nothing uploaded), then leaves like a cancel; the dialog comes after the pop.
+    func forceClose(_ notice: SurveyNotice) {
+        AppEventManager.sharedInstance.logAppEvent(
+            event: notice == .removed ? "survey closed: removed" : "survey closed: content changed",
+            msg: "survey_id: \(self.activeSurvey.survey?.surveyId ?? "")")
+        self.cleanupAndDismiss(exit: .cancelInitial)
+        if let coordinator = self.navigationController?.transitionCoordinator {
+            coordinator.animate(alongsideTransition: nil) { _ in
+                NotificationCenter.default.post(name: .surveyNoticesPending, object: nil)
+            }
+        } else {
+            NotificationCenter.default.post(name: .surveyNoticesPending, object: nil)
+        }
     }
 
     /// Applies AudioRecordingLogic's decision to the current take, then deletes the unencrypted tmp file (never left

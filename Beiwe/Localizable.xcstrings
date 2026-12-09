@@ -2391,6 +2391,41 @@
         }
       }
     },
+    "survey_content_changed_restart" : {
+      "comment" : "Dialog after the open survey was closed because the study changed its questions (SR3)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Studie hat die Befragung, an der Sie gerade teilnehmen, geändert. Wir bitten um Entschuldigung, aber Sie müssen diese Befragung neu starten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This study has made a change to the survey you are taking, we apologize but you will need to restart this survey."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo studio ha modificato il questionario che stava compilando. Ci scusiamo, ma dovrà ricominciare questo questionario."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "研究计划对您正在填写的问卷做了修改，对此我们深表歉意，您需要重新开始填写这份问卷。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "研究計畫對您正在填寫的問卷做了修改，對此我們深表歉意，您需要重新開始填寫這份問卷。"
+          }
+        }
+      }
+    },
     "survey_notification_text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2422,6 +2457,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近期將有一項新的研究計畫到來，正在審查中"
+          }
+        }
+      }
+    },
+    "survey_removed_by_study" : {
+      "comment" : "Dialog after the open survey was closed because the study deleted it (CR4)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Befragung wurde von der Studie entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This survey has been removed by the study."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Questo questionario è stato rimosso dallo studio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此问卷已被研究计划移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此問卷已被研究計畫移除。"
           }
         }
       }

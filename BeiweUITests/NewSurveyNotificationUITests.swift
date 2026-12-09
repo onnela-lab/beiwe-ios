@@ -17,6 +17,22 @@ private func newSurveyPayload(_ key: String, sentTime: String = "2026-11-21T10:0
             "survey_uuids_dict": "{\"\(id)\": [\"\(uuid)\"]}", "sent_time": sentTime]
 }
 
+/// A push that carries a survey list standing in for a successful survey download (debug-only seam, see
+/// AppDelegate.handleSurveyNotification): no survey ids, so nothing is activated, the refresh after it sees the change.
+private func downloadedSurveysPayload(_ surveys: [[String: Any]], sentTime: String = "2026-11-21T10:00:00") -> [String: Any] {
+    let json = String(data: try! JSONSerialization.data(withJSONObject: surveys), encoding: .utf8)!
+    return ["aps": ["alert": ["title": "Survey change", "body": "UI test"]], "uitest_surveys_json": json, "sent_time": sentTime]
+}
+
+/// the "resume" survey with its first question text changed (a content change)
+private func resumeWithNewQuestionText() -> [String: Any] {
+    var survey = Fixtures.survey("resume")
+    var content = survey["content"] as! [[String: Any]]
+    content[0]["question_text"] = "Resume: pick a shade"
+    survey["content"] = content
+    return survey
+}
+
 final class NewSurveyNotificationUITests: SeededSurveyTestCase {
 
     override func setUpWithError() throws {
@@ -200,5 +216,61 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         AssertTrue(surveyCell("one_time").appears(timeout: 20), "control survey not listed: backlog not handled")
         sleep(2)
         AssertFalse(surveyCell("resume").exists, "resent push offered the submitted survey again")
+    }
+
+    // SR3 (BS6 part 2): the survey definition changes while the survey is open: it closes, one dialog says why, the
+    // button stays and opens the new version at its first page (CR3: saved state cleared)
+    func testContentChangeWhileSurveyOpenClosesItWithDialog_SR3() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        openResumeToSecondPage()
+
+        deliverInBackground(downloadedSurveysPayload([resumeWithNewQuestionText()]))
+        let dialog = app.alerts.firstMatch
+        AssertTrue(dialog.waitForExistence(timeout: 20), "no dialog after the content change; screen:\n\(app.debugDescription)")
+        AssertTrue(dialog.staticTexts["This study has made a change to the survey you are taking, we apologize but you will need to restart this survey."].exists,
+                   "dialog text differs; screen:\n\(dialog.debugDescription)")
+        dialog.buttons["OK"].tap()
+        AssertTrue(dialog.waitUntilGone(timeout: 10), "dialog still shown after OK")
+        AssertFalse(app.staticTexts["Resume: second page"].exists, "survey page still on screen after the force close")
+        AssertTrue(app.alerts.count == 0, "a second dialog appeared")
+
+        AssertTrue(surveyCell("resume").appears(timeout: 10), "button gone after the content change")
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a shade"].appears(timeout: 10), "button did not open the new version")
+        AssertFalse(app.staticTexts["Resume: second page"].exists, "old answers survived the content change")
+    }
+
+    // CR3: a change that is not content (timings) while the survey is open changes nothing on screen
+    func testTimingsChangeWhileSurveyOpenKeepsItOpen_CR3() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"])
+        openResumeToSecondPage()
+
+        var survey = Fixtures.survey("resume")
+        survey["timings"] = [[0, 3600], [], [], [], [], [], []]
+        deliverInBackground(downloadedSurveysPayload([survey]))
+        AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10),
+                   "open survey left its page after a timings-only change; screen:\n\(app.debugDescription)")
+        sleep(3)
+        AssertTrue(app.alerts.count == 0, "dialog shown for a timings-only change")
+        AssertTrue(app.staticTexts["Resume: second page"].exists, "open survey closed after a timings-only change")
+    }
+
+    // CR4: the survey is deleted from the study while open: it closes, the removal dialog shows, the button is gone
+    func testDeletedSurveyWhileOpenClosesItWithRemovalDialog_CR4() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["resume", "basic"], activeSurveyKeys: ["resume", "basic"])
+        openResumeToSecondPage()
+
+        deliverInBackground(downloadedSurveysPayload([Fixtures.survey("basic")]))
+        let dialog = app.alerts.firstMatch
+        AssertTrue(dialog.waitForExistence(timeout: 20), "no dialog after the removal; screen:\n\(app.debugDescription)")
+        AssertTrue(dialog.staticTexts["This survey has been removed by the study."].exists,
+                   "dialog text differs; screen:\n\(dialog.debugDescription)")
+        dialog.buttons["OK"].tap()
+        AssertTrue(dialog.waitUntilGone(timeout: 10), "dialog still shown after OK")
+        AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "removed survey still listed")
+        AssertTrue(surveyCell("basic").exists, "other survey disappeared")
     }
 }
