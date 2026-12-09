@@ -29,9 +29,9 @@ class AccelerometerManager: DataServiceProtocol {
     // this has to be updated periodically as the program runs, otherwise it drifts
     var offset_since_1970: Double = 0
     
-    // accelerometer's callback has a non-optional queue, we want exactly one queue.
+    // accelerometer's callback has a non-optional queue: one queue, run one callback at a time, so rows stay in order.
     // We need a lock because arrays are not atomic and flush can be called mid-update.
-    let queue = OperationQueue()
+    let queue = SensorQueueLogic.makeSerialQueue(name: "beiwe.accelerometer")
     let cacheLock = NSLock()
     
     init() {
