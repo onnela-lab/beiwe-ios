@@ -1,3 +1,4 @@
+import BeiweCore
 import EmitterKit
 import Hakuba
 import ResearchKit
@@ -75,13 +76,40 @@ class MainViewController: UIViewController {
         // }
         // refresh surveys as last step of view load
         self.refreshSurveys()
+        
+        // SR3/CR4: a survey was force-closed, show its dialog once the screen is free; also when the app returns
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(self.showPendingSurveyNotices), name: .surveyNoticesPending, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(self.showPendingSurveyNotices), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        self.showPendingSurveyNotices()
+    }
+    
+    /// SR3-Q4: the dialog waits for the foreground and for this screen to be free (survey screen gone, no other
+    /// sheet); nothing is shown under SurveyLock. One dialog per message: OK shows the next.
+    @objc func showPendingSurveyNotices() {
+        guard UIApplication.shared.applicationState == .active, self.view.window != nil,
+              self.presentedViewController == nil, self.navigationController?.topViewController ?? self === self,
+              let notice = StudyManager.sharedInstance.pendingSurveyNotices.first else { return }
+        StudyManager.sharedInstance.pendingSurveyNotices.removeFirst()
+        // no title; the text is the whole message, one system-localized OK (SR3-Q2)
+        let alert = UIAlertController(
+            title: nil, message: NSLocalizedString(notice.messageKey, comment: "A survey was closed because the study changed it"),
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("ok_button_text", comment: ""), style: .default) { [weak self] _ in
+            DispatchQueue.main.async { self?.showPendingSurveyNotices() }
+        })
+        self.present(alert, animated: true)
     }
     
     
     /// sort ordering is as follows:
     /// - the first section is the triggered surveys, the second section are the always available surveys
-    /// - first sort by survey name
-    /// - identifiers are alwaysAvailable, name, surveyId
+    /// - inside a section: newest `changedAt` first, then survey name (surveyId for unnamed surveys)
     func getActiveSurveySorted() -> [(String, ActiveSurvey)] {
         var always_available: [(String, ActiveSurvey)] = []
         var always_available_unnamed: [(String, ActiveSurvey)] = []
@@ -107,11 +135,19 @@ class MainViewController: UIViewController {
             }
         }
         
-        // sort subsections
-        triggered.sort { $0.1.survey!.name < $1.1.survey!.name }
-        triggered_unnamed.sort { $0.0 < $1.0 }
-        always_available.sort { $0.1.survey!.name < $1.1.survey!.name }
-        always_available_unnamed.sort { $0.0 < $1.0 }
+        // sort subsections: newest change first (SR3-Q7), then name (id for unnamed surveys)
+        let byNameKey: ((String, ActiveSurvey), (String, ActiveSurvey)) -> Bool = {
+            StudyManagerLogic.surveyListedBefore(
+                changedAt: $0.1.changedAt, key: $0.1.survey!.name, otherChangedAt: $1.1.changedAt, otherKey: $1.1.survey!.name)
+        }
+        let byIdKey: ((String, ActiveSurvey), (String, ActiveSurvey)) -> Bool = {
+            StudyManagerLogic.surveyListedBefore(
+                changedAt: $0.1.changedAt, key: $0.0, otherChangedAt: $1.1.changedAt, otherKey: $1.0)
+        }
+        triggered.sort(by: byNameKey)
+        triggered_unnamed.sort(by: byIdKey)
+        always_available.sort(by: byNameKey)
+        always_available_unnamed.sort(by: byIdKey)
 
         return triggered + triggered_unnamed + always_available + always_available_unnamed
     }

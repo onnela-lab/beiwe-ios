@@ -10,6 +10,11 @@ import Reachability
 import Sentry
 import SwiftyRSA
 
+extension Notification.Name {
+    /// SR3/CR4: `pendingSurveyNotices` has a new entry; the main screen shows it when it can.
+    static let surveyNoticesPending = Notification.Name("org.beiwe.surveyNoticesPending")
+}
+
 /// Contains all sorts of miiscellaneous study related functionality - this is badly factored and should be refactored into classes that contain their own well-defirned things
 class StudyManager {
     static let sharedInstance = StudyManager() // singleton reference
@@ -42,6 +47,48 @@ class StudyManager {
         get { SurveyLock.with { _openSurveyId } }
         set { SurveyLock.with { _openSurveyId = newValue } }
     }
+    /// SR3/CR4: the open survey screen registers a closer; it closes only when it still holds `old` (never a newer object
+    /// opened for the same id). Main thread only. Returns true when it closed.
+    var openSurveyCloser: ((ActiveSurvey, SurveyNotice) -> Bool)?
+    /// Force-close requests queued under SurveyLock by the survey refresh; delivered to main by `deliverForceCloseRequests`.
+    private var forceCloseRequests: [(old: ActiveSurvey, notice: SurveyNotice)] = []
+    /// Dialogs waiting for the survey screen to be gone and the app in the foreground. Main thread only.
+    var pendingSurveyNotices: [SurveyNotice] = []
+    
+    /// Call under SurveyLock, right after `old` was replaced or removed. No-op unless `old` is open and not submitted.
+    private func requestForceCloseIfOpen(_ old: ActiveSurvey, surveyId: String, notice: SurveyNotice) {
+        guard self.openSurveyId == surveyId, !old.isComplete else { return }
+        self.forceCloseRequests.append((old: old, notice: notice))
+    }
+    
+    #if UITEST_SEEDING
+    /// UI-test seam (Debug2 only), see AppDelegate.handleSurveyNotification: the same state a successful survey download
+    /// leaves (study.surveys replaced and saved); the refresh that follows every push then sees the change.
+    func uitestReplaceSurveys(json: String) {
+        guard let study = currentStudy, let surveys = Mapper<Survey>().mapArray(JSONString: json) else { return }
+        SurveyLock.with { study.surveys = surveys }
+        Recline.shared.save(study)
+    }
+    #endif
+    
+    /// Runs after the survey refresh released SurveyLock: on main, close the survey screen, then queue the dialog.
+    /// The dialog is never shown here (lock-free, and only once the survey screen is gone).
+    func deliverForceCloseRequests() {
+        let requests = SurveyLock.with { () -> [(old: ActiveSurvey, notice: SurveyNotice)] in
+            let taken = self.forceCloseRequests
+            self.forceCloseRequests = []
+            return taken
+        }
+        if requests.isEmpty { return }
+        DispatchQueue.main.async {
+            for request in requests {
+                guard let closer = self.openSurveyCloser, closer(request.old, request.notice) else { continue }
+                self.pendingSurveyNotices = StudyManagerLogic.enqueueNotice(self.pendingSurveyNotices, request.notice)
+            }
+            NotificationCenter.default.post(name: .surveyNoticesPending, object: nil)
+        }
+    }
+    
     /// BS6 safety net for the finish paths: the stored object should be the one being finished. If not, log it; the
     /// caller still writes its answers.
     func logIfActiveSurveyReplaced(surveyId: String, finishing: ActiveSurvey) {
@@ -259,10 +306,11 @@ class StudyManager {
         let activeSurveysModified_4 = self.update_any_changed_active_surveys() // should go last
         self.updateBadgerCount()
         
-        // save survey data - except for some reason we don't check activeSurveysModified_4 here
-        if activeSurveysModified_1 || activeSurveysModified_2 || activeSurveysModified_3 || forceSave {
+        // CR3: a replaced or snapshot-updated survey must reach the button list and the database
+        if activeSurveysModified_1 || activeSurveysModified_2 || activeSurveysModified_3 || activeSurveysModified_4 || forceSave {
             self.emit_survey_updates_save_study_data()
         }
+        self.deliverForceCloseRequests()  // SR3/CR4, after the lock is released
     }
     
     /// Removes completed surveys from study.activeSurveys, resets completed always-available
@@ -324,7 +372,10 @@ class StudyManager {
         let allSurveyIds = self.getAllSurveyIds() // from the database
         // if the survey no longer exists in the database, remove it
         for surveyId in StudyManagerLogic.deletedActiveSurveyIds(activeSurveyIds: Array(study.activeSurveys.keys), existingSurveyIds: allSurveyIds) {
-            study.activeSurveys.removeValue(forKey: surveyId)
+            // CR4: an open survey is force-closed with the removal dialog; its saved state goes with the object
+            if let old = study.activeSurveys.removeValue(forKey: surveyId) {
+                self.requestForceCloseIfOpen(old, surveyId: surveyId, notice: .removed)
+            }
             surveyDataModified = true
         }
         return surveyDataModified
@@ -353,10 +404,12 @@ class StudyManager {
                     continue
                 }
                 
-                // nil means unchanged (or not a case we handle); otherwise store the replacement.
-                // Trigger-only surveys that are complete stay complete, see activeSurveyReplacement.
-                if let replacement = activeSurveyReplacement(existing: study.activeSurveys[survey_id], downloaded: survey) {
-                    study.activeSurveys[survey_id] = replacement
+                // not stored yet: insert. Stored: CR3 (content change replaces, anything else updates the snapshot only;
+                // a finished trigger-only survey stays finished, BS4), see applyDownloadedSurvey.
+                if let existing = study.activeSurveys[survey_id] {
+                    if self.applyDownloaded(survey, to: existing, study: study) { surveyDataModified = true }
+                } else if let inserted = activeSurveyReplacement(existing: nil, downloaded: survey) {
+                    study.activeSurveys[survey_id] = inserted
                     surveyDataModified = true
                 }
             }
@@ -402,19 +455,31 @@ class StudyManager {
                 continue
             }
             
-            // run the full survey content comparison, update as appropriate.
-            if activesurvey_survey != target_survey {
+            // run the full survey comparison, update as appropriate (CR3).
+            if self.applyDownloaded(target_survey, to: activesurvey, study: study) {
                 self.debug_print_activate_changed(target_survey)
-                let new_active_survey = ActiveSurvey(survey: target_survey)
-                // case: if content changes we want to retain the notification tracking
-                new_active_survey.mostRecentNotificationUUIDs = activesurvey.mostRecentNotificationUUIDs
-                study.activeSurveys[survey_id] = new_active_survey
                 any_surveys_updated = true
             } else {
                 self.debug_print_activate_not_changed(target_survey)
             }
         }
         return any_surveys_updated
+    }
+    
+    /// CR3 for one survey, under SurveyLock: content change -> fresh object stored (and, if it was open, a force-close is
+    /// queued, SR3); anything else -> snapshot only. True when something was stored.
+    private func applyDownloaded(_ survey: Survey, to existing: ActiveSurvey, study: Study) -> Bool {
+        guard let surveyId = survey.surveyId else { return false }
+        switch applyDownloadedSurvey(to: existing, downloaded: survey) {
+        case .unchanged:
+            return false
+        case .snapshotUpdated:
+            return true
+        case .replaced(let fresh):
+            study.activeSurveys[surveyId] = fresh
+            self.requestForceCloseIfOpen(existing, surveyId: surveyId, notice: .contentChanged)
+            return true
+        }
     }
     
     func debug_print_activate_changed(_ survey: Survey) {

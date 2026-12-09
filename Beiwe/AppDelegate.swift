@@ -580,6 +580,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     /// Code to run when receiving a push notification with surveys in it. Called from an AppDelegate extension.
     /// Checks for any new surveys on the server and pops any survey notifications indicated in the push notificattion
     func handleSurveyNotification(_ messageInfo: Dictionary<AnyHashable, Any>) {
+        #if UITEST_SEEDING
+        // UI-test seam (Debug2 only): a push may carry a survey list that stands in for a successful download
+        if let json = messageInfo["uitest_surveys_json"] as? String { StudyManager.sharedInstance.uitestReplaceSurveys(json: json) }
+        #endif
         let sentTimeString: String? = messageInfo["sent_time"] as? String
         
         // payloads

@@ -45,6 +45,8 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     
     // state
     var isComplete = false
+    /// SR3/CR4: set by forceClose; the finish callbacks then save and submit nothing.
+    var forceClosed = false
     var questionIdToQuestion: [String: GenericSurveyQuestion] = [:] // question IDs to objects
     var finalQuestionId: String?
     var surveyId: String
@@ -270,6 +272,11 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         if let ids = SurveyLogic.notificationIdsRowAnswer(stored: self.activeSurvey.mostRecentNotificationUUIDs) { self.addTimingsEvent("notification ids", question: nil, forcedValue: ids) }
 
         StudyManager.sharedInstance.openSurveyId = self.surveyId // BS6: a push for this survey keeps the object we hold
+        StudyManager.sharedInstance.openSurveyCloser = { [weak self] old, notice in
+            guard let self = self, self.activeSurvey === old else { return false }
+            self.forceClose(notice)
+            return true
+        }
         self.retainSelf = self // so I guess this is a strong reference to itself?
         self.surveyViewController!.displayDiscard = false
         parent.present(self.surveyViewController!, animated: true, completion: nil)
@@ -410,6 +417,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     
     // stores survey answers on a new DataStorage
     func finalizeSurveyAnswers() {
+        guard !self.forceClosed else { return }  // SR3: a force-closed survey writes no answers
         guard let survey = activeSurvey.survey,
               let patientId = StudyManager.sharedInstance.currentStudy?.patientId else {
             return
@@ -497,11 +505,37 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     func closeSurvey() {
         // print("closeSurvey called")
         self.retainSelf = nil // clear the reference to self...
-        if StudyManager.sharedInstance.openSurveyId == self.surveyId { StudyManager.sharedInstance.openSurveyId = nil }
+        if StudyManager.sharedInstance.openSurveyId == self.surveyId {
+            StudyManager.sharedInstance.openSurveyId = nil
+            StudyManager.sharedInstance.openSurveyCloser = nil
+        }
         self.surveyTimingsFile.reset()
         
         StudyManager.sharedInstance.surveysUpdatedEvent.emit(0) // also unknown
         self.parent?.dismiss(animated: true, completion: nil) // dismiss the researchkit survey
+    }
+    
+    /// SR3/CR4: the survey changed under the participant. Main thread. No answers, no rkAnswers (the stored object is
+    /// already replaced or removed), the timings file is retired like on any exit. The dialog comes after the dismissal.
+    func forceClose(_ notice: SurveyNotice) {
+        guard !self.forceClosed else { return }
+        self.forceClosed = true
+        AppEventManager.sharedInstance.logAppEvent(
+            event: notice == .removed ? "survey closed: removed" : "survey closed: content changed",
+            msg: "survey_id: \(self.surveyId)")
+        self.dismissCurrentQuestion()
+        self.retainSelf = nil
+        if StudyManager.sharedInstance.openSurveyId == self.surveyId {
+            StudyManager.sharedInstance.openSurveyId = nil
+            StudyManager.sharedInstance.openSurveyCloser = nil
+        }
+        self.surveyTimingsFile.reset()
+        StudyManager.sharedInstance.surveysUpdatedEvent.emit(0)
+        // not animated in the background: UIKit skips the transition there anyway
+        let animated = UIApplication.shared.applicationState == .active
+        self.parent?.dismiss(animated: animated) {
+            NotificationCenter.default.post(name: .surveyNoticesPending, object: nil)  // the dialog needs the screen gone
+        }
     }
     
     // very simple pseudo json array
@@ -593,6 +627,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         //     self.handleRequiredQuestion(taskViewController.currentStepViewController!, identifier)
         // }
         
+        if self.forceClosed { return }  // SR3: forceClose already closed everything, save nothing
         self.dismissCurrentQuestion()
         if !self.isComplete {
             SurveyLock.with { self.activeSurvey.rkAnswers = taskViewController.restorationData }
@@ -695,6 +730,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
             
             switch identifier {
             case QuestionIdLogic.finishStepId:
+                if self.forceClosed { break }
                 // executed when the card with the finished survey button is _loaded_ - not when the done button is pressed
                 // ... but this code does not actually clear the survey, even though it submits it.
                 self.addTimingsEvent("submitted", question: nil)

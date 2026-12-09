@@ -21,8 +21,13 @@ class ActiveSurvey: Mappable {
     // Create a new ActiveSurvey to clear.
     var mostRecentNotificationUUIDs: String?
     
-    init(survey: Survey) {
+    /// SR3-Q7: when this object was made (push, or a content change that replaced it), whole epoch seconds. The
+    /// button list shows the newest first. Rows saved before this field read 0, so they sort last, by name.
+    var changedAt: TimeInterval = 0
+    
+    init(survey: Survey, now: TimeInterval = Date().timeIntervalSince1970) {
         self.survey = survey
+        self.changedAt = now.rounded(.down)
         self.reset(survey)
     }
 
@@ -37,6 +42,7 @@ class ActiveSurvey: Mappable {
         self.rkAnswers <- (map["rk_answers"], transformNSData)  // this is survey restoration data
         self.bwAnswers <- map["bk_answers"]
         self.stepOrder <- map["stepOrder"]
+        self.changedAt <- map["changed_at"]
         
         // NOT TO BE CLEARED IN THE RESET LOGIC
         self.mostRecentNotificationUUIDs <- map["mostRecentSurveyNotificationUUID"]
@@ -61,6 +67,50 @@ class ActiveSurvey: Mappable {
             _ = shuffle(&steps) // (shuffle returns the list for chaining but is in-place)
         }
         self.stepOrder = steps
+    }
+}
+
+/// What `applyDownloadedSurvey` did.
+enum DownloadedSurveyResult: Equatable {
+    case unchanged
+    /// the stored object stays (answers and state kept), only its survey snapshot was replaced
+    case snapshotUpdated
+    /// a fresh object for the caller to store; the caller force-closes the old one if it is open
+    case replaced(ActiveSurvey)
+
+    static func == (lhs: DownloadedSurveyResult, rhs: DownloadedSurveyResult) -> Bool {
+        switch (lhs, rhs) {
+        case (.unchanged, .unchanged), (.snapshotUpdated, .snapshotUpdated): return true
+        case let (.replaced(a), .replaced(b)): return a === b
+        default: return false
+        }
+    }
+}
+
+/// CR3: apply a downloaded survey to the stored one. Content (question list) changed -> fresh object, notification ids
+/// kept; anything else -> the snapshot only, so a daily timings shift no longer resets progress (BS5). A finished
+/// trigger-only survey keeps its state whatever changed (BS4). Call under SurveyLock.
+func applyDownloadedSurvey(to existing: ActiveSurvey, downloaded: Survey,
+                           now: TimeInterval = Date().timeIntervalSince1970) -> DownloadedSurveyResult {
+    guard let old = existing.survey else {
+        return .replaced(ActiveSurvey(survey: downloaded, now: now))
+    }
+    let action = StudyManagerLogic.changedSurveyAction(
+        definitionChanged: old != downloaded,
+        contentChanged: StudyManagerLogic.surveyContentChanged(old: old.questions, new: downloaded.questions),
+        isCompletedTrigger: StudyManagerLogic.isCompletedTriggerSurvey(
+            isComplete: existing.isComplete, alwaysAvailable: old.alwaysAvailable, triggerOnFirstDownload: old.triggerOnFirstDownload)
+    )
+    switch action {
+    case .leave:
+        return .unchanged
+    case .updateSnapshot:
+        existing.survey = downloaded
+        return .snapshotUpdated
+    case .replaceFresh:
+        let fresh = ActiveSurvey(survey: downloaded, now: now)
+        fresh.mostRecentNotificationUUIDs = existing.mostRecentNotificationUUIDs  // keep the notification tracking
+        return .replaced(fresh)
     }
 }
 
