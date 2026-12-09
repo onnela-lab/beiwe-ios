@@ -25,10 +25,10 @@ class GyroManager: DataServiceProtocol {
     let dataStorage: DataStorage
     var datapoints = [GyroDataPoint]()
     
-    // Gyro's callback has a non-optional queue, we want exactly one queue.
+    // Gyro's callback has a non-optional queue: one queue, run one callback at a time, so rows stay in order.
     // We need a lock because arrays are not atomic and flush can be called mid-update.
     let cachelock = NSLock()
-    let queue = OperationQueue()
+    let queue = SensorQueueLogic.makeSerialQueue(name: "beiwe.gyro")
     
     // we need an offset for time calculations
     // this has to be updated periodically as the program runs, otherwise it drifts

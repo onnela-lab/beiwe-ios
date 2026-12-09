@@ -24,9 +24,9 @@ class MagnetometerManager: DataServiceProtocol {
     var dataStorage: DataStorage
     var datapoints = [MagnetometerDataPoint]()
     
-    // magnetometer's callback has a non-optional queue, we want exactly one queue.
+    // magnetometer's callback has a non-optional queue: one queue, run one callback at a time, so rows stay in order.
     // We need a lock because arrays are not atomic and flush can be called mid-update.
-    let queue = OperationQueue()
+    let queue = SensorQueueLogic.makeSerialQueue(name: "beiwe.magnetometer")
     let cacheLock = NSLock()
     
     // the offset - required for timestamp calculations
