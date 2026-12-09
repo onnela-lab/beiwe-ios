@@ -19,7 +19,22 @@ class StudyManager {
     let calendar = Calendar.current
     
     // Really critical app components
-    var currentStudy: Study?
+    // read from main, HEARTBEAT_QUEUE and background queues, written by stop/loadDefaultStudy: the lock covers only
+    // the reference get/set and is never held across a call. Own lock, not SurveyLock (that one covers survey state).
+    private let currentStudyLock = NSLock()
+    private var _currentStudy: Study?
+    var currentStudy: Study? {
+        get {
+            currentStudyLock.lock()
+            defer { currentStudyLock.unlock() }
+            return _currentStudy
+        }
+        set {
+            currentStudyLock.lock()
+            defer { currentStudyLock.unlock() }
+            _currentStudy = newValue
+        }
+    }
     var timerManager: TimerManager = TimerManager()
     var gpsManager: GPSManager? // gps manager is slightly special because we use it to keep the app open in the background
     

@@ -1,5 +1,6 @@
 import ObjectMapper
 import XCTest
+import BeiweCore
 @testable import Beiwe2
 
 /// P6 phase B: the real app paths behind Sentry KJ and KN, hammered from main, HEARTBEAT_QUEUE and background
@@ -13,7 +14,7 @@ final class SurveyStateStressTests: XCTestCase {
     private let manager = StudyManager.sharedInstance
     private var delegate: AppDelegate { AppDelegate.sharedInstance() }
 
-    private var cellularBefore = false
+    private var stateBefore: NetworkState?
 
     override func setUp() {
         super.setUp()
@@ -21,8 +22,7 @@ final class SurveyStateStressTests: XCTestCase {
         tsan = TSanWindow()
         // "on cellular" and uploads not allowed there: persistentTimerActions never starts upload() (that sends
         // requests); the upload-due branch still runs setNextUploadTime and the Study save
-        cellularBefore = NetworkAccessMonitor.network_cellular
-        NetworkAccessMonitor.network_cellular = true
+        stateBefore = NetworkAccessMonitor.setStateForTests(.cellular)
     }
 
     /// Seeds, then opens the TSan window: the seeding runs single-threaded and the app's own start-up threads
@@ -34,7 +34,7 @@ final class SurveyStateStressTests: XCTestCase {
     }
 
     override func tearDown() {
-        NetworkAccessMonitor.network_cellular = cellularBefore
+        NetworkAccessMonitor.setStateForTests(stateBefore)
         manager.timerManager.stop_all_services()  // the app's own timer must not outlive the test
         manager.timerManager.areServicesRunning = false
         UPLOAD_DISPATCH_QUEUE.sync {}  // upload() passes queued by persistentTimerActions
@@ -256,9 +256,8 @@ final class SurveyStateStressTests: XCTestCase {
 
     /// Exploratory: study torn down and reloaded on main while other threads only read survey state. No writers:
     /// a save after a purge would end in `fatalError("Failed to create or fetch ...")` (Recline._save, code read,
-    /// not run). The reads race with `currentStudy`, an unlocked var.
+    /// not run). `currentStudy` reads and writes go through one lock, so this must be TSan-clean.
     func testPath5StopAndReloadDuringReads() {
-        expectTSanRace("P6-race-5", "StudyManager.currentStudy is an unlocked var: stop/loadDefaultStudy write it while readers use it")
         _ = seedStudy(activeKeys: ["one_time"])
         let reloads = Counter()
         Stress.run(self, [
