@@ -215,9 +215,9 @@ final class SurveyStateStressTests: XCTestCase {
 
     /// Between rounds only (no traffic during teardown / reload): each round seeds, hammers, checks, then ends the
     /// study with `stop` and reloads it (odd rounds: study back, active surveys unchanged) or drops the database
-    /// first (even rounds: nothing to load). NOT `leaveStudy`: it ends in `purgeStudies`, which purges every study
-    /// document twice (`queryAll` returns each one twice) and dies in Recline._purge (`doc!`, Recline.swift:160);
-    /// seen in the first run of this test (P6-crash-1), so the test cannot call it.
+    /// first (even rounds: nothing to load). Not `leaveStudy`: it ended in `purgeStudies`, which purged every study
+    /// twice (`queryAll` returned each document twice) and died in Recline._purge (P6-crash-1); fixed (BS1), covered
+    /// by ReclineQueryTests and the consent-discard UI test, so this path keeps `stop` + reload.
     func testPath5StopAndReloadBetweenRounds() {
         expectTSanRace("P6-race-1", "setDefaultParameters reads Study app-state fields without the lock while Study.mapping (save) writes them")
         StressStudy.seed()
