@@ -789,6 +789,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     // required starting is xcode 27
     /// Called by SceneDelegate when the window exists (after application(_:didFinishLaunchingWithOptions:)).
     func sceneDidCreateWindow(_ window: UIWindow) {
+        StudyManager.sharedInstance.makeUploadDueOnForegroundLaunch(secondsSinceLaunch: Date().timeIntervalSince(self.lastAppStart))
         if let pending = self.pendingRootViewController {
             // a transition was requested before the window existed, honor it instead of the launch screen.
             self.pendingRootViewController = nil
