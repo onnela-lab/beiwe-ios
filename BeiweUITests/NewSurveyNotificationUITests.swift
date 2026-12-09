@@ -10,10 +10,11 @@ private func surveyId(_ key: String) -> String {
 }
 
 /// The backend's survey push notification shape (AppDelegate.handleSurveyNotification), as an alert.
-private func newSurveyPayload(_ key: String, sentTime: String = "2026-11-21T10:00:00") -> [String: Any] {
+private func newSurveyPayload(_ key: String, sentTime: String = "2026-11-21T10:00:00",
+                              uuid: String = "uitest-notification") -> [String: Any] {
     let id = surveyId(key)
     return ["aps": ["alert": ["title": "New survey", "body": "UI test"]], "survey_ids": "[\"\(id)\"]",
-            "survey_uuids_dict": "{\"\(id)\": [\"uitest-notification\"]}", "sent_time": sentTime]
+            "survey_uuids_dict": "{\"\(id)\": [\"\(uuid)\"]}", "sent_time": sentTime]
 }
 
 final class NewSurveyNotificationUITests: SeededSurveyTestCase {
@@ -45,11 +46,36 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
 
     /// Sends the new survey push notification while the app is in the background, then brings the app back.
     private func deliverInBackground(_ payload: [String: Any], file: StaticString = #filePath, line: UInt = #line) {
+        deliverInBackground([payload], file: file, line: line)
+    }
+
+    /// Several notifications in one background stretch: they all sit in the notification center when the app returns.
+    private func deliverInBackground(_ payloads: [[String: Any]], file: StaticString = #filePath, line: UInt = #line) {
         XCUIDevice.shared.press(.home)
         sleep(2)
-        AssertEqual(SimPushNotification.send(payload), "rc=0", "push notification broker", file: file, line: line)
+        for payload in payloads {
+            AssertEqual(SimPushNotification.send(payload), "rc=0", "push notification broker", file: file, line: line)
+        }
         sleep(3)
         app.activate()
+    }
+
+    /// Opens the listed "resume" survey, answers page 1 and stops on page 2.
+    private func openResumeToSecondPage() {
+        openSurvey("resume")
+        AssertTrue(app.staticTexts["Resume: pick a colour"].appears(timeout: 10), "first page not shown")
+        answer(["type": "choice", "values": ["Red"]])
+        tapForward()
+        AssertTrue(app.staticTexts["Resume: second page"].appears(timeout: 10), "second page not shown")
+    }
+
+    /// From page 2 of "resume": forward to the end, submit, back to the main screen.
+    private func finishResumeFromSecondPage() {
+        tapForward()
+        AssertTrue(app.staticTexts["End of resume survey."].appears(timeout: 10), "end page not shown")
+        tapForward()
+        AssertTrue(app.staticTexts[UIText.submitted].appears(timeout: 10), "no submitted page")
+        finishSurvey()
     }
 
     // the basic new-survey path: a push notification for a known survey puts it on the main screen, also when the
@@ -97,5 +123,43 @@ final class NewSurveyNotificationUITests: SeededSurveyTestCase {
         XCTExpectFailure("BS6: the notification replaced the ActiveSurvey; the finished one was the orphan") {
             AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "finished one-time survey still listed")
         }
+    }
+
+    // BD23: the same push (same notification uuid) a second time must not replace the survey that is part-answered
+    // on screen, so finishing it leaves nothing listed. Without the applied-id record the repeat replaced the
+    // ActiveSurvey and the finished survey stayed on the main screen (see the BS6 test for that open-survey case).
+    func testSamePushTwiceKeepsPartAnsweredSurvey_BD23() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["basic", "resume"])
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
+        AssertFalse(surveyCell("resume").exists, "survey listed before its notification")
+        deliverInBackground(newSurveyPayload("resume"))
+        AssertTrue(surveyCell("resume").appears(timeout: 20), "survey not listed after its notification")
+        openResumeToSecondPage()
+
+        deliverInBackground(newSurveyPayload("resume"))  // same uuid again
+        AssertTrue(app.staticTexts["Resume: second page"].waitForExistence(timeout: 10),
+                   "open survey left its page after the repeat; screen:\n\(app.debugDescription)")
+        finishResumeFromSecondPage()
+        AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "repeat push replaced the ActiveSurvey: survey still listed")
+    }
+
+    // BD23/BD24: a resend after the survey was submitted must not offer it again. The resent push comes with a
+    // control push for another survey in the same backlog: when that one is listed the backlog was handled.
+    func testResendAfterSubmitDoesNotOfferSurveyAgain_BD23() {
+        grantNotificationPermission()
+        launchSeeded(surveys: ["basic", "resume", "one_time"])
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
+        deliverInBackground(newSurveyPayload("resume"))
+        AssertTrue(surveyCell("resume").appears(timeout: 20), "survey not listed after its notification")
+        openResumeToSecondPage()
+        finishResumeFromSecondPage()
+        AssertTrue(surveyCell("resume").waitUntilGone(timeout: 10), "submitted survey still listed")
+
+        deliverInBackground([newSurveyPayload("resume", sentTime: "2026-11-21T10:00:01"),
+                             newSurveyPayload("one_time", sentTime: "2026-11-21T10:00:02", uuid: "uitest-control")])
+        AssertTrue(surveyCell("one_time").appears(timeout: 20), "control survey not listed: backlog not handled")
+        sleep(2)
+        AssertFalse(surveyCell("resume").exists, "resent push offered the submitted survey again")
     }
 }

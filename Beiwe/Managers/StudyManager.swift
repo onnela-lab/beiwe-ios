@@ -425,8 +425,13 @@ class StudyManager {
         // (this loop is weird, whatever.)
         var updated_survey_state = false
         SurveyLock.with {  // released before the emit and save below
+            // BD23: a survey whose notification uuids are all applied already is left alone (keeps part-answered
+            // answers and a submitted survey); a push with no uuids counts as new.
+            let idsToActivate = StudyManagerLogic.surveyIdsToActivate(
+                surveyIds: surveyIds, notificationUuids: survey_ids_to_notification_uuids, applied: study.appliedSurveyEventIds
+            )
             for survey in study.surveys {
-                if surveyIds.contains(survey.surveyId!) {
+                if idsToActivate.contains(survey.surveyId!) {
                     let activeSurvey = ActiveSurvey(survey: survey)
                     activeSurvey.received = sentTime // the push's sent_time, stored as received; not used for sorting.
                     
@@ -439,6 +444,11 @@ class StudyManager {
                     // this action clears out the prior state of the survey.
                     study.activeSurveys[survey.surveyId!] = activeSurvey
                     updated_survey_state = true
+                    // BS11-Q1 A: recorded only now; a survey missing from the downloaded list stays unapplied for the retry.
+                    study.appliedSurveyEventIds = StudyManagerLogic.recordApplied(
+                        study.appliedSurveyEventIds, surveyId: survey.surveyId!,
+                        uuids: survey_ids_to_notification_uuids?[survey.surveyId!] ?? []
+                    )
                 }
             }
         }
