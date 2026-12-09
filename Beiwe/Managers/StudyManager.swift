@@ -196,10 +196,21 @@ class StudyManager {
             return // participant not registered.
         }
         self.currentStudy = studies[0]
+        self.makeUploadDueOnLaunch()
         StudyManager.real_study_loaded = true
         self.updateActiveSurveys()
     }
     
+    private static var launchUploadCheckDone = false
+
+    /// BDU1: first load per process only; in memory, the first tick's pass saves the new schedule
+    private func makeUploadDueOnLaunch() {
+        guard let study = self.currentStudy else { return }
+        study.nextUploadCheck = StudyManagerLogic.uploadCheckForLaunch(
+            stored: study.nextUploadCheck, now: Int64(Date().timeIntervalSince1970), launchPassDone: StudyManager.launchUploadCheckDone)
+        StudyManager.launchUploadCheckDone = true
+    }
+
     /// pretty much an initializer for data services, for some reason gpsManager is the test if we are already initialized
     func startStudyDataServices() {
         // if there is no study return immediately (this should probably throw an error, such an app state is too invalid to support)
