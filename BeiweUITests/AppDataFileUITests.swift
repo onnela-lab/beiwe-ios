@@ -188,6 +188,41 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         AssertEqual(upload.count, 1, "recording not in uploaddata; currentdata \(current)")
     }
 
+    // mBD16 (fixed): the saved audio file decrypts with the test private key to an MP4 container (AAC default)
+    func testSavedAudioDecryptsToMp4Header_mBD16() throws {
+        let start = AppFiles.nowMs()
+        launchSeeded(surveys: ["audio_one_time"], activeSurveyKeys: ["audio_one_time"])
+        openSurvey("audio_one_time")
+        recordAudio(app, seconds: 2)
+        app.buttons["Save"].tap()
+        AssertTrue(surveyCell("audio_one_time").waitUntilGone(timeout: 15), "audio survey still listed after Save")
+        sleep(12)  // past one main-loop tick, as in BD4, so the file is in uploaddata
+
+        let stream = "voiceRecording_\(surveyId("audio_one_time"))"
+        let upload = AppFiles.streamFiles(.upload, stream: stream, sinceMs: start)
+        AssertEqual(upload.count, 1, "want one recording in uploaddata; got \(upload)")
+        let name = try XCTUnwrap(upload.first)
+        let dir = try XCTUnwrap(AppFiles.url(.upload))
+        let raw = try Data(contentsOf: dir.appendingPathComponent(name))
+
+        let plain = try XCTUnwrap(AppFiles.decryptAudio(fileData: raw), "audio file did not decrypt: \(name)")
+        let head = plain.prefix(16).map { String(format: "%02x", $0) }.joined()
+        AssertTrue(plain.count > 1024, "decrypted audio only \(plain.count) bytes; head \(head)")
+        func text(_ d: Data, _ from: Int) -> String { String(data: d.dropFirst(from).prefix(4), encoding: .isoLatin1) ?? "" }
+        AssertEqual(text(plain, 4), "ftyp", "no MP4 header; head \(head)")
+        NSLog("mBD16 decrypted \(plain.count) bytes, brand \(text(plain, 8)), head \(head)")
+
+        // controls: the check can fail. CBC decrypts the head block from the head only, so a cut tail
+        // must change the result (not the header) and a changed IV char (byte 6, inside "ftyp") the header.
+        let cut = AppFiles.decryptAudio(fileData: raw.dropLast(4))
+        AssertTrue(cut != plain, "ciphertext cut by 4 chars still decrypted to the same bytes")
+        var badIV = raw
+        let ivChar = try XCTUnwrap(raw.firstIndex(of: 0x0A)) + 1 + 8
+        badIV[ivChar] = raw[ivChar] == UInt8(ascii: "A") ? UInt8(ascii: "B") : UInt8(ascii: "A")
+        let wrong = AppFiles.decryptAudio(fileData: badIV)
+        AssertTrue(wrong == nil || text(wrong ?? Data(), 4) != "ftyp", "changed IV still decrypted to an MP4 header")
+    }
+
     // GH87 (fixed): Cancel after a take is kept and uploaded as a partial; only Save completes the survey
     func testCancelledAudioRecordingIsUploadedAndSurveyStaysListed_GH87() {
         let start = AppFiles.nowMs()
