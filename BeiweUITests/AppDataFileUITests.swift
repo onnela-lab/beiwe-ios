@@ -129,22 +129,37 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         AssertEqual(row?.components(separatedBy: ",").last, "Apple", "h-q2 row should keep its answer; file:\n\(lines.joined(separator: "\n"))")
     }
 
-    // BS28 (A63, open bug): the notification id that delivered a survey belongs in its answers or timings file
-    func testNotificationIdIsWrittenToAnswersOrTimings_BS28() {
+    // BS28 (fixed, option C): the survey's notification ids are one "notification ids" row in the timings file
+    // (event is the last column, ids in the answer column 6, joined with ";"). Returns the timings lines.
+    private func notificationIdsTimings(stored: String) -> [String] {
         let start = AppFiles.nowMs()
-        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"], notificationIds: ["resume": notificationId])
+        launchSeeded(surveys: ["resume"], activeSurveyKeys: ["resume"], notificationIds: ["resume": stored])
         openSurvey("resume")
         _ = walkSurvey("resume", answers: ["rs-q1": ["type": "choice", "values": ["Red"]]])
         finishSurvey()
 
-        let answers = streamLines("surveyAnswers_\(surveyId("resume"))", sinceMs: start)
-        let timings = streamLines("surveyTimings_\(surveyId("resume"))", sinceMs: start)
-        AssertTrue(answers != nil && timings != nil, "answers \(answers != nil), timings \(timings != nil); " +
-                   "uploaddata \(AppFiles.names(.upload)), currentdata \(AppFiles.names(.current))")
-        let all = (answers ?? []) + (timings ?? [])
-        XCTExpectFailure("BS28: the notification id goes only to the app log (TrackingSurveyPresenter opened survey)") {
-            AssertTrue(all.contains { $0.contains(notificationId) }, "\(notificationId) in neither file")
+        guard let timings = streamLines("surveyTimings_\(surveyId("resume"))", sinceMs: start) else {
+            XCTFail("no timings file since \(start); uploaddata \(AppFiles.names(.upload)), currentdata \(AppFiles.names(.current))")
+            return []
         }
+        return timings
+    }
+
+    func testNotificationIdsRowIsWrittenToTimings_BS28() {
+        let timings = notificationIdsTimings(stored: notificationId)
+        let rows = timings.filter { $0.hasSuffix(",notification ids") }
+        AssertEqual(rows.count, 1, "one notification ids row; timings:\n\(timings.joined(separator: "\n"))")
+        let cols = rows.first?.components(separatedBy: ",") ?? []
+        AssertEqual(cols.count, 7, "row keeps 7 columns")
+        AssertEqual(cols.count > 5 ? cols[5] : nil, notificationId, "ids in the answer column")
+    }
+
+    // the server joins several ids with ","; the row must show all of them without the csv delimiter
+    func testSeveralNotificationIdsAreJoinedWithSemicolon_BS28() {
+        let timings = notificationIdsTimings(stored: "uitest-id-a,uitest-id-b")
+        let row = timings.first { $0.hasSuffix(",notification ids") }
+        AssertEqual(row?.components(separatedBy: ",").dropFirst(5).first, "uitest-id-a;uitest-id-b",
+                    "timings:\n\(timings.joined(separator: "\n"))")
     }
 
     // BD11 (fixed): the reachability file starts with exactly one `timestamp,event` row. The seeded launch is not the

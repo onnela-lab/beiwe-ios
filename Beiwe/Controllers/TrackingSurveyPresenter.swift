@@ -266,7 +266,9 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
             msg: "survey_id: \(self.surveyId)",
             d1: "source_notification_uuids: \(uuids)"
         )
-        
+        // BS28: ids reach the uploaded timings file; no push ids = no row
+        if let ids = SurveyLogic.notificationIdsRowAnswer(stored: self.activeSurvey.mostRecentNotificationUUIDs) { self.addTimingsEvent("notification ids", question: nil, forcedValue: ids) }
+
         self.retainSelf = self // so I guess this is a strong reference to itself?
         self.surveyViewController!.displayDiscard = false
         parent.present(self.surveyViewController!, animated: true, completion: nil)
