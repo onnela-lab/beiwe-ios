@@ -6,6 +6,16 @@ public enum CompletedSurveyAction: Equatable {
     case keepAsIs
 }
 
+/// BS6: what a push event does to the survey it names.
+public enum SurveyEventOutcome: Equatable {
+    /// SR1: the survey is open on screen; keep the stored object (answers stay) and only update its ids and `received`.
+    case keepAndRetag
+    /// SR2, SR6, CR2: swap in a fresh object (saved state cleared; a submitted survey is listed again).
+    case replaceFresh
+    /// SR5: every id was applied before, nothing to do.
+    case ignore
+}
+
 public enum UploadAttemptOutcome: Equatable {
     /// 2xx: the server has the file, so the caller deletes it. `bodyMessage` is logged as-is.
     case uploaded(bodyMessage: String)
@@ -35,6 +45,16 @@ public enum StudyManagerLogic {
             let appliedForSurvey = Set(applied?[surveyId] ?? [])
             return !uuids.allSatisfy { appliedForSurvey.contains($0) }
         }
+    }
+
+    /// BS6: decision for one survey named by a push. `existing` = an ActiveSurvey is stored for it, `isOpen` = it is open
+    /// on screen now (the presenter holds that object), `eventIds` = the push's uuids for it, `appliedIds` = the ids
+    /// applied before. An event without ids is never ignored (SR2-Q3 A). `isSubmitted` is accepted so the submitted case
+    /// (CR2: fresh and listed again) stays explicit; it never changes the outcome, a submitted survey cannot be open.
+    public static func surveyEventOutcome(existing: Bool, isOpen: Bool, isSubmitted: Bool, eventIds: [String], appliedIds: [String] = []) -> SurveyEventOutcome {
+        if !eventIds.isEmpty && eventIds.allSatisfy({ appliedIds.contains($0) }) { return .ignore }
+        if existing && isOpen && !isSubmitted { return .keepAndRetag }
+        return .replaceFresh
     }
 
     /// The applied record after `surveyId` was activated with `uuids`: unseen uuids appended, nothing ever removed (SR5-Q3 C).

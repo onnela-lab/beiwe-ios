@@ -269,6 +269,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
         // BS28: ids reach the uploaded timings file; no push ids = no row
         if let ids = SurveyLogic.notificationIdsRowAnswer(stored: self.activeSurvey.mostRecentNotificationUUIDs) { self.addTimingsEvent("notification ids", question: nil, forcedValue: ids) }
 
+        StudyManager.sharedInstance.openSurveyId = self.surveyId // BS6: a push for this survey keeps the object we hold
         self.retainSelf = self // so I guess this is a strong reference to itself?
         self.surveyViewController!.displayDiscard = false
         parent.present(self.surveyViewController!, animated: true, completion: nil)
@@ -496,6 +497,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
     func closeSurvey() {
         // print("closeSurvey called")
         self.retainSelf = nil // clear the reference to self...
+        if StudyManager.sharedInstance.openSurveyId == self.surveyId { StudyManager.sharedInstance.openSurveyId = nil }
         self.surveyTimingsFile.reset()
         
         StudyManager.sharedInstance.surveysUpdatedEvent.emit(0) // also unknown
@@ -699,6 +701,7 @@ class TrackingSurveyPresenter: NSObject, ORKTaskViewControllerDelegate {
                 
                 self.finalizeSurveyAnswers() // Submit.
                 
+                StudyManager.sharedInstance.logIfActiveSurveyReplaced(surveyId: self.surveyId, finishing: self.activeSurvey)
                 // why do we save restorationData right after a submit?
                 SurveyLock.with {
                     self.activeSurvey.rkAnswers = taskViewController.restorationData

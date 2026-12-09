@@ -43,6 +43,7 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         // Used to set to trash can, that is not accessible to a screen reader.
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(self.cancelButton))
         
+        StudyManager.sharedInstance.openSurveyId = self.activeSurvey.survey?.surveyId // BS6, cleared in cleanupAndDismiss
         self.reset()
         self.recordingSession = AVAudioSession.sharedInstance()
 
@@ -81,6 +82,7 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         self.player = nil
         self.recorder = nil
         self.keepOrRemoveTake(exit: exit, seconds: seconds)
+        StudyManager.sharedInstance.openSurveyId = nil
         StudyManager.sharedInstance.surveysUpdatedEvent.emit(0)
         self.navigationController?.popViewController(animated: true)
     }
@@ -278,6 +280,9 @@ class AudioQuestionViewController: UIViewController, AVAudioRecorderDelegate, AV
         // this used to be in a promise structure with a catch clause, now it is syncronous code and doesn't actually have throw clauses
         do {
             self.saveEncryptedAudio()
+            if let surveyId = self.activeSurvey.survey?.surveyId {
+                StudyManager.sharedInstance.logIfActiveSurveyReplaced(surveyId: surveyId, finishing: self.activeSurvey)
+            }
             SurveyLock.with { self.activeSurvey.isComplete = true }
             StudyManager.sharedInstance.updateActiveSurveys(true)
             HUD.flash(.success, delay: 0.5)

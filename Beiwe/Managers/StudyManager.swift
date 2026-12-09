@@ -35,6 +35,23 @@ class StudyManager {
             _currentStudy = newValue
         }
     }
+    /// BS6: id of the survey open on screen, so a push for it keeps the object the presenter holds.
+    /// Read and written under SurveyLock. Memory only, never saved: a killed app has nothing open.
+    private var _openSurveyId: String?
+    var openSurveyId: String? {
+        get { SurveyLock.with { _openSurveyId } }
+        set { SurveyLock.with { _openSurveyId = newValue } }
+    }
+    /// BS6 safety net for the finish paths: the stored object should be the one being finished. If not, log it; the
+    /// caller still writes its answers.
+    func logIfActiveSurveyReplaced(surveyId: String, finishing: ActiveSurvey) {
+        let stored = SurveyLock.with { self.currentStudy?.activeSurveys[surveyId] }
+        if stored !== finishing {
+            AppEventManager.sharedInstance.logAppEvent(
+                event: "survey finished on replaced object", msg: "survey_id: \(surveyId)",
+                d1: stored == nil ? "no stored survey" : "stored survey is a different object")
+        }
+    }
     var timerManager: TimerManager = TimerManager()
     var gpsManager: GPSManager? // gps manager is slightly special because we use it to keep the app open in the background
     
@@ -432,6 +449,27 @@ class StudyManager {
             )
             for survey in study.surveys {
                 if idsToActivate.contains(survey.surveyId!) {
+                    let surveyId = survey.surveyId!
+                    let eventIds = survey_ids_to_notification_uuids?[surveyId] ?? []
+                    let existing = study.activeSurveys[surveyId]
+                    let outcome = StudyManagerLogic.surveyEventOutcome(
+                        existing: existing != nil, isOpen: self.openSurveyId == surveyId,
+                        isSubmitted: existing?.isComplete ?? false, eventIds: eventIds,
+                        appliedIds: study.appliedSurveyEventIds?[surveyId] ?? []
+                    )
+                    if outcome == .ignore { continue }
+                    if outcome == .keepAndRetag, let open = existing {
+                        // SR1: same object (the presenter holds it), answers stay; ids and time as for a new survey
+                        open.received = sentTime
+                        if survey_ids_to_notification_uuids?[surveyId] != nil {
+                            open.mostRecentNotificationUUIDs = eventIds.joined(separator: ",")
+                        }
+                        updated_survey_state = true
+                        study.appliedSurveyEventIds = StudyManagerLogic.recordApplied(
+                            study.appliedSurveyEventIds, surveyId: surveyId, uuids: eventIds
+                        )
+                        continue
+                    }
                     let activeSurvey = ActiveSurvey(survey: survey)
                     activeSurvey.received = sentTime // the push's sent_time, stored as received; not used for sorting.
                     
