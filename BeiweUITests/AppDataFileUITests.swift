@@ -232,6 +232,43 @@ final class AppDataFileUITests: SeededSurveyTestCase {
         AssertTrue(msg.contains("failed; first: upload ERROR:"), "first error text missing: \(msg)")
     }
 
+    // BDU1: a launch from a dead state (new process) uploads the files that wait at the first ticks, even when the
+    // stored nextUploadCheck (set by the pass before the kill) is still ~50 min ahead. The host refuses uploads, so
+    // the pass shows as an "upload error" ios_log row; without the fix no pass runs in the first minute.
+    func testLaunchUploadsWaitingFilesDespiteFutureNextUploadCheck_BDU1() {
+        if AppFiles.url(.upload) == nil {  // first run on a fresh simulator: the app creates its container
+            launchSeeded(surveys: ["basic"])
+            AssertTrue(surveyCell("basic").appears(timeout: 20), "first launch: main screen did not load")
+            app.terminate()
+        }
+        guard let uploadDir = AppFiles.url(.upload) else { return XCTFail("no data container for \(AppFiles.bundleId)") }
+        try? FileManager.default.createDirectory(at: uploadDir, withIntermediateDirectories: true)
+        for i in 0 ..< 3 {  // any content: the upload fails before the server reads it
+            let name = "uitest01_bdu1waiting\(i)_\(AppFiles.nowMs() + Int64(i)).csv"
+            XCTAssertTrue(FileManager.default.createFile(atPath: uploadDir.appendingPathComponent(name).path,
+                                                         contents: Data("x\n".utf8)), "could not seed \(name)")
+        }
+
+        let start = AppFiles.nowMs()
+        let future = Int64(Date().timeIntervalSince1970) + 3000
+        launchSeeded(surveys: ["basic"], studyFields: ["nextUploadCheck": future])
+        AssertTrue(surveyCell("basic").appears(timeout: 20), "main screen did not load")
+
+        func errorRows() -> [[String]] {
+            var rows: [[String]] = []
+            for folder in [AppFiles.Folder.upload, .current] {
+                for name in AppFiles.streamFiles(folder, stream: "ios_log", sinceMs: start) {
+                    rows += (AppFiles.decryptedLines(folder, name) ?? []).map { $0.components(separatedBy: ",") }
+                        .filter { $0.count > 5 && $0[4] == "upload error" }
+                }
+            }
+            return rows
+        }
+        // first tick is ~1.5 s after launch, then every 10 s: a pass is expected within a few ticks
+        AssertTrue(waitUntil(timeout: 45) { !errorRows().isEmpty },
+                   "no upload pass after a launch with nextUploadCheck 3000 s ahead; upload \(AppFiles.names(.upload))")
+    }
+
     // BD4 (A27, fixed): a saved audio recording goes to the upload folder when it closes, not to currentdata/
     func testSavedAudioRecordingGoesToUploadFolder_BD4() {
         let start = AppFiles.nowMs()

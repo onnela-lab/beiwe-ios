@@ -180,6 +180,15 @@ public enum StudyManagerLogic {
         )
     }
 
+    /// BDU1: the first study load in a process (a launch from a dead state) makes the upload due, so files that
+    /// wait do not sit out a stored time up to one frequency ahead. A past or missing time is kept, later loads in
+    /// the same process (`launchPassDone`) change nothing. The normal gate (network, cellular setting) and the
+    /// periodic schedule still apply to the pass this triggers.
+    public static func uploadCheckForLaunch(stored: Int64?, now: Int64, launchPassDone: Bool) -> Int64? {
+        guard !launchPassDone, let stored = stored else { return stored }
+        return min(stored, now - 1)
+    }
+
     /// Study setting `allow_upload_over_cellular_data` decides for cellular (a hotspot over Wi-Fi counts as cellular);
     /// real Wi-Fi always uploads; offline never does. Used by the timed pass and the chained pass after an upload.
     public static func uploadNetworkAllowed(state: NetworkState, uploadOverCellular: Bool) -> Bool {
