@@ -988,6 +988,7 @@ class StudyManager {
     // then we have no info?
     let upload_slots = UploadSlots(limit: UPLOAD_MAX_IN_FLIGHT, maxAge: UPLOAD_SLOT_MAX_AGE) // the files we are currently trying to upload.
     var files_with_encoding_errors = [String]()
+    let upload_error_tally = UploadErrorTally()
     
     /// This function always runs on the POST_UPLOAD_QUEUE
     /// Beiwe servers only respond with statuscodes on data upload. 200 means it was uploaded
@@ -1028,15 +1029,23 @@ class StudyManager {
         
         if error_message != "" {
             print("Upload error message: ", error_message)
-            AppEventManager.sharedInstance.logAppEvent(
-                event: "upload error", msg: error_message, d1: filename)
+            // BD17: tallied, one ios_log row per pass (written by writeUploadErrorRow)
+            upload_error_tally.recordFailure(message: error_message, filename: filename)
         }
+    }
+    
+    /// Called after a completion released its slot, and at the end of the dispatch loop.
+    func writeUploadErrorRow(_ row: UploadLogLogic.Row?) {
+        guard let row = row else { return }
+        AppEventManager.sharedInstance.logAppEvent(event: row.event, msg: row.msg, d1: row.d1)
     }
     
     /// business logic of the upload.
     /// processOnly means don't upload (it's based on reachability)
     func upload() {
         Ephemerals.start_last_upload = dateFormat(Date())
+        upload_error_tally.beginPass()
+        defer { writeUploadErrorRow(upload_error_tally.endPass(inFlight: upload_slots.count)) }
         DataStorageManager.sharedInstance.moveLeftBehindFilesToUpload()
         
         // if we can't enumerate files, that's insane, crash.
@@ -1086,6 +1095,7 @@ class StudyManager {
             httpSuccessCompletionHandler: { (dataResponse: DataResponse<String>) in
                 self.uploadAttemptResponseHandler(dataResponse, filename: filename, filePath: filePath)
                 self.upload_slots.end(filename)
+                self.writeUploadErrorRow(self.upload_error_tally.completed(inFlight: self.upload_slots.count))
                 self.uploadNextAfterFinish(filePath)
             },
             encodingErrorHandler: { (error: Error) in
@@ -1095,6 +1105,7 @@ class StudyManager {
                 
                 // we don't know when this error happens, but the upload has failed, free the slot
                 self.upload_slots.end(filename)
+                self.writeUploadErrorRow(self.upload_error_tally.completed(inFlight: self.upload_slots.count))
                 
                 // report this error to Sentry (but only once per app launch, by checking/appending
                 // file name to a list)
