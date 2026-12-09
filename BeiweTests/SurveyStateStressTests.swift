@@ -309,4 +309,31 @@ final class SurveyStateStressTests: XCTestCase {
         StressStudy.assertSavedAndReadBackEqual(study)
         tsan.assertClean(test: self)
     }
+
+    // MARK: mBD21: the one static flag
+
+    /// `real_study_loaded` is written by loadDefaultStudy / stop() and read by the AppDelegate.firebaseLoop poll and
+    /// setupSentryTags from other threads. The seeding of the other tests runs before their TSan window, so this
+    /// test hits the flag directly. Flag restored at the end.
+    func testRealStudyLoadedReadWriteAcrossThreads_mBD21() {
+        let original = StudyManager.real_study_loaded
+        defer { StudyManager.real_study_loaded = original }
+        tsan = TSanWindow()
+        let writes = Counter()
+        let seenLoaded = Counter()  // the read result is used, so the optimizer cannot drop the read
+        Stress.run(self, [
+            .main("flagWriter", pause: 100) {
+                StudyManager.real_study_loaded = writes.count % 2 == 0
+                writes.add()
+            },
+            .on(DispatchQueue.global(qos: .utility), "flagReaders", copies: 2, pause: 50) {
+                if StudyManager.real_study_loaded { seenLoaded.add() }
+            },
+            .on(HEARTBEAT_QUEUE, "flagReader", pause: 50) {
+                if StudyManager.real_study_loaded { seenLoaded.add() }
+            },
+        ])
+        XCTAssertGreaterThan(writes.count, 0)
+        tsan.assertClean(test: self)
+    }
 }
