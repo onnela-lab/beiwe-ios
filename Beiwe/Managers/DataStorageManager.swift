@@ -171,16 +171,6 @@ class DataStorageManager {
         return URL(fileURLWithPath: dir).appendingPathComponent("uploaddata")
     }
     
-    static func oldCurrentDataDirectory() -> URL {
-        let dir = NSSearchPathForDirectoriesInDomains(.cachesDirectory, .userDomainMask, true)[0]
-        return URL(fileURLWithPath: dir).appendingPathComponent("currentdata")
-    }
-
-    static func oldUploadDataDirectory() -> URL {
-        let dir = NSSearchPathForDirectoriesInDomains(.cachesDirectory, .userDomainMask, true)[0]
-        return URL(fileURLWithPath: dir).appendingPathComponent("uploaddata")
-    }
-    
     func isUploadFile(_ filename: String) -> Bool {
         return DataStorageManagerLogic.isUploadFileName(filename, dataFileSuffix: DataStorageManager.dataFileSuffix)
     }
@@ -235,50 +225,6 @@ class DataStorageManager {
             self.moveFile(DataStorageManager.currentDataDirectory().appendingPathComponent(filename),
                           dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
             print("Moved \(shortenPath(filename)) to upload directory.")
-        }
-    }
-    
-    // added to cover migration to new app version issue on 2024-2-20 when we updated the app
-    // to no longer use the caches folder because that is just AWFUL WHY WAS IT DOING THAT AAUUGGUGU
-    func moveOldUnknownJunkToUpload() {
-        var filesToUpload: [String] = []
-        let old_current_folder = DataStorageManager.oldCurrentDataDirectory()
-        
-        // check if this folder exists, if it does we need to move files to the new upload director
-        if FileManager.default.fileExists(atPath: old_current_folder.path) {
-            if let enumerator = FileManager.default.enumerator(atPath: old_current_folder.path) {
-                // for each file check its file type and add to list
-                while let filename = enumerator.nextObject() as? String {
-                    if self.isUploadFile(filename) {
-                        filesToUpload.append(filename)
-                    } else {
-                        print("Non upload file sitting in (old files) directory: \(shortenPath(filename))")
-                    }
-                }
-            }
-            for filename in filesToUpload {
-                self.moveFile(old_current_folder.appendingPathComponent(filename),
-                              dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
-            }
-        }
-        
-        let old_upload_folder = DataStorageManager.oldUploadDataDirectory()
-        // and then the same for the old upload files, if present.
-        if FileManager.default.fileExists(atPath: old_upload_folder.path) {
-            if let enumerator = FileManager.default.enumerator(atPath: old_upload_folder.path) {
-                // for each file check its file type and add to list
-                while let filename = enumerator.nextObject() as? String {
-                    if self.isUploadFile(filename) {
-                        filesToUpload.append(filename)
-                    } else {
-                        print("Non upload file sitting in (old uploads) directory: \(shortenPath(filename))")
-                    }
-                }
-            }
-            for filename in filesToUpload {
-                self.moveFile(old_upload_folder.appendingPathComponent(filename),
-                              dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
-            }
         }
     }
     

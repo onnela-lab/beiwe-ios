@@ -148,10 +148,6 @@ class StudyManager {
         
         DataStorageManager.sharedInstance.ensureDirectoriesExist() // required on first run
         
-        // legacy case - we were using a bad location, the CACHE directory, and we may
-        // still have files there. adding this on 2024-2-20.
-        DataStorageManager.sharedInstance.moveOldUnknownJunkToUpload()
-        
         // There may be files in the current data directory, this should only happen if the app crashed,
         // move those files to the upload directory where the backend can identify if they have any data
         // and will tell the app to delete them.
