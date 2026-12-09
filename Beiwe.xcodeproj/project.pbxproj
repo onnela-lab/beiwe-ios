@@ -107,6 +107,11 @@
 		AC10000000000000000000C8 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C7 /* Fixtures */; };
 		AC10000000000000000000D2 /* LocalSurveyServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000D1 /* LocalSurveyServer.swift */; };
 		AC10000000000000000000D4 /* SurveyPushNetworkStressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */; };
+		AC10000000000000000000E2 /* BackendDecryptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E1 /* BackendDecryptor.swift */; };
+		AC10000000000000000000E4 /* UploadFolderSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E3 /* UploadFolderSupport.swift */; };
+		AC10000000000000000000E6 /* UploadFolderCsvTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E5 /* UploadFolderCsvTests.swift */; };
+		AC10000000000000000000E8 /* UploadFolderSurveyAudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */; };
+		AC10000000000000000000EA /* UploadFolderKnownGapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -257,6 +262,11 @@
 		AC10000000000000000000C7 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 		AC10000000000000000000D1 /* LocalSurveyServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSurveyServer.swift; sourceTree = "<group>"; };
 		AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurveyPushNetworkStressTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000E1 /* BackendDecryptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendDecryptor.swift; sourceTree = "<group>"; };
+		AC10000000000000000000E3 /* UploadFolderSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderSupport.swift; sourceTree = "<group>"; };
+		AC10000000000000000000E5 /* UploadFolderCsvTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderCsvTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderSurveyAudioTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderKnownGapTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -537,6 +547,11 @@
 				AC10000000000000000000C5 /* CanaryTests.swift */,
 				AC10000000000000000000D1 /* LocalSurveyServer.swift */,
 				AC10000000000000000000D3 /* SurveyPushNetworkStressTests.swift */,
+				AC10000000000000000000E1 /* BackendDecryptor.swift */,
+				AC10000000000000000000E3 /* UploadFolderSupport.swift */,
+				AC10000000000000000000E5 /* UploadFolderCsvTests.swift */,
+				AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */,
+				AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */,
 				AC10000000000000000000C7 /* Fixtures */,
 			);
 			path = BeiweTests;
@@ -970,6 +985,11 @@
 				AC10000000000000000000C6 /* CanaryTests.swift in Sources */,
 				AC10000000000000000000D2 /* LocalSurveyServer.swift in Sources */,
 				AC10000000000000000000D4 /* SurveyPushNetworkStressTests.swift in Sources */,
+				AC10000000000000000000E2 /* BackendDecryptor.swift in Sources */,
+				AC10000000000000000000E4 /* UploadFolderSupport.swift in Sources */,
+				AC10000000000000000000E6 /* UploadFolderCsvTests.swift in Sources */,
+				AC10000000000000000000E8 /* UploadFolderSurveyAudioTests.swift in Sources */,
+				AC10000000000000000000EA /* UploadFolderKnownGapTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
