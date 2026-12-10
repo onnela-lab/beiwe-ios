@@ -63,7 +63,8 @@ class MagnetometerManager: DataServiceProtocol {
             // assemble our struct, safely append to list, flush after enough data points
             if let magData = magData {
                 let data = MagnetometerDataPoint(
-                    timestamp: magData.timestamp,
+                    // wall-clock seconds, converted now with this session's offset (BD7); flush adds nothing
+                    timestamp: SensorDataLogic.sampleWallTimeSeconds(sampleUptime: magData.timestamp, offset: self.offset_since_1970),
                     x: magData.magneticField.x,
                     y: magData.magneticField.y,
                     z: magData.magneticField.z
@@ -112,7 +113,7 @@ class MagnetometerManager: DataServiceProtocol {
         for magDataPoint in data_to_write {
             self.dataStorage.store(
                 [
-                    String(SensorDataLogic.sensorTimestampMs(uptimeSeconds: magDataPoint.timestamp, offsetSince1970: self.offset_since_1970)),
+                    String(SensorDataLogic.wallTimeMs(wallTimeSeconds: magDataPoint.timestamp)),
                     String(magDataPoint.x),
                     String(magDataPoint.y),
                     String(magDataPoint.z),

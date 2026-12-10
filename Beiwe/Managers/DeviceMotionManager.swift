@@ -69,7 +69,8 @@ class DeviceMotionManager: DataServiceProtocol {
             // assemble our struct, safely append to list, flush after enough data points
             if let motionData = motionData {
                 let data = DeviceMotionDatapoint(
-                    timestamp: motionData.timestamp,
+                    // wall-clock seconds, converted now with this session's offset (BD7); flush adds nothing
+                    timestamp: SensorDataLogic.sampleWallTimeSeconds(sampleUptime: motionData.timestamp, offset: self.offset_since_1970),
                     roll: motionData.attitude.roll,
                     pitch: motionData.attitude.pitch,
                     yaw: motionData.attitude.yaw,
@@ -143,7 +144,7 @@ class DeviceMotionManager: DataServiceProtocol {
             }
             
             self.dataStorage.store(DeviceMotionManagerLogic.deviceMotionRow(
-                timestampMs: SensorDataLogic.sensorTimestampMs(uptimeSeconds: motionData.timestamp, offsetSince1970: self.offset_since_1970),
+                timestampMs: SensorDataLogic.wallTimeMs(wallTimeSeconds: motionData.timestamp),
                 values: DeviceMotionValues(
                     roll: motionData.roll, pitch: motionData.pitch, yaw: motionData.yaw,
                     rotationRateX: motionData.rotation_rate_x, rotationRateY: motionData.rotation_rate_y, rotationRateZ: motionData.rotation_rate_z,
