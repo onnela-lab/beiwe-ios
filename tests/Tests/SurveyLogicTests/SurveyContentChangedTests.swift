@@ -3,8 +3,9 @@ import ObjectMapper
 import XCTest
 @testable import AppSourceCopies
 
-/// BS6 part 2: what counts as a content change (SR3-Q1 A: the question list only), and what a downloaded survey
-/// does to the stored one (CR3: content change replaces fresh, anything else only updates the snapshot).
+/// BS6 part 2: what counts as a content change (SR3-Q1 A: the question list; widened by Eli 2026-12-10, BS5: also
+/// randomize, number of random questions, randomize with memory), and what a downloaded survey does to the stored one
+/// (CR3: content change replaces fresh, anything else only updates the snapshot).
 class SurveyContentChangedTests: XCTestCase {
     private func payload() -> [String: Any] {
         (loadFixture("survey_download_payload") as! [[String: Any]])[0]  // swiftlint:disable:this force_cast
@@ -34,7 +35,7 @@ class SurveyContentChangedTests: XCTestCase {
     }
 
     private func contentChanged(_ a: Survey, _ b: Survey) -> Bool {
-        StudyManagerLogic.surveyContentChanged(old: a.questions, new: b.questions)
+        StudyManagerLogic.surveyContentChanged(old: a.questions, new: b.questions, oldSettings: a.contentSettings, newSettings: b.contentSettings)
     }
 
     // MARK: each content field flips
@@ -101,11 +102,9 @@ class SurveyContentChangedTests: XCTestCase {
         XCTAssertFalse(contentChanged(base, settings { $0["trigger_on_first_download"] = false }))
     }
 
+    // Eli 2026-12-10 (BS5): the three randomization lines moved to testRandomizationSettingsFlip below; the audio lines stay
     func testSettingsDoNotFlip() {
         let base = survey()
-        XCTAssertFalse(contentChanged(base, settings { $0["randomize"] = false }))
-        XCTAssertFalse(contentChanged(base, settings { $0["number_of_random_questions"] = 3 }))
-        XCTAssertFalse(contentChanged(base, settings { $0["randomize_with_memory"] = false }))
         XCTAssertFalse(contentChanged(base, settings { $0["audio_survey_type"] = "raw" }))
         XCTAssertFalse(contentChanged(base, settings { $0["sample_rate"] = 22050 }))
         XCTAssertFalse(contentChanged(base, settings { $0["bit_rate"] = 32000 }))
@@ -146,8 +145,12 @@ class SurveyContentChangedTests: XCTestCase {
         XCTAssertEqual(existing.received, 99)
     }
 
+    // Eli 2026-12-10 (BS5): `randomize = false` moved out of this list (it is content now, see the next tests);
+    // audio settings and the flags stay snapshot only
     func testNameAndSettingsChangeAreSnapshotOnly() {
-        for new in [survey { $0["name"] = "Renamed" }, settings { $0["randomize"] = false }] {
+        for new in [survey { $0["name"] = "Renamed" }, settings { $0["audio_survey_type"] = "raw" },
+                    settings { $0["always_available"] = true }, settings { $0["trigger_on_first_download"] = false },
+                    settings { $0["sample_rate"] = 22050 }, settings { $0["bit_rate"] = 32000 }] {
             let existing = stored(survey())
             XCTAssertEqual(applyDownloadedSurvey(to: existing, downloaded: new, now: 5000), .snapshotUpdated)
             XCTAssertEqual(existing.bwAnswers, ["q": "a"])
@@ -248,5 +251,114 @@ class SurveyContentChangedTests: XCTestCase {
         XCTAssertGreaterThan(b.changedAt, 0)
         let round = Mapper<ActiveSurvey>().map(JSON: Mapper<ActiveSurvey>().toJSON(b))!
         XCTAssertEqual(round.changedAt, b.changedAt)
+    }
+}
+
+// BS5 (Eli 2026-12-10): tests for the widened rule, in an extension to keep the class body short
+extension SurveyContentChangedTests {
+    // MARK: randomization settings flip (Eli 2026-12-10, BS5)
+
+    // fixture: randomize true, number_of_random_questions 2, randomize_with_memory true
+    func testRandomizeFlipsBothWays() {
+        let on = survey()
+        let off = settings { $0["randomize"] = false }
+        XCTAssertTrue(contentChanged(on, off))
+        XCTAssertTrue(contentChanged(off, on))
+    }
+
+    func testNumberOfRandomQuestionsFlips() {
+        let base = survey()  // 2
+        XCTAssertTrue(contentChanged(base, settings { $0["number_of_random_questions"] = 3 }))
+        XCTAssertTrue(contentChanged(base, settings { $0["number_of_random_questions"] = nil }))  // number vs nil
+        XCTAssertTrue(contentChanged(settings { $0["number_of_random_questions"] = nil }, base))  // nil vs number
+    }
+
+    func testRandomCountZeroAndMissingAreTheSame() {
+        // BS16: values <= 0 become nil, so these are no change at all
+        let missing = settings { $0["number_of_random_questions"] = nil }
+        XCTAssertFalse(contentChanged(missing, settings { $0["number_of_random_questions"] = 0 }))
+        XCTAssertFalse(contentChanged(missing, settings { $0["number_of_random_questions"] = -4 }))
+    }
+
+    func testRandomizeWithMemoryFlipsBothWays() {
+        let on = survey()
+        let off = settings { $0["randomize_with_memory"] = false }
+        XCTAssertTrue(contentChanged(on, off))
+        XCTAssertTrue(contentChanged(off, on))
+    }
+
+    func testEqualQuestionsAndEqualSettingsAreNoChange() {
+        XCTAssertFalse(contentChanged(settings { $0["randomize"] = false }, settings { $0["randomize"] = false }))
+        XCTAssertFalse(contentChanged(survey(), survey { $0["name"] = "Renamed" }))
+    }
+
+    // the pure function: questions equal, one setting at a time
+    func testPureFunctionEachSettingAlone() {
+        let base = SurveyContentSettings(randomize: true, numberOfRandomQuestions: 2, randomizeWithMemory: true)
+        let q = [1, 2, 3]
+        func changed(_ s: SurveyContentSettings) -> Bool {
+            StudyManagerLogic.surveyContentChanged(old: q, new: q, oldSettings: base, newSettings: s)
+        }
+        XCTAssertFalse(changed(base))
+        XCTAssertTrue(changed(SurveyContentSettings(randomize: false, numberOfRandomQuestions: 2, randomizeWithMemory: true)))
+        XCTAssertTrue(changed(SurveyContentSettings(randomize: true, numberOfRandomQuestions: 3, randomizeWithMemory: true)))
+        XCTAssertTrue(changed(SurveyContentSettings(randomize: true, numberOfRandomQuestions: nil, randomizeWithMemory: true)))
+        XCTAssertTrue(changed(SurveyContentSettings(randomize: true, numberOfRandomQuestions: 2, randomizeWithMemory: false)))
+        XCTAssertTrue(StudyManagerLogic.surveyContentChanged(old: q, new: [1, 2], oldSettings: base, newSettings: base))  // questions alone
+    }
+
+    // BS5 (Eli 2026-12-10): a download that only changes a randomization setting replaces the open survey fresh (new draw),
+    // notification ids kept; each setting alone
+    func testRandomizationSettingChangeReplacesFreshAndKeepsNotificationIds() {
+        let changes: [(String, (inout [String: Any]) -> Void)] = [
+            ("randomize", { $0["randomize"] = false }),
+            ("number_of_random_questions", { $0["number_of_random_questions"] = 3 }),
+            ("randomize_with_memory", { $0["randomize_with_memory"] = false })]
+        for (name, change) in changes {
+            let existing = stored(survey())  // answers, rkAnswers, notification ids "u1,u2"
+            let new = settings(change)
+            guard case .replaced(let fresh) = applyDownloadedSurvey(to: existing, downloaded: new, now: 5000) else {
+                XCTFail("\(name): expected a fresh object")
+                continue
+            }
+            XCTAssertFalse(fresh === existing, name)
+            XCTAssertEqual(fresh.survey, new, name)
+            XCTAssertTrue(fresh.bwAnswers.isEmpty, name)
+            XCTAssertNil(fresh.rkAnswers, name)
+            XCTAssertEqual(fresh.mostRecentNotificationUUIDs, "u1,u2", name)
+            XCTAssertEqual(fresh.changedAt, 5000, name)
+        }
+    }
+
+    // BS5 (Eli 2026-12-10): a force-close follows from .replaceFresh (testForceCloseOnlyForAnOpenUnsubmittedReplacement),
+    // so a settings-only change closes an open survey; shown here end to end for the decision
+    func testSettingsOnlyChangeForceClosesAnOpenSurvey() {
+        let existing = stored(survey())
+        let new = settings { $0["randomize"] = false }
+        let definitionChanged = existing.survey != new
+        let action = StudyManagerLogic.changedSurveyAction(
+            definitionChanged: definitionChanged, contentChanged: contentChanged(existing.survey!, new), isCompletedTrigger: false)
+        XCTAssertEqual(action, .replaceFresh)
+        XCTAssertTrue(StudyManagerLogic.forceCloseNeeded(action: action, isOpen: true, isSubmitted: false))
+    }
+
+    // BS5 (Eli 2026-12-10): the original complaint stays fixed, a daily timings shift keeps the object, answers and state
+    func testDailyTimingsShiftWithRandomizationOnKeepsTheObject() {
+        let existing = stored(survey())  // randomize on in the fixture
+        let new = survey { $0["timings"] = [[0, 7200], [0, 7200], [], [], [], [], []] }
+        XCTAssertEqual(applyDownloadedSurvey(to: existing, downloaded: new, now: 5000), .snapshotUpdated)
+        XCTAssertEqual(existing.bwAnswers, ["q": "a"])
+        XCTAssertNotNil(existing.rkAnswers)
+        XCTAssertEqual(existing.received, 99)
+    }
+
+    // BS4 unchanged: a finished trigger-only survey keeps its state even when a randomization setting changes
+    func testCompletedTriggerSurveyStaysCompleteOnRandomizeChange() {
+        let existing = stored(survey())
+        existing.isComplete = true
+        let new = settings { $0["randomize"] = false }
+        XCTAssertEqual(applyDownloadedSurvey(to: existing, downloaded: new, now: 5000), .snapshotUpdated)
+        XCTAssertTrue(existing.isComplete)
+        XCTAssertEqual(existing.survey, new)
     }
 }

@@ -4,7 +4,8 @@ import XCTest
 @testable import AppSourceCopies
 
 /*
- Survey comparison coverage (mSC1a). Content = question list only (SR3-Q1 A). A changed field outside it is a
+ Survey comparison coverage (mSC1a). Content = question list (SR3-Q1 A), widened by Eli 2026-12-10 (BS5) with
+ randomize, numberOfRandomQuestions and randomizeWithMemory. A changed field outside these is a
  snapshot update that keeps the object and its state (CR3). "existing" = test in SurveyContentChangedTests unless
  another file is named. "new" = test in this file. Expected verdict per field: content = replaced; snapshot = snapshotUpdated.
 
@@ -21,16 +22,16 @@ import XCTest
  displayIf (display_if) | yes: replaced | testDisplayLogicFlips, testDisplayLogicKeyOrderDoesNotMatter | testFieldDisplayIfIsContent, testNestedDisplayLogicOneLevelDeep, testNilVersusEmptyDisplayLogicIsSame, testNilVersusNonEmptyDisplayLogicDiffers, testEmptyVersusNonEmptyDisplayLogicDiffers, testNilVersusEmptyDisplayLogicKeepsStoredStateBothWays, testEmptyDisplayLogicEqualsEmpty | closed; nil vs {} = same (MSC1-Q1, mSF1)
  required | yes: replaced | testRequiredFlips | testFieldRequiredIsContent | verdict (existing test checks Bool only)
 
- Survey == (13 fields; only questions counts as content)
+ Survey == (13 fields; questions and the three randomization settings count as content, Eli 2026-12-10)
  field | counts as content | existing test | new test | gap
  surveyId (_id) | no: snapshot only | none | testFieldSurveyIdIsSnapshotOnly | closed
  surveyType (survey_type) | no: snapshot only | testSettingsDoNotFlip (content side only) | testFieldSurveyTypeIsSnapshotOnly | closed (snapshot side)
  name | no: snapshot only | testTimingsNameAndFlagsDoNotFlip, testNameAndSettingsChangeAreSnapshotOnly | testFieldNameIsSnapshotOnly | verdict (existing test checks Bool only)
  timings | no: snapshot only | testTimingsOnlyChangeKeepsTheObjectAndItsState | testFieldTimingsIsSnapshotOnly | verdict (existing test checks Bool only)
  triggerOnFirstDownload | no: snapshot only | testTimingsNameAndFlagsDoNotFlip (content side only) | testFieldTriggerOnFirstDownloadIsSnapshotOnly | closed (snapshot side)
- randomize | no: snapshot only | testSettingsDoNotFlip, testNameAndSettingsChangeAreSnapshotOnly | testFieldRandomizeIsSnapshotOnly | verdict (existing test checks Bool only)
- numberOfRandomQuestions | no: snapshot only | testSettingsDoNotFlip (content side only) | testFieldNumberOfRandomQuestionsIsSnapshotOnly | closed (snapshot side)
- randomizeWithMemory | no: snapshot only | testSettingsDoNotFlip (content side only) | testFieldRandomizeWithMemoryIsSnapshotOnly | closed (snapshot side)
+ randomize | yes: replaced (Eli 2026-12-10) | testRandomizeFlipsBothWays, testRandomizationSettingChangeReplacesFreshAndKeepsNotificationIds | testFieldRandomizeIsContent | closed
+ numberOfRandomQuestions | yes: replaced (Eli 2026-12-10) | testNumberOfRandomQuestionsFlips, testRandomCountZeroAndMissingAreTheSame | testFieldNumberOfRandomQuestionsIsContent | closed
+ randomizeWithMemory | yes: replaced (Eli 2026-12-10) | testRandomizeWithMemoryFlipsBothWays | testFieldRandomizeWithMemoryIsContent | closed
  questions | yes: replaced | testAddedRemovedAndReorderedQuestionsFlip, testContentChangeReplacesFreshAndKeepsNotificationIds | testQuestionListEmptyVersusNonEmpty, testQuestionAddedAtEnd..., testQuestionRemovedFromMiddle..., testQuestionsSwapped..., testDuplicateQuestionAppended... | closed
  audioSurveyType | no: snapshot only | testSettingsDoNotFlip (content side only) | testFieldAudioSurveyTypeIsSnapshotOnly | closed (snapshot side)
  audioSampleRate | no: snapshot only | testSettingsDoNotFlip (content side only) | testFieldAudioSampleRateIsSnapshotOnly | closed (snapshot side)
@@ -87,7 +88,7 @@ class SurveyComparisonCoverageTests: XCTestCase {
     }
 
     private func contentChanged(_ a: Survey, _ b: Survey) -> Bool {
-        StudyManagerLogic.surveyContentChanged(old: a.questions, new: b.questions)
+        StudyManagerLogic.surveyContentChanged(old: a.questions, new: b.questions, oldSettings: a.contentSettings, newSettings: b.contentSettings)
     }
 
     /// the stored object a download is applied to; answers, notification ids and changedAt are set so a
@@ -289,7 +290,8 @@ class SurveyComparisonCoverageTests: XCTestCase {
         assertContentChange(survey(), withQuestions(list))
     }
 
-    // MARK: survey fields outside the question list (Survey ==, all 13 compared; snapshot only)
+    // MARK: survey fields outside the question list (Survey ==, all 13 compared; snapshot only, except the three
+    // randomization settings, which are content since Eli 2026-12-10)
 
     func testFieldSurveyIdIsSnapshotOnly() {
         assertSnapshotOnly(survey(), survey { $0["_id"] = "bbbbbbbbbbbbbbbbbbbbbbb9" })
@@ -311,16 +313,18 @@ class SurveyComparisonCoverageTests: XCTestCase {
         assertSnapshotOnly(survey(), settings { $0["trigger_on_first_download"] = false })
     }
 
-    func testFieldRandomizeIsSnapshotOnly() {
-        assertSnapshotOnly(survey(), settings { $0["randomize"] = false })
+    // Eli 2026-12-10 (BS5): the three randomization settings were snapshot only (testField...IsSnapshotOnly); now content
+    func testFieldRandomizeIsContent() {
+        assertContentChange(survey(), settings { $0["randomize"] = false })
     }
 
-    func testFieldNumberOfRandomQuestionsIsSnapshotOnly() {
-        assertSnapshotOnly(survey(), settings { $0["number_of_random_questions"] = 3 })
+    func testFieldNumberOfRandomQuestionsIsContent() {
+        assertContentChange(survey(), settings { $0["number_of_random_questions"] = 3 })
+        assertContentChange(survey(), settings { $0["number_of_random_questions"] = nil })
     }
 
-    func testFieldRandomizeWithMemoryIsSnapshotOnly() {
-        assertSnapshotOnly(survey(), settings { $0["randomize_with_memory"] = false })
+    func testFieldRandomizeWithMemoryIsContent() {
+        assertContentChange(survey(), settings { $0["randomize_with_memory"] = false })
     }
 
     func testFieldAudioSurveyTypeIsSnapshotOnly() {
