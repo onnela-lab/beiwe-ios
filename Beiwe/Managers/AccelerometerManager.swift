@@ -64,7 +64,8 @@ class AccelerometerManager: DataServiceProtocol {
             if let accelData = accelData {
                 // we store this data in a struct for speed and compactness
                 let data = AccelerometerDataPoint(
-                    timestamp: accelData.timestamp,
+                    // wall-clock seconds, converted now with this session's offset (BD7); flush adds nothing
+                    timestamp: SensorDataLogic.sampleWallTimeSeconds(sampleUptime: accelData.timestamp, offset: self.offset_since_1970),
                     accuracy: 0,
                     x: accelData.acceleration.x,
                     y: accelData.acceleration.y,
@@ -115,7 +116,7 @@ class AccelerometerManager: DataServiceProtocol {
         for data in data_to_write {
             self.dataStorage.store(
                 [
-                    String(SensorDataLogic.sensorTimestampMs(uptimeSeconds: data.timestamp, offsetSince1970: self.offset_since_1970)),
+                    String(SensorDataLogic.wallTimeMs(wallTimeSeconds: data.timestamp)),
                     "unknown", // ios does not provide an accuracy value
                     String(data.x),
                     String(data.y),

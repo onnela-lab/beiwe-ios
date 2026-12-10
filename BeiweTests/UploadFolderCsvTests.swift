@@ -78,6 +78,52 @@ final class UploadFolderCsvTests: UploadFolderTestCase {
         }
     }
 
+    /// BD7: a cached sample already holds wall-clock seconds; `flush()` must not add the manager's (reset) offset again.
+    /// The offset is set to a value that would show in the row if flush still added it.
+    func testMotionFlushWritesCachedWallTimeWithoutOffset() {
+        let makers: [(stream: String, make: () -> DataServiceProtocol)] = [
+            ("accel", {
+                let manager = AccelerometerManager()
+                manager.offset_since_1970 = 5000
+                manager.datapoints.append(AccelerometerDataPoint(timestamp: 1_700_000_000.5, accuracy: 0, x: 0.1, y: 0.2, z: 0.3))
+                return manager
+            }),
+            ("gyro", {
+                let manager = GyroManager()
+                manager.offset_since_1970 = 5000
+                manager.datapoints.append(GyroDataPoint(timestamp: 1_700_000_000.5, x: 0.1, y: 0.2, z: 0.3))
+                return manager
+            }),
+            ("magnetometer", {
+                let manager = MagnetometerManager()
+                manager.offset_since_1970 = 5000
+                manager.datapoints.append(MagnetometerDataPoint(timestamp: 1_700_000_000.5, x: 0.1, y: 0.2, z: 0.3))
+                return manager
+            }),
+            ("devicemotion", {
+                let manager = DeviceMotionManager()
+                manager.offset_since_1970 = 5000
+                manager.datapoints.append(DeviceMotionDatapoint(
+                    timestamp: 1_700_000_000.5, roll: 0.1, pitch: 0.2, yaw: 0.3,
+                    rotation_rate_x: 0.4, rotation_rate_y: 0.5, rotation_rate_z: 0.6,
+                    gravity_x: 0.0, gravity_y: 0.0, gravity_z: -1.0,
+                    user_accel_x: 0.01, user_accel_y: 0.02, user_accel_z: 0.03,
+                    magnetic_field_calibration_accuracy: .high,
+                    magnetic_field_x: 10, magnetic_field_y: 20, magnetic_field_z: 30))
+                return manager
+            }),
+        ]
+        for (stream, make) in makers {
+            UploadStudy.seed()
+            make().createNewFile()
+            drainQueues()
+            guard let name = assertLanded(stream: stream) else { return }
+            let lines = csvLines(name)
+            XCTAssertEqual(lines.count, 2, "\(stream): header + one row, got \(lines)")
+            XCTAssertEqual(lines.last?.split(separator: ",").first.map(String.init), "1700000000500", "\(stream): row time")
+        }
+    }
+
     /// `GPSManager.initCollecting` makes the store only when location is allowed (not in the host), so the store is
     /// made with the same `createStore("gps", ...)` call; the row goes through `recordGpsData`, as a location update does.
     func testGpsFileReachesUploadFolder() {

@@ -67,7 +67,8 @@ class GyroManager: DataServiceProtocol {
                 
                 // assemble our struct, safely append to list, flush after enough data points
                 let data = GyroDataPoint(
-                    timestamp: gyroData.timestamp,
+                    // wall-clock seconds, converted now with this session's offset (BD7); flush adds nothing
+                    timestamp: SensorDataLogic.sampleWallTimeSeconds(sampleUptime: gyroData.timestamp, offset: self.offset_since_1970),
                     x: gyroData.rotationRate.x,
                     y: gyroData.rotationRate.y,
                     z: gyroData.rotationRate.z
@@ -117,7 +118,7 @@ class GyroManager: DataServiceProtocol {
         for gyroData in data_to_write {
             self.dataStorage.store(
                 [
-                    String(SensorDataLogic.sensorTimestampMs(uptimeSeconds: gyroData.timestamp, offsetSince1970: self.offset_since_1970)),
+                    String(SensorDataLogic.wallTimeMs(wallTimeSeconds: gyroData.timestamp)),
                     String(gyroData.x),
                     String(gyroData.y),
                     String(gyroData.z)
