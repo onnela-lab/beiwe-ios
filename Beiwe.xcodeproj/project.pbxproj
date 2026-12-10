@@ -113,6 +113,7 @@
 		AC10000000000000000000E6 /* UploadFolderCsvTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E5 /* UploadFolderCsvTests.swift */; };
 		AC10000000000000000000E8 /* UploadFolderSurveyAudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */; };
 		AC10000000000000000000EA /* UploadFolderKnownGapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */; };
+		AC10000000000000000000F4 /* TimerRestartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000F3 /* TimerRestartTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -269,6 +270,7 @@
 		AC10000000000000000000E5 /* UploadFolderCsvTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderCsvTests.swift; sourceTree = "<group>"; };
 		AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderSurveyAudioTests.swift; sourceTree = "<group>"; };
 		AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFolderKnownGapTests.swift; sourceTree = "<group>"; };
+		AC10000000000000000000F3 /* TimerRestartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerRestartTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -554,6 +556,7 @@
 				AC10000000000000000000E5 /* UploadFolderCsvTests.swift */,
 				AC10000000000000000000E7 /* UploadFolderSurveyAudioTests.swift */,
 				AC10000000000000000000E9 /* UploadFolderKnownGapTests.swift */,
+				AC10000000000000000000F3 /* TimerRestartTests.swift */,
 				AC10000000000000000000C7 /* Fixtures */,
 			);
 			path = BeiweTests;
@@ -994,6 +997,7 @@
 				AC10000000000000000000E6 /* UploadFolderCsvTests.swift in Sources */,
 				AC10000000000000000000E8 /* UploadFolderSurveyAudioTests.swift in Sources */,
 				AC10000000000000000000EA /* UploadFolderKnownGapTests.swift in Sources */,
+				AC10000000000000000000F4 /* TimerRestartTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

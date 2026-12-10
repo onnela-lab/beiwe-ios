@@ -50,6 +50,8 @@ class TimerManager {
     /// enables the timer
     func start() {
         self.areServicesRunning = true
+        // a restart (settings change) re-adds every service; the old +10 s check time would keep them all off (BU4)
+        self.nextDataServicesCheck = Date(timeIntervalSince1970: 0)
         // this value is purely to differentiate from a +1.0 seconds value for clarity when debugging.
         self.startServicesTimer(1.5)
     }
