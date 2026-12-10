@@ -18,6 +18,27 @@ public enum DataStorageManagerLogic {
         return filename.hasSuffix(dataFileSuffix) || filename.hasSuffix(".mp4") || filename.hasSuffix(".wav")
     }
 
+    /// Files `moveUnknownJunkToUpload` may move: upload names that no live store has open (BU1). A live store keeps
+    /// writing to its file and moves it itself when it retires it; at launch no store exists, so crash leftovers all move.
+    /// `openFileNames` are last path components; listing entries may carry a folder prefix.
+    public static func junkMoveCandidates(listing: [String], openFileNames: Set<String>, dataFileSuffix: String) -> [String] {
+        return listing.filter {
+            isUploadFileName($0, dataFileSuffix: dataFileSuffix) && !openFileNames.contains(($0 as NSString).lastPathComponent)
+        }
+    }
+
+    /// Left-behind entries by where the file waits. CSV entries are paths in currentdata/ (or bare names, old callers);
+    /// anything else is a finished audio recording still in the temp folder (BU2). Entries are returned unchanged.
+    public static func splitLeftBehind(entries: [String], currentDirectoryPath: String) -> (inCurrent: [String], elsewhere: [String]) {
+        var inCurrent: [String] = []
+        var elsewhere: [String] = []
+        for entry in entries {
+            let parent = (entry as NSString).deletingLastPathComponent
+            if parent.isEmpty || parent == currentDirectoryPath { inCurrent.append(entry) } else { elsewhere.append(entry) }
+        }
+        return (inCurrent, elsewhere)
+    }
+
     /// entries are absolute paths, the listing is relative names, so compare last path components
     public static func leftBehindFilesToMove(entries: [String], directoryListing: [String]) -> [String] {
         let names = Set(entries.map { ($0 as NSString).lastPathComponent })

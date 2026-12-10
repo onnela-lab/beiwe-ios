@@ -89,6 +89,7 @@ class AppEventManager: DataServiceProtocol {
 
     /// protocol function - iniitalize data, always returns true. Logs only on first call
     func initCollecting() -> Bool {
+        self.dataStorage?.reset()  // BU1: the replaced store's open file would stay open (and now unmoved) until next launch
         self.dataStorage = DataStorageManager.sharedInstance.createStore(self.storeType, headers: app_event_headers)
         // log that a recording session has started - why? legacy I guess.
         if !self.didLogLaunch {
