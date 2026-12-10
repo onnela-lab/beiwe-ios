@@ -85,13 +85,8 @@ struct GenericSurveyQuestion: Mappable, Equatable {
 /// The next two functions appear to be sufficient for handling comparison of two [String: AnyObject]?
 /// objects in the context of comparing logic on whether a question should be displayed.
 func compare_dict_of_string_to_anyobject(lhs: [String: AnyObject]?, rhs: [String: AnyObject]?) -> Bool {
-    if lhs == nil && rhs == nil {
-        return true
-    }
-    if lhs == nil || rhs == nil {
-        return false
-    }
-    return _compare_dict_of_string_to_anyobject(lhs: lhs!, rhs: rhs!)
+    // missing and {} both render as "always show", so they are the same definition (MSC1-Q1)
+    return _compare_dict_of_string_to_anyobject(lhs: lhs ?? [:], rhs: rhs ?? [:])
 }
     
 func _compare_dict_of_string_to_anyobject(lhs: [String: AnyObject], rhs: [String: AnyObject]) -> Bool {

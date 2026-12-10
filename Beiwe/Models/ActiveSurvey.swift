@@ -93,7 +93,9 @@ enum DownloadedSurveyResult: Equatable {
 func applyDownloadedSurvey(to existing: ActiveSurvey, downloaded: Survey,
                            now: TimeInterval = Date().timeIntervalSince1970) -> DownloadedSurveyResult {
     guard let old = existing.survey else {
-        return .replaced(ActiveSurvey(survey: downloaded, now: now))
+        let fresh = ActiveSurvey(survey: downloaded, now: now)
+        fresh.mostRecentNotificationUUIDs = existing.mostRecentNotificationUUIDs  // same as the content-change replace
+        return .replaced(fresh)
     }
     let action = StudyManagerLogic.changedSurveyAction(
         definitionChanged: old != downloaded,
