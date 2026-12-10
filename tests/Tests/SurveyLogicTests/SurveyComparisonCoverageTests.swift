@@ -18,7 +18,7 @@ import XCTest
  minValue (min) | yes: replaced | testMinFlips | testFieldMinIsContent | verdict (existing test checks Bool only)
  selectionValues (answers) | yes: replaced | testAnswerChoicesFlip | testFieldSelectionValuesIsContent, testNilAndEmptySelectionValuesAreSame | closed (nil form)
  textFieldType | yes: replaced | testTextFieldTypeFlips | testFieldTextFieldTypeIsContent | verdict (existing test checks Bool only)
- displayIf (display_if) | yes: replaced | testDisplayLogicFlips, testDisplayLogicKeyOrderDoesNotMatter | testFieldDisplayIfIsContent, testNestedDisplayLogicOneLevelDeep, testNilAndEmptyDisplayLogicDiffer, testEmptyDisplayLogicEqualsEmpty | closed; nil vs {} = changed (BUG, locked: Vizier 183e30 REC A)
+ displayIf (display_if) | yes: replaced | testDisplayLogicFlips, testDisplayLogicKeyOrderDoesNotMatter | testFieldDisplayIfIsContent, testNestedDisplayLogicOneLevelDeep, testNilVersusEmptyDisplayLogicIsSame, testNilVersusNonEmptyDisplayLogicDiffers, testEmptyVersusNonEmptyDisplayLogicDiffers, testNilVersusEmptyDisplayLogicKeepsStoredStateBothWays, testEmptyDisplayLogicEqualsEmpty | closed; nil vs {} = same (MSC1-Q1, mSF1)
  required | yes: replaced | testRequiredFlips | testFieldRequiredIsContent | verdict (existing test checks Bool only)
 
  Survey == (13 fields; only questions counts as content)
@@ -40,10 +40,10 @@ import XCTest
  Logic tables (this file): changedSurveyAction 8 rows (testChangedSurveyActionAllEightRows); forceCloseNeeded 12 rows
  (testForceCloseNeededAllTwelveRows); surveyListedBefore (3 tests); enqueueNotice (dedupe, add, order);
  applyDownloadedSurvey: replaced / snapshotUpdated / unchanged, nil-stored, completed trigger (old flags win).
- Helper compare_dict_of_string_to_anyobject: testDictCompare* (nil, size, key, type, String, Int, Array, nested, empty).
+ Helper compare_dict_of_string_to_anyobject: testDictCompare* (nil, nil vs empty, size, key, type, String, Int, Array, nested, empty).
  Not testable: the fatalError at the end of the helper (XCTest has no death test; reached only for a value type
  other than String/Int/NSArray/NSDictionary). Equivalent mutant: surveyListedBefore `>` vs `>=` in the tie branch.
- BUG pinned: nil-stored replacement drops mostRecentNotificationUUIDs (Vizier 7e1894: lock current behavior).
+ nil-stored replacement keeps mostRecentNotificationUUIDs (MSC1-Q1 finding 2, mSF1): testNilStoredBranch*.
 */
 
 private let coverageQ1 = "11111111-0000-0000-0000-000000000001"  // fixture question 0 (slider)
@@ -208,12 +208,43 @@ class SurveyComparisonCoverageTests: XCTestCase {
         assertContentChange(survey(), question(2) { $0["display_if"] = nested })
     }
 
-    // nil (no display logic) and {} compare as different today: one nil returns false before any count.
-    // Vizier 183e30 REC A: lock the current behavior; the BUG line is in the report.
-    // both directions: a one-sided nil check fails only one of them
-    func testNilVersusEmptyDisplayLogicDiffersBothWays() {
-        assertContentChange(survey(), question(0) { $0["display_if"] = [String: Any]() })
-        assertContentChange(question(0) { $0["display_if"] = [String: Any]() }, survey())
+    // nil (no display logic) and {} are the same definition (MSC1-Q1: empty equals missing); render shows the
+    // question for both. both directions: a one-sided check fixes only one of them
+    func testNilVersusEmptyDisplayLogicIsSame() {
+        assertSameDefinition(survey(), question(0) { $0["display_if"] = [String: Any]() })
+        assertSameDefinition(question(0) { $0["display_if"] = [String: Any]() }, survey())
+    }
+
+    // empty equals missing, nothing more: real logic against nil or {} is still a content change
+    func testNilVersusNonEmptyDisplayLogicDiffers() {
+        let logic: [String: Any] = ["==": [coverageQ1, 1]]
+        assertContentChange(survey(), question(0) { $0["display_if"] = logic })
+        assertContentChange(question(0) { $0["display_if"] = logic }, survey())
+    }
+
+    func testEmptyVersusNonEmptyDisplayLogicDiffers() {
+        let logic: [String: Any] = ["==": [coverageQ1, 1]]
+        let empty = question(0) { $0["display_if"] = [String: Any]() }
+        let real = question(0) { $0["display_if"] = logic }
+        assertContentChange(empty, real)
+        assertContentChange(real, empty)
+        // question 2 carries logic in the fixture: dropping it to {} is a change too
+        assertContentChange(survey(), question(2) { $0["display_if"] = [String: Any]() })
+        assertContentChange(question(2) { $0["display_if"] = [String: Any]() }, survey())
+    }
+
+    // a download that swaps nil for {} (or back) keeps the stored object, its answers and notification ids
+    func testNilVersusEmptyDisplayLogicKeepsStoredStateBothWays() {
+        let empty = question(0) { $0["display_if"] = [String: Any]() }
+        for (old, new) in [(survey(), empty), (empty, survey())] {
+            let existing = stored(old)
+            XCTAssertEqual(applyDownloadedSurvey(to: existing, downloaded: new, now: 5000), .unchanged)
+            XCTAssertEqual(existing.bwAnswers, ["q": "a"])
+            XCTAssertEqual(existing.rkAnswers, Data([1, 2, 3]))
+            XCTAssertEqual(existing.mostRecentNotificationUUIDs, "u1,u2")
+            XCTAssertEqual(existing.received, 99)
+            XCTAssertEqual(existing.changedAt, 1234)
+        }
     }
 
     func testEmptyDisplayLogicEqualsEmpty() {
@@ -453,16 +484,30 @@ class SurveyComparisonCoverageTests: XCTestCase {
         XCTAssertTrue(existing.isComplete)
     }
 
-    // BUG (Vizier 7e1894 REC: lock current behavior): the nil-stored branch drops the notification ids that the
-    // replace branch keeps. This pins today's result; flip the assert when the fix lands on a claude/ branch.
-    func testBugNilStoredBranchDropsNotificationIds() {
+    // MSC1-Q1 finding 2: a stored object with no survey is replaced by a fresh one that takes over the
+    // notification ids, as the content-change replace does (Eli: "it should add the uuids to thing it instantiates")
+    func testNilStoredBranchKeepsNotificationIds() {
         let existing = ActiveSurvey(survey: survey())
         existing.survey = nil
         existing.mostRecentNotificationUUIDs = "u1,u2"
         guard case .replaced(let fresh) = applyDownloadedSurvey(to: existing, downloaded: survey(), now: 5000) else {
             return XCTFail("expected replaced")
         }
-        XCTAssertNotEqual(fresh.mostRecentNotificationUUIDs, "u1,u2")
+        XCTAssertFalse(fresh === existing)
+        XCTAssertEqual(fresh.mostRecentNotificationUUIDs, "u1,u2")
+        XCTAssertEqual(fresh.survey, survey())
+        XCTAssertEqual(fresh.changedAt, 5000)
+    }
+
+    // no ids stored: the fresh object has none either (nothing invented)
+    func testNilStoredBranchWithoutNotificationIdsStaysEmpty() {
+        let existing = ActiveSurvey(survey: survey())
+        existing.survey = nil
+        existing.mostRecentNotificationUUIDs = nil
+        guard case .replaced(let fresh) = applyDownloadedSurvey(to: existing, downloaded: survey(), now: 5000) else {
+            return XCTFail("expected replaced")
+        }
+        XCTAssertNil(fresh.mostRecentNotificationUUIDs)
     }
 
     // MARK: compare_dict_of_string_to_anyobject, one branch per test (display_if values)
@@ -516,6 +561,17 @@ class SurveyComparisonCoverageTests: XCTestCase {
         let a: [String: AnyObject] = ["a": ["x": "1"] as AnyObject]
         XCTAssertTrue(compare_dict_of_string_to_anyobject(lhs: a, rhs: ["a": ["x": "1"] as AnyObject]))
         XCTAssertFalse(compare_dict_of_string_to_anyobject(lhs: a, rhs: ["a": ["x": "2"] as AnyObject]))
+    }
+
+    func testDictCompareNilVersusEmptyIsSameBothWays() {
+        XCTAssertTrue(compare_dict_of_string_to_anyobject(lhs: nil, rhs: [:]))
+        XCTAssertTrue(compare_dict_of_string_to_anyobject(lhs: [:], rhs: nil))
+    }
+
+    func testDictCompareEmptyVersusNonEmptyDiffers() {
+        let dict: [String: AnyObject] = ["a": "x" as AnyObject]
+        XCTAssertFalse(compare_dict_of_string_to_anyobject(lhs: [:], rhs: dict))
+        XCTAssertFalse(compare_dict_of_string_to_anyobject(lhs: dict, rhs: [:]))
     }
 
     func testDictCompareEmptyDictionariesAreSame() {
