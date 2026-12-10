@@ -25,7 +25,7 @@ cp -f Pods/SwiftyRSA/Source/*.swift tests/Sources/SwiftyRSA/Pod/  # -f: Pods fil
 
 cd tests
 if [ "${1-}" = "--tsan" ]; then
-    swift test --sanitize=thread  # BS12: proves survey state isn't raced; BS12_RACE_DEMO=1 adds the unlocked demo
+    ${SP_NICE:-nice -n 15} swift test --sanitize=thread  # BS12: proves survey state isn't raced; BS12_RACE_DEMO=1 adds the unlocked demo
 else
-    swift test -v
+    ${SP_NICE:-nice -n 15} swift test -v  # mNICE1: nice 15, keeps the desktop usable
 fi
