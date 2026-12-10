@@ -67,7 +67,10 @@ public enum AudioRecordingLogic {
     }
 
     /// The names the launch cleanup deletes from a temp directory listing, in listing order.
-    public static func orphanRecordingNames(inListing listing: [String]) -> [String] {
-        return listing.filter { isOrphanRecordingName($0) }
+    /// A finished recording whose move to the upload folder failed waits for a retry (path in the left-behind list): the
+    /// cleanup spares it (BU2). The paths compare by last component.
+    public static func orphanRecordingNames(inListing listing: [String], waitingForMove: [String] = []) -> [String] {
+        let waiting = Set(waitingForMove.map { ($0 as NSString).lastPathComponent })
+        return listing.filter { isOrphanRecordingName($0) && !waiting.contains($0) }
     }
 }

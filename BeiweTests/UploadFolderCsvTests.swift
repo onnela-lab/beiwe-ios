@@ -149,6 +149,8 @@ final class UploadFolderCsvTests: UploadFolderTestCase {
         let open = DataStorageManager.sharedInstance.createStore("accel", headers: accelerometer_headers)
         open.store(["1", "unknown", "0.1", "0.2", "0.3"])  // file open, never retired
         let openName = try XCTUnwrap(UploadFolders.files(UploadFolders.current, stream: "accel").first)
+        // the new process has no live stores (BU1: a live store's file is not moved)
+        LIVE_STORE_FILES_LOCK.lock(); LIVE_STORE_FILES.removeAll(); LIVE_STORE_FILES_LOCK.unlock()
         let plain = ["p6stress_gyro_1765300000001.csv", "p6stress_voiceRecording_x_1765300000002.mp4",
                      "p6stress_voiceRecording_x_1765300000003.wav"]
         for name in plain {

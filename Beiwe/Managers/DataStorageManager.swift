@@ -15,6 +15,12 @@ enum DataStorageError: Error {
 var LEFT_BEHIND_FILES = [String]()
 let LEFT_BEHIND_FILES_LOCK = NSLock()
 
+// Names of the csv files live DataStorage objects have open in currentdata/ (added before the file is created, removed
+// after the retire move). moveUnknownJunkToUpload skips them, otherwise a settings change moves a file its owner
+// still writes to (BU1). Empty at launch, so crash leftovers are all moved.
+var LIVE_STORE_FILES = Set<String>()
+let LIVE_STORE_FILES_LOCK = NSLock()
+
 /// all file paths in the scope of the app are of this form:
 /// /var/mobile/Containers/Data/Application/49ECF24B-85A4-40C1-BC57-92B742C6ED64/Library/Caches/currentdat(a/patientid_accel_1698721703289.csv
 /// the uuid is randomized per installation. We could remove it with a splice, but regex would be better. (not implemented)
@@ -189,8 +195,10 @@ class DataStorageManager {
         func listing() -> [String] {
             return (FileManager.default.enumerator(atPath: current_dir.path)?.allObjects as? [String]) ?? []
         }
+        // finished audio recordings wait in the temp folder (BU2), the rest in currentdata/
+        let split = DataStorageManagerLogic.splitLeftBehind(entries: left_behind_files, currentDirectoryPath: current_dir.path)
         
-        for filename in DataStorageManagerLogic.leftBehindFilesToMove(entries: left_behind_files, directoryListing: listing()) {
+        for filename in DataStorageManagerLogic.leftBehindFilesToMove(entries: split.inCurrent, directoryListing: listing()) {
             print("found left behind file \(filename) to move to uploads.")
             self.moveFile(current_dir.appendingPathComponent(filename),
                           dst: DataStorageManager.uploadDataDirectory().appendingPathComponent(filename))
@@ -198,7 +206,13 @@ class DataStorageManager {
         }
         
         // moveFile swallows failures, so check the directory
-        let keep = DataStorageManagerLogic.leftBehindEntriesToKeep(entries: left_behind_files, directoryListing: listing())
+        var keep = DataStorageManagerLogic.leftBehindEntriesToKeep(entries: split.inCurrent, directoryListing: listing())
+        for path in split.elsewhere where FileManager.default.fileExists(atPath: path) {  // a vanished file drops its entry
+            self.createUploadDirectoryIfMissing()
+            self.moveFile(URL(fileURLWithPath: path),
+                          dst: DataStorageManager.uploadDataDirectory().appendingPathComponent((path as NSString).lastPathComponent))
+            if FileManager.default.fileExists(atPath: path) { keep.append(path) }
+        }
         LEFT_BEHIND_FILES_LOCK.lock()
         // only remove the snapshot, other threads may have appended
         LEFT_BEHIND_FILES.removeAll { left_behind_files.contains($0) }
@@ -206,19 +220,33 @@ class DataStorageManager {
         LEFT_BEHIND_FILES_LOCK.unlock()
     }
     
-    /// called at app start, moves any uploadable files that were never moved to upload to upload folder
+    /// Creates uploaddata/ if it is missing; never crashes (ensureDirectoriesExist does), a failed move is retried later.
+    func createUploadDirectoryIfMissing() {
+        try? FileManager.default.createDirectory(
+            at: DataStorageManager.uploadDataDirectory(),
+            withIntermediateDirectories: true,
+            attributes: [FileAttributeKey(rawValue: FileAttributeKey.protectionKey.rawValue): FileProtectionType.none]
+        )
+    }
+    
+    /// Runs at launch (crash leftovers) and on every device-settings change (prepareDataServices). Moves uploadable files
+    /// that nobody owns; a file a live store has open stays until its owner retires it (BU1).
     func moveUnknownJunkToUpload() {
-        var filesToUpload: [String] = []
+        var listing: [String] = []
         if let enumerator = FileManager.default.enumerator(atPath: DataStorageManager.currentDataDirectory().path) {
-            // for each file check its file type and add to list
             while let filename = enumerator.nextObject() as? String {
-                if self.isUploadFile(filename) {
-                    filesToUpload.append(filename)
-                } else {
+                if !self.isUploadFile(filename) {
                     log.warning("Non upload file sitting in currentDataDirectory: \(filename)")
                 }
+                listing.append(filename)
             }
         }
+        // after the listing: a store registers before it creates its file, so any file listed here is already in the set
+        LIVE_STORE_FILES_LOCK.lock()
+        let open = LIVE_STORE_FILES
+        LIVE_STORE_FILES_LOCK.unlock()
+        let filesToUpload = DataStorageManagerLogic.junkMoveCandidates(
+            listing: listing, openFileNames: open, dataFileSuffix: DataStorageManager.dataFileSuffix)
         // move all data in the current data directory to the upload file directory.
         // active files are stored in a temp directory, then moved to the currentDataDirectory. this moves them to the upload directory.
         for filename in filesToUpload {
@@ -435,6 +463,7 @@ class DataStorage {
         // don't do the move file operation, we wait for lazy_new_file_setup to do that.
         if self.file_exists {
             self.try_move_on_close()
+            self.forget_live_file() // moved or listed as left behind: no longer ours to protect
         }
         
         // set the file exists flag to false so that the file is created (and new encryption key
@@ -474,8 +503,20 @@ class DataStorage {
         }
     }
     
+    /// BU1: moveUnknownJunkToUpload must not move the file this store has open.
+    private func forget_live_file() {
+        LIVE_STORE_FILES_LOCK.lock()
+        LIVE_STORE_FILES.remove(self.filename.lastPathComponent)
+        LIVE_STORE_FILES_LOCK.unlock()
+    }
+    
     /// Creates the file.
     private func instantiate_the_file() throws {
+        // register before the file exists, so a junk move that lists the file also sees it as owned
+        LIVE_STORE_FILES_LOCK.lock()
+        LIVE_STORE_FILES.insert(self.filename.lastPathComponent)
+        LIVE_STORE_FILES_LOCK.unlock()
+        
         // create the file, insert first line
         let created = FileManager.default.createFile(
             atPath: self.filename.path,
@@ -487,6 +528,7 @@ class DataStorage {
         if !created {
             // does not crash the app but it is a nasty problem
             self.io_error_report("file_creation_1", crash: false)
+            self.forget_live_file()
             throw DataStorageError.fileCreationError
         }
         
@@ -495,6 +537,7 @@ class DataStorage {
         } catch {
             // does not crash the app but it is a nasty problem too
             self.io_error_report("file_creation_2", error: error, crash: false)
+            self.forget_live_file()
             throw DataStorageError.fileCreationError
         }
         self.conditionalApplog(event: "file_create", msg: message, d1: self.name)
@@ -635,15 +678,32 @@ class EncryptedStorage {
         self.file_handle?.closeFile()
         self.file_handle = nil
         print("(closing and) moving temp data file \(shortenPath(self.filename)) to \(shortenPath(self.eventualFilename))")
+        self.move_to_upload()
+    }
+
+    /// BU2: same retry model as the csv files. uploaddata/ is created if missing (consent and launch only create it),
+    /// a failing move is retried, then the finished file is listed as left behind: moveLeftBehindFilesToUpload moves it
+    /// before the next upload and the launch cleanup of temp recordings skips it. Never a crash.
+    private func move_to_upload(recur: Int = Constants.RECUR_DEPTH) {
+        DataStorageManager.sharedInstance.createUploadDirectoryIfMissing()
         do {
             try FileManager.default.moveItem(at: self.filename, to: self.eventualFilename)
-        } catch CocoaError.fileNoSuchFile {
-            print("close_actual - File not found? \(shortenPath(self.filename))")
         } catch CocoaError.fileWriteFileExists {
             print("close_actual - File already exists \(shortenPath(self.eventualFilename)) - wtf?")
         } catch {
-            // print("Error moving file: \(error)")
-            fatalError("An Unknown Error occurred moving file \(shortenPath(self.filename)) to \(shortenPath(self.eventualFilename)): \(error)")
+            // "no such file" also means a missing destination folder: only a vanished source is final
+            if !self.fileManager.fileExists(atPath: self.filename.path) {
+                print("close_actual - File not found? \(shortenPath(self.filename))")
+                return
+            }
+            if recur > 0 {
+                Thread.sleep(forTimeInterval: Constants.RECUR_SLEEP_DURATION)
+                return self.move_to_upload(recur: recur - 1)
+            }
+            print("close_actual - could not move \(shortenPath(self.filename)) after \(Constants.RECUR_DEPTH) tries, left behind: \(error)")
+            LEFT_BEHIND_FILES_LOCK.lock()
+            LEFT_BEHIND_FILES.append(self.filename.path)
+            LEFT_BEHIND_FILES_LOCK.unlock()
         }
     }
 

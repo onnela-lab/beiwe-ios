@@ -458,7 +458,10 @@ enum AudioRecordingCleanup {
             let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
             let names = (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
             var removed = 0
-            for name in AudioRecordingLogic.orphanRecordingNames(inListing: names) {
+            LEFT_BEHIND_FILES_LOCK.lock()
+            let waiting = LEFT_BEHIND_FILES  // finished recordings waiting for a move retry (BU2)
+            LEFT_BEHIND_FILES_LOCK.unlock()
+            for name in AudioRecordingLogic.orphanRecordingNames(inListing: names, waitingForMove: waiting) {
                 let url = tmp.appendingPathComponent(name)
                 // belt and braces: anything made by this process is not a leftover
                 let made = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
