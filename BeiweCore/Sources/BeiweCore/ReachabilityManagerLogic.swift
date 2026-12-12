@@ -1,6 +1,6 @@
 import Foundation
 
-/// Network state as written to the reachability stream (rawValue is the CSV value) and read by the upload gate.
+/// Network state as written to the reachability stream (rawValue is the CSV value) and read by the upload check.
 public enum NetworkState: String {
     case wifi
     case cellular

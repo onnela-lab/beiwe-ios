@@ -192,7 +192,7 @@ public enum StudyManagerLogic {
     /// user opened the app) makes the upload due, so files that wait do not sit out a stored time up to one
     /// frequency ahead. A launch into the background state (BGTask, silent push, location: `launchedInBackground`)
     /// keeps the stored time. A past or missing time is kept, later loads in the same process (`launchPassDone`)
-    /// change nothing. The normal gate (network, cellular setting) and the periodic schedule still apply to the
+    /// change nothing. The normal check (network, cellular setting) and the periodic schedule still apply to the
     /// pass this triggers.
     public static func uploadCheckForLaunch(stored: Int64?, now: Int64, launchPassDone: Bool,
                                             launchedInBackground: Bool) -> Int64? {

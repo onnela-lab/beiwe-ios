@@ -7,7 +7,7 @@ import UIKit
 
 /// Dev-only phone-state report: Documents/dev-state/state.json, rewritten on launch, every 10 s timer tick and on
 /// app events. Fields and traps: build/briefs/mPS2a-fields.md; pure logic: BeiweCore PhoneStateLogic.
-/// Two gates: compile condition PHONE_STATE_REPORT (Debug2 / Debug configs only, so Release2 has no collector code)
+/// Two checks: compile condition PHONE_STATE_REPORT (Debug2 / Debug configs only, so Release2 has no collector code)
 /// and at runtime `-Onone` plus env BEIWE_STATE_REPORT not "0". The file stays in the app container, never uploaded.
 #if PHONE_STATE_REPORT
 enum PhoneStateCollector {

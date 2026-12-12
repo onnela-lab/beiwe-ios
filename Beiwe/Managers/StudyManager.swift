@@ -702,7 +702,7 @@ class StudyManager {
     @objc func reachabilityChanged(_ notification: Notification) {
         // posted on the NWPath queue, which must not block
         BACKGROUND_DEVICE_INFO_QUEUE.async {
-            // same gate as runTimerServices: nothing before the services run
+            // same condition as runTimerServices: nothing before the services run
             guard self.timerManager.areServicesRunning else { return }
             self.persistentTimerActions(Date())
         }

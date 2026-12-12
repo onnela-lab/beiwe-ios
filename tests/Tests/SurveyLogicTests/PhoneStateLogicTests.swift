@@ -49,7 +49,7 @@ class PhoneStateLogicTests: XCTestCase {
         return i
     }
 
-    // MARK: gate
+    // MARK: enable condition
 
     // on unless the env value is exactly "0"; only a -Onone build ever
     func testIsEnabledTruthTable() {

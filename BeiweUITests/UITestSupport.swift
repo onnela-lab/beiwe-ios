@@ -401,7 +401,7 @@ func setSlider(_ slider: XCUIElement, value: Int, file: StaticString = #filePath
 
 /// `isHittable` on an element in the middle of a step change records the XCTest failure "Failed to determine
 /// hittability ... Activation point invalid" (mTS2: seen on n8 in tapWhenReady, isTappable and the predicate wait)
-/// instead of returning false. Gate on a real frame first, and swallow that one issue (non-strict: no failure
+/// instead of returning false. Wait for a real frame first, and swallow that one issue (non-strict: no failure
 /// if it never comes) so the caller sees "not hittable yet" and waits.
 func hittableNow(_ element: XCUIElement) -> Bool {
     guard element.exists else { return false }
