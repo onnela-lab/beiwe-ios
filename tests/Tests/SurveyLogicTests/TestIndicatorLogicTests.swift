@@ -5,7 +5,7 @@ import XCTest
 private let t0 = 1_700_000_000.0
 
 class TestIndicatorLogicTests: XCTestCase {
-    // MARK: gate
+    // MARK: enable condition
 
     // only a -Onone build with env exactly "1" turns it on
     func testIsEnabledTruthTable() {

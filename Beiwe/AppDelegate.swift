@@ -63,7 +63,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
         Ephemerals.lastAppStart = AppDelegateLogic.startTimeText(self.lastAppStart, timeZone: TimeZone.current)
         
         self.startKeepScreenOn()
-        // UI tests set this so transitions do not add to XCUITest's wait-for-idle and event times (same gate as
+        // UI tests set this so transitions do not add to XCUITest's wait-for-idle and event times (same condition as
         // BEIWE_KEEP_SCREEN_ON: -Onone only, Release2 never).
         if _isDebugAssertConfiguration(), ProcessInfo.processInfo.environment["BEIWE_UITEST_NO_ANIMATIONS"] == "1" {
             UIView.setAnimationsEnabled(false)
@@ -396,7 +396,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
     }
 
     // Test launches (dn8, un8, UI tests) pass BEIWE_KEEP_SCREEN_ON=1 so a test phone never auto-locks mid-run. No
-    // DEBUG compilation condition is set for Debug2, so gate on -Onone (debug assertions), which Release2 never is.
+    // DEBUG compilation condition is set for Debug2, so check for -Onone (debug assertions), which Release2 never is.
     var keepScreenOn: Bool {
         return _isDebugAssertConfiguration() && ProcessInfo.processInfo.environment["BEIWE_KEEP_SCREEN_ON"] == "1"
     }

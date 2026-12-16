@@ -5,7 +5,7 @@ import UIKit
 /// Dev-only test indicator: a strip with job, clock, last timer tick and last app event, plus a small QR of the
 /// same state for agents reading screenshots. It lives in its own touch-through, accessibility-hidden window, so
 /// the app's layout, first responder and XCUITest queries are unchanged. Design: build/briefs/mIN1-design.md.
-/// Gate: `-Onone` build (Release2 never) AND env BEIWE_TEST_INDICATOR=1, same shape as AppDelegate.keepScreenOn.
+/// Enabled only when: `-Onone` build (Release2 never) AND env BEIWE_TEST_INDICATOR=1, same shape as AppDelegate.keepScreenOn.
 final class TestIndicator {
     static let enabled = TestIndicatorLogic.isEnabled(
         debugAssert: _isDebugAssertConfiguration(),

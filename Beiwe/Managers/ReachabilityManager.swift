@@ -30,7 +30,7 @@ class NetworkAccessMonitor {
     private static let stateLock = NSLock()
     private static var seenState: NetworkState?
 
-    /// the state for the upload gate and the heartbeat; unreachable until the first path update
+    /// the state for the upload check and the heartbeat; unreachable until the first path update
     static var state: NetworkState {
         stateLock.lock()
         defer { stateLock.unlock() }
