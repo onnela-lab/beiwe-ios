@@ -8,7 +8,10 @@ private func launchCheck(stored: Int64?, now: Int64, done: Bool = false, backgro
 
 private func due(now: Int64, upload: Int64?, overCellular: Bool = true, state: NetworkState = .wifi) -> PersistentActionsDue {
     return StudyManagerLogic.persistentActionsDue(now: now, nextSurveyCheck: now + 9999, nextUploadCheck: upload,
-                                nextDeviceSettingsCheck: now + 9999, uploadOverCellular: overCellular, networkState: state)
+                                nextDeviceSettingsCheck: now + 9999,
+                                // device settings interval long enough that now + 9999 is not "far future" (BD26)
+                                surveyIntervalSeconds: 21_600, uploadIntervalSeconds: 3600, deviceSettingsIntervalSeconds: 86_400,
+                                uploadOverCellular: overCellular, networkState: state)
 }
 
 // BDU1/BDU2: a launch from a dead state that comes up in the foreground (the user opens the app) uploads the
