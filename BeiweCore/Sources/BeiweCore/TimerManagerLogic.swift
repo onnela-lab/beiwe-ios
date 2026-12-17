@@ -29,6 +29,9 @@ public struct ServiceToggleStep {
     public let wantedCheckTime: TimeInterval?
 }
 
+// Short name used at call sites.
+public typealias TManager = TimerManagerLogic
+
 public enum TimerManagerLogic {
     /// Whole seconds for TimeGuardLogic, rounded down. A normal run stores now + a whole number of seconds, so
     /// rounding both sides down never makes a sane schedule look far ahead.
