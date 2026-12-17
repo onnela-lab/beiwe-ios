@@ -8,10 +8,6 @@ import Foundation
 // is that Keary thought he would need to hook everything into those GPS details.
 
 
-func default_interval_from_now() -> Date {
-    return Date(timeIntervalSince1970: Date().timeIntervalSince1970 + DEFAULT_NEXT_STATE_CHECK_INTERVAL)
-}
-
 /// this class is not a data recording class, it is a manager for the timers that run on the app as a whole.
 class TimerManager {
     // state
@@ -94,7 +90,7 @@ class TimerManager {
         // reset files periodically - exact behavior varies by data stream.
         // (900 is also the hardcoded default on createNewDataFileFrequencySeconds)
         let interval = StudyManager.sharedInstance.currentStudy?.studySettings?.createNewDataFileFrequencySeconds ?? 900
-        if let next = TimerManagerLogic.nextNewFilesTimeIfDue(now: now, scheduledAt: self.nextNewFiles, intervalSeconds: interval) {
+        if let next = TManager.nextNewFilesTimeIfDue(now: now, scheduledAt: self.nextNewFiles, intervalSeconds: interval) {
             self.all_services_new_files()
             self.nextNewFiles = next
         }
@@ -104,14 +100,16 @@ class TimerManager {
     // checks if the current displayed surveys are correct, returns the 5 minute timer.
     func nextSurveyAvailabilityCheck(_ now: Date) {
         // THIS IS A PERIODIC TIMER TASK AND IS NOT ALLOWED TO BLOCK
-        if now > self.nextSurveyDisplayUpdate {
+        if let next = TManager.nextSurveyAvailabilityTimeIfDue(
+            now: now, scheduledAt: self.nextSurveyDisplayUpdate, intervalSeconds: DEFAULT_NEXT_STATE_CHECK_INTERVAL
+        ) {
             StudyManager.sharedInstance.updateActiveSurveys()
-            self.nextSurveyDisplayUpdate = default_interval_from_now()
+            self.nextSurveyDisplayUpdate = next
         }
     }
     
     func checkDataCollectionServicesToggleLogic(_ now: Date) {
-        if now > self.nextDataServicesCheck {
+        if TManager.dataServicesCheckDue(now: now, nextCheck: self.nextDataServicesCheck, tickSeconds: DATA_COLLECTION_TIMER_INVERVAL) {
             self.nextDataServicesCheck = self.runDataCollectionServicesToggleLogic(now)
         }
     }
@@ -129,7 +127,7 @@ class TimerManager {
         // and find the soonest time any of them wants a check.
         for dataStatus in self.dataCollectionServices {
             // nextToggleTime starts at the current time at initialization, e.g. it always starts "in the past".
-            let step = TimerManagerLogic.toggleServiceIfDue(
+            let step = TManager.toggleServiceIfDue(
                 ServiceToggleState(
                     currentlyOn: dataStatus.currentlyOn,
                     nextToggleTime: dataStatus.nextToggleTime?.timeIntervalSince1970,
