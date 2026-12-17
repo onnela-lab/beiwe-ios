@@ -175,7 +175,7 @@ public enum StudyManagerLogic {
     ) -> PersistentActionsDue {
         func isDue(_ next: Int64?, _ interval: Int64) -> Bool {
             let next = next ?? 0
-            return now > next || TimeGuardLogic.nextTimeIsFarFuture(now: now, next: next, interval: interval)
+            return now > next || TGuard.nextTimeIsFarFuture(now: now, next: next, interval: interval)
         }
         let uploadIsDue = isDue(nextUploadCheck, uploadIntervalSeconds)
         let uploadNow = uploadIsDue && uploadNetworkAllowed(state: networkState, uploadOverCellular: uploadOverCellular)

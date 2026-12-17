@@ -41,7 +41,7 @@ public enum TimerManagerLogic {
 
     /// Stored time further than one interval ahead can only come from a clock that moved back (CR8, BD27, BD28).
     private static func isFarFuture(now: Double, next: Double, intervalSeconds: Double) -> Bool {
-        return TimeGuardLogic.nextTimeIsFarFuture(
+        return TGuard.nextTimeIsFarFuture(
             now: wholeSeconds(now), next: wholeSeconds(next), interval: wholeSeconds(intervalSeconds)
         )
     }

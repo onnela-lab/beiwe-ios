@@ -1,5 +1,8 @@
 import Foundation
 
+// Short name used at call sites.
+public typealias TGuard = TimeGuardLogic
+
 /// Guard for stored absolute "next time" values against a phone clock that moved back (CR8, BD26).
 /// A normal run stores exactly now + interval, so a stored time further away than that can only come from
 /// a clock that was ahead or from a shortened interval. Times are whole seconds since 1970.
