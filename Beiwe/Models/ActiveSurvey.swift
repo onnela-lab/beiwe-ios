@@ -70,6 +70,13 @@ class ActiveSurvey: Mappable {
     }
 }
 
+extension Survey {
+    /// the randomization settings that count as survey content (BS5)
+    var contentSettings: SurveyContentSettings {
+        SurveyContentSettings(randomize: randomize, numberOfRandomQuestions: numberOfRandomQuestions, randomizeWithMemory: randomizeWithMemory)
+    }
+}
+
 /// What `applyDownloadedSurvey` did.
 enum DownloadedSurveyResult: Equatable {
     case unchanged
@@ -87,7 +94,7 @@ enum DownloadedSurveyResult: Equatable {
     }
 }
 
-/// CR3: apply a downloaded survey to the stored one. Content (question list) changed -> fresh object, notification ids
+/// CR3: apply a downloaded survey to the stored one. Content (question list or randomization settings, BS5) changed -> fresh object, notification ids
 /// kept; anything else -> the snapshot only, so a daily timings shift no longer resets progress (BS5). A finished
 /// trigger-only survey keeps its state whatever changed (BS4). Call under SurveyLock.
 func applyDownloadedSurvey(to existing: ActiveSurvey, downloaded: Survey,
@@ -99,7 +106,7 @@ func applyDownloadedSurvey(to existing: ActiveSurvey, downloaded: Survey,
     }
     let action = StudyManagerLogic.changedSurveyAction(
         definitionChanged: old != downloaded,
-        contentChanged: StudyManagerLogic.surveyContentChanged(old: old.questions, new: downloaded.questions),
+        contentChanged: StudyManagerLogic.surveyContentChanged(old: old.questions, new: downloaded.questions, oldSettings: old.contentSettings, newSettings: downloaded.contentSettings),
         isCompletedTrigger: StudyManagerLogic.isCompletedTriggerSurvey(
             isComplete: existing.isComplete, alwaysAvailable: old.alwaysAvailable, triggerOnFirstDownload: old.triggerOnFirstDownload)
     )

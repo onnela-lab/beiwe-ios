@@ -59,6 +59,19 @@ public struct PersistentActionsDue {
     public let updateDeviceSettings: Bool
 }
 
+/// The survey settings that decide which questions are drawn and in what order (part of a survey's content).
+public struct SurveyContentSettings: Equatable {
+    public let randomize: Bool
+    public let numberOfRandomQuestions: Int?
+    public let randomizeWithMemory: Bool
+
+    public init(randomize: Bool, numberOfRandomQuestions: Int?, randomizeWithMemory: Bool) {
+        self.randomize = randomize
+        self.numberOfRandomQuestions = numberOfRandomQuestions
+        self.randomizeWithMemory = randomizeWithMemory
+    }
+}
+
 public enum StudyManagerLogic {
     /// BD23/SR5: the survey ids of a push to activate. A survey whose notification uuids are ALL already applied is
     /// skipped (a repeat does nothing, so a part-answered or submitted survey is left alone). A survey with no uuid
@@ -81,11 +94,13 @@ public enum StudyManagerLogic {
         return .replaceFresh
     }
 
-    /// SR3-Q1 A: the content of a survey is its question list only (id, text, type, answer choices, min/max, text field
-    /// type, display logic, required; order counts). Timings, name, always-available, trigger and every setting are not
-    /// content. Generic so the caller passes its question models; `Q`'s `==` decides what a question change is.
-    public static func surveyContentChanged<Q: Equatable>(old: [Q], new: [Q]) -> Bool {
-        return old != new
+    /// SR3-Q1 A, widened by Eli 2026-12-10 (BS5). Content changed = the question list changed (id, text, type, answer
+    /// choices, min/max, text field type, display logic, required; order counts) OR `randomize`, `numberOfRandomQuestions`
+    /// or `randomizeWithMemory` changed (they decide the random draw, which an open survey keeps). Timings, name,
+    /// always-available, trigger, survey type and the audio settings are not content. Generic so the caller passes its
+    /// question models; `Q`'s `==` decides what a question change is.
+    public static func surveyContentChanged<Q: Equatable>(old: [Q], new: [Q], oldSettings: SurveyContentSettings, newSettings: SurveyContentSettings) -> Bool {
+        return old != new || oldSettings != newSettings
     }
 
     /// CR3: what to do with the stored survey for a downloaded one. `isCompletedTrigger` (BS4): a finished trigger-only
