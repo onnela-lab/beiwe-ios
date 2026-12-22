@@ -764,7 +764,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, CLLocationManagerDelegate
             error_string = String(describing: response.error)
         }
         // retry in 30 minutes if this is was broken
-        if error_string != "" {
+        if FcmRetryLogic.retryDelay(errorString: error_string, period: FCM_REFRESH_REQUEST_PERIOD) != nil {
             print("fcm request had an error (\(error_string)), retrying in 30 minutes")
             AppEventManager.sharedInstance.logAppEvent(
                 event: "push_notification", msg: "Error registering FCM token: \(error_string)")
