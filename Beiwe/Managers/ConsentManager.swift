@@ -36,6 +36,7 @@ class ConsentManager: NSObject, ORKTaskViewControllerDelegate {
     var consentViewController: ORKTaskViewController!
     var consentDocument: ORKConsentDocument!
     var notificationPermission: Bool = false
+    private var hasReviewPage = false
     
     
     var PermissionsStep: ORKStep {
@@ -125,6 +126,7 @@ class ConsentManager: NSObject, ORKTaskViewControllerDelegate {
             reviewConsentStep.text = NSLocalizedString("review_consent_text", comment: "")
             reviewConsentStep.reasonForConsent = NSLocalizedString("review_consent_reason", comment: "")
             steps += [reviewConsentStep]
+            self.hasReviewPage = true
         }
 
         let task = ORKNavigableOrderedTask(identifier: "ConsentTask", steps: steps)
@@ -160,10 +162,35 @@ class ConsentManager: NSObject, ORKTaskViewControllerDelegate {
         if reason == ORKTaskViewControllerFinishReason.discarded {
             StudyManager.sharedInstance.leaveStudy()
             self.closeOnboarding()
-        } else {
+        } else if self.agreedToConsent(taskViewController.result) {
             StudyManager.sharedInstance.setConsented()
             self.closeOnboarding()
+        } else {
+            self.confirmDisagree()
         }
+    }
+
+    /// "Disagree" on the review page also finishes the task as completed, the answer is only in the result.
+    /// A study without consent text has no review page, so there is nothing to agree to.
+    private func agreedToConsent(_ result: ORKTaskResult) -> Bool {
+        guard self.hasReviewPage else { return true }
+        let answers = result.stepResult(forStepIdentifier: StepIds.ConsentReview.rawValue)?.results ?? []
+        return answers.contains { ($0 as? ORKConsentSignatureResult)?.consented == true }
+    }
+
+    /// "Leave Study" does the same as leaving from the navigation bar, "Cancel" stays on the review page.
+    private func confirmDisagree() {
+        let alert = UIAlertController(
+            title: NSLocalizedString("unregister_alert_title", comment: ""),
+            message: NSLocalizedString("unregister_alert_text", comment: ""),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: NSLocalizedString("unregister_button", comment: ""), style: .destructive) { _ in
+            StudyManager.sharedInstance.leaveStudy()
+            self.closeOnboarding()
+        })
+        alert.addAction(UIAlertAction(title: NSLocalizedString("cancel_button_text", comment: ""), style: .cancel))
+        self.consentViewController.present(alert, animated: true)
     }
 
     func taskViewController(_ taskViewController: ORKTaskViewController, didChange result: ORKTaskResult) {

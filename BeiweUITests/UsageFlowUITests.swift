@@ -222,6 +222,51 @@ final class UsageFlowUITests: SeededSurveyTestCase {
         AssertTrue(app.state == .runningForeground, "app not running after discard")
     }
 
+    // MARK: - consent review: Disagree
+
+    // Disagree used to finish onboarding as consented. Now: it asks, and "Leave Study" goes back to registration
+    func testDisagreeOnConsentReviewDoesNotJoinTheStudy() {
+        openConsentReview()
+        app.buttons["Disagree"].tap()
+        let leave = app.alerts.buttons["Leave Study"]
+        AssertTrue(leave.appears(timeout: 10), "Disagree did not ask to leave; screen:\n\(app.debugDescription)")
+        leave.tap()
+        AssertTrue(app.buttons["Register"].appears(timeout: 20), "registration screen not shown; screen:\n\(app.debugDescription)")
+    }
+
+    // Cancel stays on the review page, and Agree still joins the study from there
+    func testAgreeAfterCancelledDisagreeJoinsTheStudy() {
+        openConsentReview()
+        app.buttons["Disagree"].tap()
+        AssertTrue(app.alerts.buttons["Cancel"].appears(timeout: 10), "Disagree did not ask; screen:\n\(app.debugDescription)")
+        app.alerts.buttons["Cancel"].tap()
+        AssertTrue(app.buttons["Agree"].appears(timeout: 10), "review page is gone; screen:\n\(app.debugDescription)")
+        app.buttons["Agree"].tap()
+        AssertTrue(app.alerts.buttons["Agree"].appears(timeout: 10), "no Agree confirmation; screen:\n\(app.debugDescription)")
+        app.alerts.buttons["Agree"].tap()
+        // the seeded study is not logged in, so joining ends at the login screen
+        AssertTrue(app.buttons["Login"].appears(timeout: 20), "login screen not shown; screen:\n\(app.debugDescription)")
+        AssertTrue(!app.buttons["Register"].exists, "Agree left the study")
+    }
+
+    /// Walks the permission pages and the consent pages up to the review page.
+    private func openConsentReview(file: StaticString = #filePath, line: UInt = #line) {
+        launchSeeded(surveys: [], deviceSettings: ["consent_sections": ["privacy": ["text": "Example privacy text.", "more": ""]]],
+                     studyFields: ["participantConsented": false])
+        let prompts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
+        for _ in 0 ..< 30 {
+            sleep(1)  // a tap while ResearchKit slides the next page in is lost
+            if prompts.firstMatch.exists {
+                ["Change to Always Allow", "Allow While Using App", "Allow"].lazy.map { prompts.buttons[$0] }.first { $0.exists }?.tap()
+                continue
+            }
+            if app.buttons["Disagree"].exists { return }
+            ["Permissions", "Continue", "Get Started", "Next"].lazy.map { self.app.buttons[$0].firstMatch }
+                .first { $0.exists && $0.isHittable }?.tap()
+        }
+        XCTFail("no consent review page; screen:\n\(app.debugDescription)", file: file, line: line)
+    }
+
     // MARK: - F23 background and foreground
 
     // home button with a survey open, back again: same page, and the earlier answer still drives the logic
